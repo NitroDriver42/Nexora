@@ -1,13 +1,11 @@
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { CRIT, PRIO_ORDER, RISK_STATUS, canEdit, tone, type Finding, type Risk } from "@/lib/types";
 import { addRisk, setRiskStatus } from "../actions";
 
-export default async function Risks({ searchParams }: { searchParams: Promise<{ env?: string }> }) {
-  const { env } = await searchParams;
-  const environment = await getEnvironment(env);
+export default async function Risks() {
   const { supabase, orgId, role } = await getContext();
   const [c, f, r] = await Promise.all([
-    supabase.from("components").select("id,name").eq("org_id", orgId).eq("is_demo", environment === "test").order("name"),
+    supabase.from("components").select("id,name").eq("org_id", orgId).order("name"),
     supabase.from("risk_findings").select("*").eq("org_id", orgId),
     supabase.from("risks").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
   ]);

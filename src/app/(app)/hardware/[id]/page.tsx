@@ -56,7 +56,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
 
   const [componentResult, softwareResult, scansResult, agentResult] = await Promise.all([
     supabase.from("components").select("id, name, hostname, vendor, model, os_or_version, status, last_seen_at")
-      .eq("org_id", orgId).eq("id", id).eq("is_demo", false).maybeSingle(),
+      .eq("org_id", orgId).eq("id", id).maybeSingle(),
     supabase.from("software_inventory").select("id, name, publisher, version, install_date, install_location, category, inventoried_at")
       .eq("org_id", orgId).eq("component_id", id).order("name"),
     supabase.from("inventory_scans").select("id, source, software_count, warnings, scanned_at")

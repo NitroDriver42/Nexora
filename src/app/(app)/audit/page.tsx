@@ -1,4 +1,4 @@
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { canEdit, type AuditRow } from "@/lib/types";
 
 const label = (r: AuditRow) => {
@@ -6,12 +6,10 @@ const label = (r: AuditRow) => {
   return `${r.action} ${r.table_name}${d.name ? `: ${d.name}` : d.title ? `: ${d.title}` : ""}`;
 };
 
-export default async function Audit({ searchParams }: { searchParams: Promise<{ env?: string }> }) {
-  const { env } = await searchParams;
-  const environment = await getEnvironment(env);
+export default async function Audit() {
   const { supabase, orgId, role } = await getContext();
   if (!canEdit(role)) return <><h1>Auditlog</h1><p className="lead">Alleen beheerders en engineers kunnen de auditlog bekijken.</p></>;
-  const componentRows = await supabase.from("components").select("id").eq("org_id", orgId).eq("is_demo", environment === "test");
+  const componentRows = await supabase.from("components").select("id").eq("org_id", orgId);
   const componentIds = ((componentRows.data ?? []) as { id: string }[]).map((component) => component.id);
   const rows = (componentIds.length
     ? ((await supabase.from("audit_log").select("*").eq("org_id", orgId).in("record_id", componentIds).order("created_at", { ascending: false }).limit(100)).data ?? [])

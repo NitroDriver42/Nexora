@@ -1,13 +1,22 @@
-export type Environment = "test" | "production";
+export type Environment = "demo" | "production";
+
+/** Cookie met de gekozen organisatie: de productie-organisatie of haar demo-omgeving (ADR 0001). */
+export const ORG_COOKIE = "nexora_org";
+/** Cookie van vóór fase 3; wordt bij het wisselen opgeruimd. */
+export const LEGACY_ENVIRONMENT_COOKIE = "nexora_environment";
+
+export type SandboxRef = { id: string; parent_id: string | null };
 
 /**
- * Bepaalt de omgeving uit een URL-parameter en de cookie `nexora_environment`.
- * Zonder geldige keuze is het productie: nieuwe apparaten mogen nooit ongemerkt
- * in de demo belanden. `demo` is de nieuwe naam voor `test` (ADR 0006, expand/contract).
- * Let op: dit is alleen een weergavefilter; de isolatie zelf komt in Fase 3 (ADR 0001).
+ * Kiest de actieve organisatie. Alleen organisaties waar de gebruiker lid van is, of de
+ * demo-omgeving van zo'n organisatie, komen in aanmerking; anders de eerste (productie).
+ * De database (RLS) blijft de eindgrens; dit bepaalt alleen wat de app toont.
  */
-export function parseEnvironment(override: string | undefined, cookie: string | undefined): Environment {
-  const pick = (value: string | undefined): Environment | null =>
-    value === "production" ? "production" : value === "demo" || value === "test" ? "test" : null;
-  return pick(override) ?? pick(cookie) ?? "production";
+export function pickActiveOrg(memberOrgIds: string[], wanted: string | undefined, sandbox: SandboxRef | null) {
+  if (!memberOrgIds.length) return null;
+  if (wanted && memberOrgIds.includes(wanted)) return { baseId: wanted, activeId: wanted };
+  if (wanted && sandbox && sandbox.id === wanted && sandbox.parent_id && memberOrgIds.includes(sandbox.parent_id)) {
+    return { baseId: sandbox.parent_id, activeId: sandbox.id };
+  }
+  return { baseId: memberOrgIds[0], activeId: memberOrgIds[0] };
 }

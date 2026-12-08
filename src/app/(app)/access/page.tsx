@@ -31,10 +31,11 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
   const filters = await searchParams;
   const query = (filters.q ?? "").trim().slice(0, 100).toLowerCase();
   const selectedRole = VALID_ROLES.has(filters.role as Role) ? filters.role as Role : "all";
-  const { supabase, orgId, role, user } = await getContext();
+  // Leden horen bij de productie-organisatie; de demo-omgeving volgt die rechten (ADR 0001).
+  const { supabase, productionOrg, environment, role, user } = await getContext();
   const { data, error } = await supabase.from("memberships")
     .select("user_id,role,created_at,profiles(full_name)")
-    .eq("org_id", orgId)
+    .eq("org_id", productionOrg.id)
     .order("created_at");
   if (error) { await logError("access.members_load_failed", error); throw new Error("De ledenlijst kon niet worden geladen."); }
   const members = (data ?? []) as unknown as Member[];
@@ -53,7 +54,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
       <div>
         <p className="eyebrow">Organisatiebeheer</p>
         <h1>Toegang en rechten</h1>
-        <p className="lead mb-0">Accounts, rollen en de rechten die binnen deze organisatie gelden.</p>
+        <p className="lead mb-0">Accounts, rollen en de rechten die binnen deze organisatie gelden.{environment === "demo" && " Dezelfde leden en rollen gelden in de demo-omgeving."}</p>
       </div>
     </div>
 
