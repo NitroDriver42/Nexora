@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import type { Role } from "@/lib/types";
 import { cache } from "react";
+import { parseEnvironment } from "@/lib/environment";
 
 export type Org = { id: string; name: string; settings: Record<string, unknown> };
 
@@ -31,8 +32,6 @@ export async function getContext() {
 }
 
 export async function getEnvironment(override?: string) {
-  if (override === "production") return "production" as const;
-  if (override === "test") return "test" as const;
   const cookieStore = await cookies();
-  return cookieStore.get("nexora_environment")?.value === "production" ? "production" as const : "test" as const;
+  return parseEnvironment(override, cookieStore.get("nexora_environment")?.value);
 }

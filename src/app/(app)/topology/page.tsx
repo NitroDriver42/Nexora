@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   }));
   const editable = canEdit(role);
   return <>
-    <div className="page-heading"><div><p className="eyebrow">Infrastructure map · {environment === "test" ? "Testomgeving" : "Productieomgeving"}</p><h1>Topologie</h1><p className="lead mb-0">{environment === "test" ? "Fictieve fysieke en logische infrastructuur." : "Werkelijke productie-infrastructuur, nog zonder aangesloten apparaten."}</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">Infrastructure map · {environment === "test" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>Topologie</h1><p className="lead mb-0">{environment === "test" ? "Fictieve fysieke en logische infrastructuur." : "Werkelijke productie-infrastructuur, nog zonder aangesloten apparaten."}</p></div></div>
     {editable && <TopologyInventoryForm devices={comps.map(({ id, name, type }) => ({ id, name, type }))} />}
     <Topology components={items} deps={(dependenciesResult.data ?? []) as Dep[]} connections={(connectionsResult.data ?? []) as TopologyConnection[]} editable={editable} />
   </>;

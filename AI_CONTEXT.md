@@ -45,7 +45,7 @@ Vereiste runtime volgens de project-README: Node.js 20 of hoger. Supabase CLI en
 
 ### Authenticatie en organisatiecontext
 1. Supabase Auth beheert de gebruikerssessie.
-2. `middleware.ts` ververst de sessie en beschermt applicatieroutes.
+2. `src/middleware.ts` ververst de sessie, beschermt applicatieroutes en zet per verzoek de CSP met nonce (`src/lib/csp.ts`). Let op: met een `src/`-map negeert Next.js een `middleware.ts` in de projectroot.
 3. `getContextOrNull()` in `src/lib/org.ts` zoekt de ingelogde gebruiker en diens eerste organisatie-lidmaatschap.
 4. `getContext()` stuurt niet-ingelogde gebruikers naar `/login` en gebruikers zonder organisatie naar `/onboarding`.
 5. De context bevat Supabase-client, gebruiker, organisatie-ID en rol.
@@ -179,10 +179,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 ## 9. Phase 1-uitbreidingen
 
-- De topologiecreatie gebruikt `app.create_topology_component(jsonb)` voor een database-transactie.
-- AI-quotering gebruikt `app.consume_ai_quota(org, limit, window)` en geeft HTTP 429 bij overschrijding.
+- De topologiecreatie gebruikt `public.create_topology_component(jsonb)` (wrapper rond `app.create_topology_component`) voor een database-transactie. Schema `app` is niet via de Data API bereikbaar; roep vanuit de app alleen `public`-functies aan.
+- AI-quotering gebruikt `public.consume_ai_quota(org)` met een vast limiet van 30 per uur en geeft HTTP 429 bij overschrijding.
 - Playwright en axe zijn beschikbaar via `npm run e2e`; CI bevindt zich in `.github/workflows/ci.yml`.
-- Security headers worden in `next.config.mjs` gezet; externe redirects worden server-side begrensd.
+- De CSP met nonce wordt per verzoek in `src/middleware.ts` gezet (`src/lib/csp.ts`); de overige security headers staan in `next.config.mjs`. Externe redirects worden server-side begrensd.
 
 ## 10. Bekende grenzen en aandachtspunten
 
@@ -193,3 +193,9 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - De huidige organisatiecontext selecteert het oudste/eerste lidmaatschap.
 - Voeg rate limiting toe aan de AI-route voordat deze breed aan externe gebruikers wordt aangeboden.
 - Houd foutafhandeling van Supabase-queries en externe API-calls expliciet; toon geen interne secrets of gevoelige foutdetails aan eindgebruikers.
+## 10a. Fase 2a (2026-12-08)
+
+- Zonder keuze is de omgeving **productie** (`src/lib/environment.ts`); `demo` en `test` betekenen allebei demo (ADR 0006). De UI noemt dit "Demo".
+- Database-tussenoplossing tot ADR 0001 (demo als sandbox-organisatie, Fase 3): `is_demo` ligt vast na aanmaak; afhankelijkheden en verbindingen mogen demo en productie niet mengen; via de API mag alleen bron `manual` worden geschreven voor metingen, gebeurtenissen en workloads (`supabase/migrations/20261208000000_phase2a_p0_fixes.sql`).
+- Het thema wordt alleen door het inline script (`src/lib/theme.ts`) en `ThemeToggle` gezet. Wijzig je het script, werk dan `THEME_SCRIPT_HASH` in `src/lib/csp.ts` bij (`tests/theme.test.ts` bewaakt dit).
+- Beslissingen staan in `docs/adr/`; voortgang in `docs/PROGRESS.md`; de audit in `docs/audit/`.

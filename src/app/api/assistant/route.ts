@@ -14,11 +14,8 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const question = String(body.question ?? "").slice(0, 500).trim();
   if (!question) return NextResponse.json({ error: "Lege vraag" }, { status: 400 });
-  const quota = await ctx.supabase.rpc("consume_ai_quota", {
-    p_org_id: ctx.orgId,
-    p_limit: 30,
-    p_window_minutes: 60,
-  });
+  // Het limiet (30 per uur) ligt vast in public.consume_ai_quota; de client kan het niet ophogen.
+  const quota = await ctx.supabase.rpc("consume_ai_quota", { p_org_id: ctx.orgId });
   if (quota.error) {
     console.error("AI-quota kon niet worden gecontroleerd", { code: quota.error.code });
     return NextResponse.json({ error: "De AI-dienst is tijdelijk niet beschikbaar." }, { status: 503 });

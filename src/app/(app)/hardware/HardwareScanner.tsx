@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { HARDWARE_CATEGORIES, parseHardwareInventory, type HardwareCategory, type HardwareInventoryPayload } from "@/lib/hardware";
 
 type Props = {
-  onSave: (payload: HardwareInventoryPayload) => Promise<string>;
+  onSave: (payload: HardwareInventoryPayload) => Promise<{ ok: boolean; error?: string; id?: string }>;
 };
 
 function formatBytes(bytes: number | null): string {
@@ -63,8 +63,13 @@ export default function HardwareScanner({ onSave }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const id = await onSave({ ...inventory, category });
-      router.push(`/infrastructure/hardware/${id}`);
+      const result = await onSave({ ...inventory, category });
+      if (!result.ok || !result.id) {
+        setError(result.error ?? "De hardware-inventaris kon niet worden opgeslagen.");
+        setBusy(false);
+        return;
+      }
+      router.push(`/infrastructure/hardware/${result.id}`);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught));

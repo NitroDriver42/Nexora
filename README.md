@@ -21,7 +21,7 @@ Lokale e-mails (bevestigingen) lees je op http://127.0.0.1:54324 (Mailpit).
 ## Structuur
 
 ```
-middleware.ts                 sessie verversen + routes beschermen
+src/middleware.ts             sessie verversen + routes beschermen + CSP-nonce
 src/lib/org.ts                huidige gebruiker, organisatie en rol
 src/lib/graph.ts              impactanalyse en standaardposities (unit-getest)
 src/app/login, onboarding     inloggen, registreren, organisatie aanmaken

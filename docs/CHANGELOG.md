@@ -1,5 +1,21 @@
 # Changelog
 
+## Fase 2a (2026-12-08): P0-reparaties
+Zie `docs/audit/2026-12-08-fase-0-1-audit.md` en `docs/adr/`.
+- **App hydrateerde niet**: de CSP blokkeerde de inline scripts van Next.js. De CSP wordt nu per verzoek met een nonce gezet (`src/lib/csp.ts`).
+- **Middleware draaide nooit**: `middleware.ts` stond in de projectroot terwijl het project `src/` gebruikt. Verplaatst naar `src/middleware.ts`; sessieverversing en routebescherming werken nu.
+- AI-assistent en "apparaat toevoegen" in Topologie werken weer via `public`-wrappers rond de `app`-functies; het AI-limiet ligt vast in de database.
+- `seed_demo_telemetry` werkt weer (variabele overschaduwde tabelalias); demo heeft weer telemetrie.
+- `simulate_discovery` maakt alleen demo-apparaten; de demo-seed koppelt niet meer aan productieapparaten.
+- Database: omgeving van een apparaat ligt vast; demo en productie kunnen niet aan elkaar gekoppeld worden; via de API alleen bron `manual`.
+- Standaardomgeving is productie; de UI noemt de voorbeeldomgeving "Demo".
+- Topology staat zelfstandig in de hoofdnavigatie.
+- Hardware-acties tonen fouten als melding (`flashError`/`ActionResult`) in plaats van de foutpagina.
+- Thema: "Licht" werkt op een donker besturingssysteem; het initscript volgt systeemwijzigingen en leest localStorage veilig; `ThemeBootstrap` verwijderd.
+- Tests: `supabase/tests/phase2a_smoke.sql`, `tests/theme.test.ts`, `tests/environment.test.ts`; `demo_telemetry_smoke.sql` gerepareerd.
+- Git-repository met `main` als uitgangsstand en branch `fase-2a`.
+
+
 ## Fase 1 (gedeeltelijk uitgevoerd)
 - Playwright, axe, Zod, ESLint/Prettier en Supabase CLI toegevoegd.
 - AI-vraaglimiet per organisatie via `app.consume_ai_quota` toegevoegd.

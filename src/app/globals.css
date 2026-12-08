@@ -5,9 +5,8 @@
 
 :root { --bg:#eef1ff; --sf:#fbfcff; --ink:#1b1d3a; --mu:#666b8f; --ln:#d8dcf0; --ac:#6256d9; --acs:#ebe8ff; --wa:#bd7615; --was:#fff1d7; --da:#c44769; --das:#fde7ef; --glow:#8f87ef; color-scheme: light; }
 .dark { --bg:#11152b; --sf:#1a2038; --ink:#edf0ff; --mu:#adb3d4; --ln:#303752; --ac:#9a91ff; --acs:#29264b; --wa:#f2b763; --was:#3f3524; --da:#ff849f; --das:#422838; --glow:#6256d9; color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
-  :root:not(.dark) { --bg:#11152b; --sf:#1a2038; --ink:#edf0ff; --mu:#adb3d4; --ln:#303752; --ac:#9a91ff; --acs:#29264b; --wa:#f2b763; --was:#3f3524; --da:#ff849f; --das:#422838; --glow:#6256d9; color-scheme: dark; }
-}
+/* Donker wordt uitsluitend via de klasse .dark gezet (src/lib/theme.ts volgt het systeem bij 'Auto').
+   Een prefers-color-scheme-mediaquery hier overschreef een expliciete keuze 'Licht' (audit 2026-12-08, punt 7). */
 @layer base { body { @apply bg-bg text-ink antialiased; font-family: system-ui, -apple-ui, "Segoe UI", sans-serif; } h1 { @apply text-2xl font-bold tracking-tight; } h2 { @apply text-base font-bold; } legend { @apply text-sm font-bold; } }
 @layer components {
   .brand-word { color: var(--ink); font-family: "Trebuchet MS", "Aptos Display", sans-serif; font-size: 1.25rem; font-weight: 800; letter-spacing: .12em; line-height: 1; }

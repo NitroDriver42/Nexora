@@ -77,7 +77,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   };
   return <>
     {role === "admin" && environment === "test" && <form action={refreshDemoTelemetry} className="mb-3"><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
-    <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "test" ? "Testomgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "test" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href={`/infrastructure/topology?env=${environment}`} className="btn">Open topologie</Link></div>
+    <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "test" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "test" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href={`/infrastructure/topology?env=${environment}`} className="btn">Open topologie</Link></div>
     {comps.length === 0 && <p className="card mt-4 text-sm">{environment === "production" ? "De productieomgeving is leeg: er zijn nog geen echte apparaten aangesloten." : "Geen fictieve apparaten beschikbaar."} <Link className="text-ac underline" href={`/infrastructure/topology?env=${environment}`}>Open de topologie</Link>.</p>}
     <section className="mt-4"><p className="section-kicker">Infrastructuur</p><div className="stat-grid">
       <Stat label="Geregistreerd" value={comps.length} note="apparaten en systemen" />
