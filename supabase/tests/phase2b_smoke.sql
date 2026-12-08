@@ -37,7 +37,9 @@ set local role authenticated;
 select public.create_organization('Fase 2b rooktest') as org \gset
 select set_config('nexora.test_org', :'org', false);
 select public.add_member_by_email(:'org','p2b-viewer@test.nl','viewer');
-select public.seed_demo_environment(:'org');
+-- Fase 3: demo-acties werken in de sandbox-organisatie; vanaf hier is :org de sandbox.
+select public.create_demo_organization(:'org') as org \gset
+select set_config('nexora.test_org', :'org', false);
 
 -- 2. Viewer: geweigerd, en zijn pogingen verbruiken niet de limiet van de beheerder.
 reset role;
