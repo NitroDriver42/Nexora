@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getContext, getEnvironment } from "@/lib/org";
 import { flashError } from "@/lib/flash";
+import { logError } from "@/lib/log";
 import { ALLOWED, friendlyDbError, isUuid, validIp, validMac, validCidr } from "@/lib/validate";
 import { canEdit, TYPES, type Role } from "@/lib/types";
 import { z } from "zod";
@@ -24,7 +25,7 @@ async function admin() {
   return ctx;
 }
 function dbMessage(error: { message?: string; code?: string }) {
-  console.error("Databaseactie mislukt", { code: error.code, message: error.message });
+  void logError("db.action_failed", error);
   return friendlyDbError(error);
 }
 async function check(error: { message?: string; code?: string } | null) {
@@ -84,9 +85,11 @@ const topologyDeviceSchema = z.object({
 export async function addComponent(form: FormData) {
   const ctx = await editor(); const name = value(form, "name"); const type = value(form, "type") || "other";
   if (!nameValid(name)) await flashError("Geef een naam van maximaal 120 tekens op.");
-  if (!TYPES[type]) await flashError("Kies een geldig apparaattype.");
+  if (!ALLOWED.componentType.has(type)) return flashError("Kies een geldig apparaattype.");
+  const criticality = value(form, "criticality") || "normal";
+  if (!ALLOWED.criticality.has(criticality)) return flashError("Kritiekniveau is ongeldig.");
   const environment = await getEnvironment();
-  const { error } = await ctx.supabase.from("components").insert({ org_id: ctx.orgId, name, type, os_or_version: value(form, "version") || null, is_demo: environment === "test", criticality: value(form, "criticality") || "normal", owner_name: value(form, "owner") || null });
+  const { error } = await ctx.supabase.from("components").insert({ org_id: ctx.orgId, name, type, os_or_version: value(form, "version") || null, is_demo: environment === "test", criticality, owner_name: value(form, "owner") || null });
   await check(error); refresh();
 }
 
@@ -111,7 +114,7 @@ export async function updateComponent(form: FormData) {
   if (!validIp(ip)) await flashError("Het IP-adres is ongeldig.");
   if (!validMac(mac)) await flashError("Het MAC-adres is ongeldig.");
   const status = value(form, "status"), criticality = value(form, "criticality");
-  if (!ALLOWED.status.has(status) || !ALLOWED.criticality.has(criticality)) await flashError("Status of kritiekniveau is ongeldig.");
+  if (!ALLOWED.status.has(status) || !ALLOWED.criticality.has(criticality)) return flashError("Status of kritiekniveau is ongeldig.");
   const { error } = await ctx.supabase.from("components").update({ owner_name: value(form, "owner") || null, os_or_version: value(form, "version") || null, criticality, status, is_outdated: form.get("outdated") === "on", cert_expires_on: value(form, "cert") || null, hostname: value(form, "hostname") || null, ip_address: ip, mac_address: mac, location: value(form, "location") || null, description: value(form, "description") || null, vendor: value(form, "vendor") || null, model: value(form, "model") || null }).eq("id", id).eq("org_id", ctx.orgId);
   await check(error); refresh(); revalidatePath(`/components/${id}`); revalidatePath(`/infrastructure/environment/${id}`);
 }
@@ -173,12 +176,12 @@ export async function updatePosition(id: string, x: number, y: number): Promise<
 }
 export async function addRisk(form: FormData) {
   const ctx = await editor(); const title = value(form, "title"), priority = value(form, "priority") || "normal";
-  if (!nameValid(title, 200)) await flashError("Geef een titel van maximaal 200 tekens op."); if (!ALLOWED.riskPriority.has(priority)) await flashError("De prioriteit is ongeldig.");
+  if (!nameValid(title, 200)) await flashError("Geef een titel van maximaal 200 tekens op."); if (!ALLOWED.riskPriority.has(priority)) return flashError("De prioriteit is ongeldig.");
   const component = value(form, "component"); if (component && !isUuid(component)) await flashError("Het gekozen apparaat is ongeldig.");
   const { error } = await ctx.supabase.from("risks").insert({ org_id: ctx.orgId, component_id: component || null, title, priority, recommendation: value(form, "recommendation") || null }); await check(error); refresh();
 }
 export async function setRiskStatus(form: FormData) {
-  const ctx = await editor(); const id = value(form, "id"), status = value(form, "status"); if (!isUuid(id)) await flashError("Het gekozen id is ongeldig."); if (!ALLOWED.riskStatus.has(status)) await flashError("De risicostatus is ongeldig.");
+  const ctx = await editor(); const id = value(form, "id"), status = value(form, "status"); if (!isUuid(id)) await flashError("Het gekozen id is ongeldig."); if (!ALLOWED.riskStatus.has(status)) return flashError("De risicostatus is ongeldig.");
   const { error } = await ctx.supabase.from("risks").update({ status }).eq("id", id).eq("org_id", ctx.orgId); await check(error); refresh();
 }
 export async function updateOrg(form: FormData) {
@@ -187,11 +190,11 @@ export async function updateOrg(form: FormData) {
   const { error } = await ctx.supabase.from("organizations").update({ name, settings }).eq("id", ctx.orgId); await check(error); revalidatePath("/", "layout");
 }
 export async function addMember(form: FormData) {
-  const ctx = await admin(); const email = value(form, "email"), role = value(form, "role"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) await flashError("Voer een geldig e-mailadres in."); if (!ALLOWED.memberRole.has(role)) await flashError("De gekozen rol is ongeldig.");
+  const ctx = await admin(); const email = value(form, "email"), role = value(form, "role"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) await flashError("Voer een geldig e-mailadres in."); if (!ALLOWED.memberRole.has(role)) return flashError("De gekozen rol is ongeldig.");
   const { error } = await ctx.supabase.rpc("add_member_by_email", { p_org: ctx.orgId, p_email: email, p_role: role }); await check(error); revalidatePath("/access");
 }
 export async function updateMemberRole(form: FormData) {
-  const ctx = await admin(); const userId = value(form, "user_id"), role = value(form, "role"); if (!isUuid(userId) || !ALLOWED.memberRole.has(role)) await flashError("Account of rol is ongeldig.");
+  const ctx = await admin(); const userId = value(form, "user_id"), role = value(form, "role"); if (!isUuid(userId) || !ALLOWED.memberRole.has(role)) return flashError("Account of rol is ongeldig.");
   const { data, error } = await ctx.supabase.from("memberships").update({ role }).eq("org_id", ctx.orgId).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError("Lid niet gevonden of je hebt geen rechten om de rol te wijzigen."); revalidatePath("/access");
 }
 export async function removeMember(form: FormData) {

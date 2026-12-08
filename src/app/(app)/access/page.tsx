@@ -1,5 +1,6 @@
 import { getContext } from "@/lib/org";
 import type { Role } from "@/lib/types";
+import { logError } from "@/lib/log";
 import { addMember, updateMemberRole } from "../actions";
 import RemoveMemberButton from "./RemoveMemberButton";
 
@@ -35,7 +36,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
     .select("user_id,role,created_at,profiles(full_name)")
     .eq("org_id", orgId)
     .order("created_at");
-  if (error) { console.error("Ledenlijst laden mislukt", { code: error.code, message: error.message }); throw new Error("De ledenlijst kon niet worden geladen."); }
+  if (error) { await logError("access.members_load_failed", error); throw new Error("De ledenlijst kon niet worden geladen."); }
   const members = (data ?? []) as unknown as Member[];
   const admins = members.filter((member) => member.role === "admin").length;
   const engineers = members.filter((member) => member.role === "engineer").length;

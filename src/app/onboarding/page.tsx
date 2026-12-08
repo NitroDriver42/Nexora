@@ -11,7 +11,7 @@ async function createOrg(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 100) await flashError("De organisatienaam moet 2 tot 100 tekens bevatten.");
   const { data: orgId, error } = await ctx.supabase.rpc("create_organization", { p_name: name });
-  if (error) await flashError(friendlyDbError(error));
+  if (error || !orgId) return flashError(error ? friendlyDbError(error) : "De organisatie kon niet worden aangemaakt.");
   if (fd.get("demo")) {
     const { error: e2 } = await ctx.supabase.rpc("seed_demo_environment", { p_org: orgId });
     if (e2) await flashError(friendlyDbError(e2));

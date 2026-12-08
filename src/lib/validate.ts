@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { Constants } from "@/lib/database.types";
 
 export function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -23,16 +24,25 @@ export function validCidr(value: string | null | undefined) {
   return (family === 4 && bits <= 32) || (family === 6 && bits <= 128);
 }
 
+/** Een vaste set toegestane waarden; `has` vernauwt een string naar het juiste literal-type. */
+export type AllowedSet<T extends string> = { readonly values: readonly T[]; has(value: string): value is T };
+export function allowedSet<T extends string>(values: readonly T[]): AllowedSet<T> {
+  const set = new Set<string>(values);
+  return { values, has: (value: string): value is T => set.has(value) };
+}
+
+const DB = Constants.public.Enums;
 export const ALLOWED = {
-  status: new Set(["active", "offline", "maintenance", "retired"]),
-  criticality: new Set(["normal", "high", "critical"]),
-  connectionKind: new Set(["physical", "logical"]),
-  connectionType: new Set(["ethernet", "fiber", "wireless", "virtual", "storage", "api", "other"]),
-  workloadKind: new Set(["application", "service", "container", "virtual_machine", "database", "process", "other"]),
-  workloadStatus: new Set(["running", "stopped", "degraded", "registered", "unknown"]),
-  riskPriority: new Set(["normal", "high", "critical"]),
-  riskStatus: new Set(["open", "in_progress", "resolved", "accepted"]),
-  memberRole: new Set(["viewer", "engineer", "admin"]),
+  componentType: allowedSet(DB.component_type),
+  status: allowedSet(DB.component_status),
+  criticality: allowedSet(DB.criticality),
+  connectionKind: allowedSet(["physical", "logical"] as const),
+  connectionType: allowedSet(["ethernet", "fiber", "wireless", "virtual", "storage", "api", "other"] as const),
+  workloadKind: allowedSet(["application", "service", "container", "virtual_machine", "database", "process", "other"] as const),
+  workloadStatus: allowedSet(["running", "stopped", "degraded", "registered", "unknown"] as const),
+  riskPriority: allowedSet(DB.risk_priority),
+  riskStatus: allowedSet(DB.risk_status),
+  memberRole: allowedSet(DB.member_role),
 };
 
 export function friendlyDbError(error: { message?: string; code?: string }) {

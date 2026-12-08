@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getContextOrNull, getEnvironment } from "@/lib/org";
+import { logError } from "@/lib/log";
 import type { Component, Dep, Finding } from "@/lib/types";
 
 const SYSTEM = `Je bent de NEXORA AI Assistant voor een IT-beheerder.
@@ -11,13 +12,17 @@ Je voert nooit zelf wijzigingen door; je kunt alleen adviseren.`;
 export async function POST(req: Request) {
   const ctx = await getContextOrNull();
   if (!ctx?.org) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
-  const body = await req.json().catch(() => ({}));
-  const question = String(body.question ?? "").slice(0, 500).trim();
+  const body: unknown = await req.json().catch(() => null);
+  const raw = body && typeof body === "object" && "question" in body ? body.question : "";
+  const question = (typeof raw === "string" ? raw : "").slice(0, 500).trim();
   if (!question) return NextResponse.json({ error: "Lege vraag" }, { status: 400 });
+  // Zonder sleutel geen aanroep, dus ook geen quotum verbruiken.
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return NextResponse.json({ answer: "Feit: er is nog geen OPENAI_API_KEY ingesteld, dus de AI-assistent is uitgeschakeld." });
   // Het limiet (30 per uur) ligt vast in public.consume_ai_quota; de client kan het niet ophogen.
   const quota = await ctx.supabase.rpc("consume_ai_quota", { p_org_id: ctx.orgId });
   if (quota.error) {
-    console.error("AI-quota kon niet worden gecontroleerd", { code: quota.error.code });
+    await logError("ai.quota_check_failed", quota.error);
     return NextResponse.json({ error: "De AI-dienst is tijdelijk niet beschikbaar." }, { status: 503 });
   }
   if (quota.data !== true) {
@@ -26,8 +31,6 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": "3600" } },
     );
   }
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return NextResponse.json({ answer: "Feit: er is nog geen OPENAI_API_KEY ingesteld, dus de AI-assistent is uitgeschakeld." });
 
   const { supabase, orgId } = ctx;
   const environment = await getEnvironment();
@@ -36,6 +39,11 @@ export async function POST(req: Request) {
     supabase.from("dependencies").select("component_id,depends_on_id").eq("org_id", orgId),
     supabase.from("risk_findings").select("component_id,priority,title,recommendation").eq("org_id", orgId),
   ]);
+  const failed = c.error ?? d.error ?? f.error;
+  if (failed) {
+    await logError("ai.context_load_failed", failed);
+    return NextResponse.json({ error: "De gegevens voor de AI-assistent konden niet worden geladen." }, { status: 503 });
+  }
   const comps = (c.data ?? []) as Component[];
   const visibleIds = new Set(comps.map((component) => component.id));
   const nm = (id: string) => comps.find((x) => x.id === id)?.name;
@@ -62,12 +70,16 @@ export async function POST(req: Request) {
         messages: [{ role: "system", content: SYSTEM }, { role: "user", content: `DATA:\n${JSON.stringify(data)}\n\nVRAAG: ${question}` }],
       }),
     });
-  } catch {
+  } catch (error) {
+    await logError("ai.upstream_unreachable", error);
     return NextResponse.json({ error: "De AI-dienst reageert niet binnen 30 seconden." }, { status: 504 });
   } finally {
     clearTimeout(timeout);
   }
-  if (!res.ok) return NextResponse.json({ error: "De AI-dienst gaf een fout terug." }, { status: 502 });
+  if (!res.ok) {
+    await logError("ai.upstream_error", { name: "UpstreamError", code: String(res.status) });
+    return NextResponse.json({ error: "De AI-dienst gaf een fout terug." }, { status: 502 });
+  }
   const json = await res.json();
   return NextResponse.json({ answer: String(json.choices?.[0]?.message?.content ?? "Geen antwoord ontvangen.") });
 }

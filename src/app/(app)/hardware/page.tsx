@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getContext } from "@/lib/org";
+import { getContext, getEnvironment } from "@/lib/org";
 import { canEdit } from "@/lib/types";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
 import { createManualHardware, saveDetectedHardware } from "./actions";
@@ -18,6 +18,7 @@ function displayDate(value: string | null): string {
 export default async function HardwarePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const filters = await searchParams;
   const { supabase, orgId, role } = await getContext();
+  const environment = await getEnvironment();
   const query = (filters.q ?? "").trim().slice(0, 100);
   const categoryFilter = HARDWARE_CATEGORIES.some((category) => category.value === filters.category) ? filters.category : "";
   const parsedPage = Number.parseInt(filters.page ?? "1", 10);
@@ -34,6 +35,8 @@ export default async function HardwarePage({ searchParams }: { searchParams: Pro
     .from("hardware_inventory")
     .select("id, component_id, category, source, last_scanned_at, updated_at, components!hardware_inventory_component_id_org_id_fkey!inner(id, name, hostname, vendor, model), hardware_agents!hardware_inventory_agent_id_org_id_fkey(enabled, last_seen_at)", { count: "exact" })
     .eq("org_id", orgId)
+    // Alleen apparaten uit de gekozen omgeving (demo of productie); zie ADR 0001.
+    .eq("components.is_demo", environment === "test")
     .order("updated_at", { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
   if (categoryFilter) hardwareQuery = hardwareQuery.eq("category", categoryFilter);
@@ -100,9 +103,9 @@ export default async function HardwarePage({ searchParams }: { searchParams: Pro
           </tr></thead>
           <tbody>
             {(rows ?? []).map((item) => {
-              const component = item.components[0];
+              const component = item.components;
               if (!component) return null;
-              const agent = item.hardware_agents[0];
+              const agent = item.hardware_agents;
               return <tr key={item.id}>
                 <td className="td">
                   <Link href={`/infrastructure/hardware/${item.component_id}`} className="font-bold text-ac hover:underline">{component.name}</Link>

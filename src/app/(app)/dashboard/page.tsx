@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getContext, getEnvironment } from "@/lib/org";
 import { averageLatest, formatMetric, latestValues, periodStart, seriesFor, type Period } from "@/lib/monitoring";
-import { CRIT, PRIO_ORDER, TYPES, tone, type Component, type Finding, type MetricSample, type MonitoringEvent, type Risk, type Workload } from "@/lib/types";
+import { logError } from "@/lib/log";
+import { CRIT, PRIO_ORDER, TYPES, sourceLabel, tone, type Component, type Finding, type MetricSample, type MonitoringEvent, type Risk, type Workload } from "@/lib/types";
 import MonitoringPanel from "./MonitoringPanel";
 import SubmitButton from "@/components/SubmitButton";
 import { refreshDemoTelemetry } from "../actions";
@@ -21,6 +22,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const environment = await getEnvironment(env);
   const { supabase, org, orgId, role } = await getContext();
   const componentsResult = await supabase.from("components").select("*").eq("org_id", orgId).eq("is_demo", environment === "test").order("name");
+  // Zonder apparatenlijst is geen enkel getal op deze pagina betrouwbaar: dan de foutpagina (met referentie).
+  if (componentsResult.error) {
+    await logError("dashboard.components_load_failed", componentsResult.error);
+    throw new Error("De apparatenlijst kon niet worden geladen.");
+  }
   const comps = (componentsResult.data ?? []) as Component[];
   const componentIds = comps.map((item) => item.id);
   const [findingsResult, risksResult, workloadsResult, eventResult, auditResult, samplesResult] = await Promise.all([
@@ -37,6 +43,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       return query;
     })() : Promise.resolve({ data: [] }),
   ]);
+  // Overige onderdelen mogen ontbreken, maar dan zeggen we dat in plaats van nullen te tonen.
+  const sections = [["bevindingen", findingsResult], ["risico's", risksResult], ["services", workloadsResult], ["signalen", eventResult], ["activiteit", auditResult], ["telemetrie", samplesResult]] as const;
+  const unavailable = sections.filter(([, result]) => "error" in result && result.error).map(([label]) => label);
+  for (const [label, result] of sections) if ("error" in result && result.error) await logError("dashboard.section_load_failed", result.error, { section: label });
+  const truncated = (samplesResult.data?.length ?? 0) >= METRIC_ROW_LIMIT;
   const selectedComponent = component && comps.some((item) => item.id === component) ? component : "all";
   const samples = ((samplesResult.data ?? []) as MetricSample[]).slice().reverse();
   const findings = ((findingsResult.data ?? []) as Finding[]).sort((a, b) => PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority]);
@@ -78,6 +89,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return <>
     {role === "admin" && environment === "test" && <form action={refreshDemoTelemetry} className="mb-3"><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
     <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "test" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "test" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href={`/infrastructure/topology?env=${environment}`} className="btn">Open topologie</Link></div>
+    {unavailable.length > 0 && <p role="alert" className="card mt-4 border-wa bg-was text-sm">Niet alle gegevens konden worden geladen ({unavailable.join(", ")}). Deze onderdelen kunnen leeg of onvolledig lijken; vernieuw de pagina of probeer het later opnieuw.</p>}
+    {truncated && <p role="status" className="card mt-4 text-sm">Grafieken tonen de laatste {METRIC_ROW_LIMIT.toLocaleString("nl-NL")} metingen van deze periode; oudere metingen zijn weggelaten. Kies een kortere periode of één apparaat voor het volledige beeld.</p>}
     {comps.length === 0 && <p className="card mt-4 text-sm">{environment === "production" ? "De productieomgeving is leeg: er zijn nog geen echte apparaten aangesloten." : "Geen fictieve apparaten beschikbaar."} <Link className="text-ac underline" href={`/infrastructure/topology?env=${environment}`}>Open de topologie</Link>.</p>}
     <section className="mt-4"><p className="section-kicker">Infrastructuur</p><div className="stat-grid">
       <Stat label="Geregistreerd" value={comps.length} note="apparaten en systemen" />
@@ -102,7 +115,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {!findings.length && !risks.length && <p className="text-sm text-mu">Geen openstaande bevindingen of risico&apos;s.</p>}
       </section>
       <section className="card xl:col-span-2"><div className="flex items-center justify-between"><div><p className="section-kicker">Activiteit</p><h2>Recente wijzigingen en signalen</h2></div><Link href="/audit" className="text-sm text-ac hover:underline">Auditlog</Link></div>
-        <div className="activity-list">{events.map((event) => <Link key={event.id} href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/infrastructure/topology"} className="activity-row"><span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} /><span><b>{event.message}</b><small>{event.source === "integration" ? "Integratie" : "Handmatig geregistreerd"} · {new Date(event.created_at).toLocaleString("nl-NL")}</small></span></Link>)}
+        <div className="activity-list">{events.map((event) => <Link key={event.id} href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/infrastructure/topology"} className="activity-row"><span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} /><span><b>{event.message}</b><small>{sourceLabel(event.source)} · {new Date(event.created_at).toLocaleString("nl-NL")}</small></span></Link>)}
           {!events.length && audits.map((audit) => <Link key={audit.id} href={audit.table_name === "components" && audit.record_id ? `/infrastructure/environment/${audit.record_id}` : "/audit"} className="activity-row"><span className="status-dot" /><span><b>{auditLabel(audit)}</b><small>{new Date(audit.created_at).toLocaleString("nl-NL")}</small></span></Link>)}
           {!events.length && !audits.length && <p className="text-sm text-mu">Nog geen activiteiten geregistreerd.</p>}</div>
       </section>

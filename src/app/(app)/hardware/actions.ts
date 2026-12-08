@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getContext } from "@/lib/org";
 import { flashError } from "@/lib/flash";
 import { friendlyDbError } from "@/lib/validate";
+import { logError } from "@/lib/log";
 import { HARDWARE_CATEGORIES, parseHardwareInventory } from "@/lib/hardware";
 import { canEdit } from "@/lib/types";
 import type { ActionResult } from "../actions";
@@ -35,7 +36,7 @@ async function editorRole(role: "admin" | "engineer" | "viewer") {
 }
 
 function dbMessage(error: { message?: string; code?: string }) {
-  console.error("Hardwareactie mislukt", { code: error.code, message: error.message });
+  void logError("db.hardware_action_failed", error);
   return friendlyDbError(error);
 }
 
@@ -181,7 +182,7 @@ export async function saveDetectedHardware(input: unknown): Promise<ActionResult
     refreshHardware(data);
     return { ok: true, id: data };
   } catch (error) {
-    console.error("Opslaan van agentscan mislukt", error);
+    await logError("hardware.agent_scan_save_failed", error);
     return { ok: false, error: "De hardware-inventaris kon niet worden opgeslagen." };
   }
 }

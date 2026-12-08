@@ -5,9 +5,10 @@ import { getContext } from "@/lib/org";
 import { flashError } from "@/lib/flash";
 import { isUuid } from "@/lib/validate";
 import { friendlyDbError } from "@/lib/validate";
+import { logError } from "@/lib/log";
 
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-const fail = async (error: { message?: string; code?: string } | null) => { if (error) { console.error("Databaseactie automatisering mislukt", error); await flashError(friendlyDbError(error)); } };
+const fail = async (error: { message?: string; code?: string } | null) => { if (error) { await logError("db.automation_action_failed", error); await flashError(friendlyDbError(error)); } };
 const refresh = () => {
   for (const path of ["/automation", "/dashboard", "/components", "/infrastructure", "/infrastructure/environment", "/infrastructure/history"]) {
     revalidatePath(path);
@@ -46,12 +47,9 @@ export async function rejectTask(form: FormData) {
 
 export async function approveAll() {
   const { supabase, orgId } = await admin();
-  const pending = await supabase.from("automation_tasks").select("id").eq("org_id", orgId).eq("status", "pending");
-  await fail(pending.error);
-  for (const task of pending.data ?? []) {
-    const { error } = await supabase.rpc("approve_task", { p_task: task.id });
-    await fail(error);
-  }
+  // Eén transactie in de database: alles of niets, met rol- en limietcontrole (zie fase-2b-migratie).
+  const { error } = await supabase.rpc("approve_all_tasks", { p_org: orgId });
+  await fail(error);
   refresh();
 }
 

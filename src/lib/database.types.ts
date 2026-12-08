@@ -1,0 +1,1295 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      ai_feedback: {
+        Row: {
+          answer: string;
+          created_at: string;
+          id: string;
+          org_id: string;
+          question: string;
+          rating: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: string;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          question: string;
+          rating: number;
+          user_id?: string;
+        };
+        Update: {
+          answer?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          question?: string;
+          rating?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_feedback_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_feedback_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_usage: {
+        Row: {
+          org_id: string;
+          requests: number;
+          window_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          org_id: string;
+          requests?: number;
+          window_start: string;
+        };
+        Update: {
+          org_id?: string;
+          requests?: number;
+          window_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      audit_log: {
+        Row: {
+          action: string;
+          created_at: string;
+          id: number;
+          new_data: Json | null;
+          old_data: Json | null;
+          org_id: string;
+          record_id: string | null;
+          table_name: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          id?: never;
+          new_data?: Json | null;
+          old_data?: Json | null;
+          org_id: string;
+          record_id?: string | null;
+          table_name: string;
+          user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          id?: never;
+          new_data?: Json | null;
+          old_data?: Json | null;
+          org_id?: string;
+          record_id?: string | null;
+          table_name?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      automation_rules: {
+        Row: {
+          action_key: string;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          name: string;
+          org_id: string;
+          params: NonNullable<Json>;
+          requires_approval: boolean;
+          trigger_key: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action_key: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name: string;
+          org_id: string;
+          params?: NonNullable<Json>;
+          requires_approval?: boolean;
+          trigger_key: string;
+          updated_at?: string;
+        };
+        Update: {
+          action_key?: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          params?: NonNullable<Json>;
+          requires_approval?: boolean;
+          trigger_key?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "automation_rules_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      automation_tasks: {
+        Row: {
+          action_key: string;
+          component_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          detail: string;
+          id: string;
+          org_id: string;
+          payload: NonNullable<Json>;
+          rule_id: string;
+          status: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action_key: string;
+          component_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          detail: string;
+          id?: string;
+          org_id: string;
+          payload?: NonNullable<Json>;
+          rule_id: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          action_key?: string;
+          component_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          detail?: string;
+          id?: string;
+          org_id?: string;
+          payload?: NonNullable<Json>;
+          rule_id?: string;
+          status?: Database["public"]["Enums"]["task_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "automation_tasks_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "automation_tasks_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "automation_tasks_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "automation_tasks_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "automation_rules";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      component_workloads: {
+        Row: {
+          component_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          kind: string;
+          last_verified_at: string | null;
+          name: string;
+          org_id: string;
+          source: string;
+          status: string;
+          updated_at: string;
+          version: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          kind: string;
+          last_verified_at?: string | null;
+          name: string;
+          org_id: string;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          version?: string | null;
+        };
+        Update: {
+          component_id?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          kind?: string;
+          last_verified_at?: string | null;
+          name?: string;
+          org_id?: string;
+          source?: string;
+          status?: string;
+          updated_at?: string;
+          version?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "component_workloads_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "component_workloads_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      components: {
+        Row: {
+          cert_expires_on: string | null;
+          created_at: string;
+          created_by: string | null;
+          criticality: Database["public"]["Enums"]["criticality"];
+          description: string | null;
+          discovered: boolean;
+          documentation_url: string | null;
+          hostname: string | null;
+          id: string;
+          ip_address: unknown;
+          is_demo: boolean;
+          is_outdated: boolean;
+          last_seen_at: string | null;
+          location: string | null;
+          mac_address: string | null;
+          model: string | null;
+          monitoring_source: string;
+          name: string;
+          org_id: string;
+          os_or_version: string | null;
+          owner_name: string | null;
+          owner_user_id: string | null;
+          pos_x: number | null;
+          pos_y: number | null;
+          status: Database["public"]["Enums"]["component_status"];
+          type: Database["public"]["Enums"]["component_type"];
+          updated_at: string;
+          vendor: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cert_expires_on?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          criticality?: Database["public"]["Enums"]["criticality"];
+          description?: string | null;
+          discovered?: boolean;
+          documentation_url?: string | null;
+          hostname?: string | null;
+          id?: string;
+          ip_address?: unknown;
+          is_demo?: boolean;
+          is_outdated?: boolean;
+          last_seen_at?: string | null;
+          location?: string | null;
+          mac_address?: string | null;
+          model?: string | null;
+          monitoring_source?: string;
+          name: string;
+          org_id: string;
+          os_or_version?: string | null;
+          owner_name?: string | null;
+          owner_user_id?: string | null;
+          pos_x?: number | null;
+          pos_y?: number | null;
+          status?: Database["public"]["Enums"]["component_status"];
+          type: Database["public"]["Enums"]["component_type"];
+          updated_at?: string;
+          vendor?: string | null;
+        };
+        Update: {
+          cert_expires_on?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          criticality?: Database["public"]["Enums"]["criticality"];
+          description?: string | null;
+          discovered?: boolean;
+          documentation_url?: string | null;
+          hostname?: string | null;
+          id?: string;
+          ip_address?: unknown;
+          is_demo?: boolean;
+          is_outdated?: boolean;
+          last_seen_at?: string | null;
+          location?: string | null;
+          mac_address?: string | null;
+          model?: string | null;
+          monitoring_source?: string;
+          name?: string;
+          org_id?: string;
+          os_or_version?: string | null;
+          owner_name?: string | null;
+          owner_user_id?: string | null;
+          pos_x?: number | null;
+          pos_y?: number | null;
+          status?: Database["public"]["Enums"]["component_status"];
+          type?: Database["public"]["Enums"]["component_type"];
+          updated_at?: string;
+          vendor?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "components_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "components_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "components_owner_user_id_fkey";
+            columns: ["owner_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      dependencies: {
+        Row: {
+          component_id: string;
+          created_at: string;
+          depends_on_id: string;
+          id: string;
+          note: string | null;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          created_at?: string;
+          depends_on_id: string;
+          id?: string;
+          note?: string | null;
+          org_id: string;
+        };
+        Update: {
+          component_id?: string;
+          created_at?: string;
+          depends_on_id?: string;
+          id?: string;
+          note?: string | null;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dependencies_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "dependencies_depends_on_id_org_id_fkey";
+            columns: ["depends_on_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "dependencies_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hardware_agents: {
+        Row: {
+          agent_uid: string;
+          component_id: string;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          last_seen_at: string;
+          org_id: string;
+          registered_by: string | null;
+          updated_at: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_uid: string;
+          component_id: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          last_seen_at?: string;
+          org_id: string;
+          registered_by?: string | null;
+          updated_at?: string;
+          version: string;
+        };
+        Update: {
+          agent_uid?: string;
+          component_id?: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          last_seen_at?: string;
+          org_id?: string;
+          registered_by?: string | null;
+          updated_at?: string;
+          version?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hardware_agents_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "hardware_agents_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hardware_agents_registered_by_fkey";
+            columns: ["registered_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hardware_inventory: {
+        Row: {
+          agent_id: string | null;
+          category: string;
+          component_id: string;
+          created_at: string;
+          id: string;
+          inventory: NonNullable<Json>;
+          last_scanned_at: string | null;
+          org_id: string;
+          source: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id?: string | null;
+          category: string;
+          component_id: string;
+          created_at?: string;
+          id?: string;
+          inventory?: NonNullable<Json>;
+          last_scanned_at?: string | null;
+          org_id: string;
+          source: string;
+          updated_at?: string;
+        };
+        Update: {
+          agent_id?: string | null;
+          category?: string;
+          component_id?: string;
+          created_at?: string;
+          id?: string;
+          inventory?: NonNullable<Json>;
+          last_scanned_at?: string | null;
+          org_id?: string;
+          source?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hardware_inventory_agent_id_org_id_fkey";
+            columns: ["agent_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "hardware_agents";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "hardware_inventory_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "hardware_inventory_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      infrastructure_events: {
+        Row: {
+          component_id: string | null;
+          created_at: string;
+          event_type: string;
+          id: string;
+          message: string;
+          org_id: string;
+          severity: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id?: string | null;
+          created_at?: string;
+          event_type: string;
+          id?: string;
+          message: string;
+          org_id: string;
+          severity?: string;
+          source?: string;
+        };
+        Update: {
+          component_id?: string | null;
+          created_at?: string;
+          event_type?: string;
+          id?: string;
+          message?: string;
+          org_id?: string;
+          severity?: string;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "infrastructure_events_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "infrastructure_events_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inventory_scans: {
+        Row: {
+          agent_id: string | null;
+          component_id: string;
+          id: string;
+          org_id: string;
+          scanned_at: string;
+          software_count: number;
+          source: string;
+          warnings: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id?: string | null;
+          component_id: string;
+          id?: string;
+          org_id: string;
+          scanned_at?: string;
+          software_count?: number;
+          source: string;
+          warnings?: NonNullable<Json>;
+        };
+        Update: {
+          agent_id?: string | null;
+          component_id?: string;
+          id?: string;
+          org_id?: string;
+          scanned_at?: string;
+          software_count?: number;
+          source?: string;
+          warnings?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inventory_scans_agent_id_org_id_fkey";
+            columns: ["agent_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "hardware_agents";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "inventory_scans_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "inventory_scans_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      memberships: {
+        Row: {
+          created_at: string;
+          org_id: string;
+          role: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          org_id: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          org_id?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "memberships_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "memberships_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      metric_samples: {
+        Row: {
+          component_id: string;
+          id: string;
+          metric: string;
+          org_id: string;
+          recorded_at: string;
+          source: string;
+          unit: string | null;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          id?: string;
+          metric: string;
+          org_id: string;
+          recorded_at?: string;
+          source: string;
+          unit?: string | null;
+          value: number;
+        };
+        Update: {
+          component_id?: string;
+          id?: string;
+          metric?: string;
+          org_id?: string;
+          recorded_at?: string;
+          source?: string;
+          unit?: string | null;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "metric_samples_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "metric_samples_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      organizations: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          settings: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          settings?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          settings?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string | null;
+          id: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string | null;
+          id?: string;
+        };
+        Relationships: [];
+      };
+      risks: {
+        Row: {
+          component_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          id: string;
+          org_id: string;
+          priority: Database["public"]["Enums"]["risk_priority"];
+          recommendation: string | null;
+          rule_key: string | null;
+          source: Database["public"]["Enums"]["risk_source"];
+          status: Database["public"]["Enums"]["risk_status"];
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          org_id: string;
+          priority?: Database["public"]["Enums"]["risk_priority"];
+          recommendation?: string | null;
+          rule_key?: string | null;
+          source?: Database["public"]["Enums"]["risk_source"];
+          status?: Database["public"]["Enums"]["risk_status"];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          component_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          id?: string;
+          org_id?: string;
+          priority?: Database["public"]["Enums"]["risk_priority"];
+          recommendation?: string | null;
+          rule_key?: string | null;
+          source?: Database["public"]["Enums"]["risk_source"];
+          status?: Database["public"]["Enums"]["risk_status"];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "risks_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "risks_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "risks_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      software_inventory: {
+        Row: {
+          category: string | null;
+          component_id: string;
+          id: string;
+          install_date: string | null;
+          install_location: string | null;
+          inventoried_at: string;
+          name: string;
+          org_id: string;
+          publisher: string | null;
+          version: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          component_id: string;
+          id?: string;
+          install_date?: string | null;
+          install_location?: string | null;
+          inventoried_at?: string;
+          name: string;
+          org_id: string;
+          publisher?: string | null;
+          version?: string | null;
+        };
+        Update: {
+          category?: string | null;
+          component_id?: string;
+          id?: string;
+          install_date?: string | null;
+          install_location?: string | null;
+          inventoried_at?: string;
+          name?: string;
+          org_id?: string;
+          publisher?: string | null;
+          version?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "software_inventory_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "software_inventory_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      topology_connections: {
+        Row: {
+          connection_type: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          label: string | null;
+          org_id: string;
+          source_component_id: string;
+          source_interface: string | null;
+          status: string;
+          subnet: unknown;
+          target_component_id: string;
+          target_interface: string | null;
+          updated_at: string;
+          vlan: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          connection_type?: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          label?: string | null;
+          org_id: string;
+          source_component_id: string;
+          source_interface?: string | null;
+          status?: string;
+          subnet?: unknown;
+          target_component_id: string;
+          target_interface?: string | null;
+          updated_at?: string;
+          vlan?: string | null;
+        };
+        Update: {
+          connection_type?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          label?: string | null;
+          org_id?: string;
+          source_component_id?: string;
+          source_interface?: string | null;
+          status?: string;
+          subnet?: unknown;
+          target_component_id?: string;
+          target_interface?: string | null;
+          updated_at?: string;
+          vlan?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "topology_connections_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "topology_connections_source_component_id_org_id_fkey";
+            columns: ["source_component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "topology_connections_target_component_id_org_id_fkey";
+            columns: ["target_component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      risk_findings: {
+        Row: {
+          component_id: string | null;
+          description: string | null;
+          org_id: string | null;
+          priority: Database["public"]["Enums"]["risk_priority"] | null;
+          recommendation: string | null;
+          rule_key: string | null;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+    };
+    Functions: {
+      activate_hardware_agent: {
+        Args: { p_agent_id: string; p_org_id: string };
+        Returns: string;
+      };
+      add_member_by_email: {
+        Args: {
+          p_email: string;
+          p_org: string;
+          p_role: Database["public"]["Enums"]["member_role"];
+        };
+        Returns: undefined;
+      };
+      approve_all_tasks: { Args: { p_org: string }; Returns: number };
+      approve_task: { Args: { p_task: string }; Returns: undefined };
+      check_auth_rate_limit: {
+        Args: { p_account_key: string; p_action: string; p_ip_key: string };
+        Returns: number;
+      };
+      consume_ai_quota: { Args: { p_org_id: string }; Returns: boolean };
+      create_manual_hardware: {
+        Args: {
+          p_category: string;
+          p_inventory: Json;
+          p_name: string;
+          p_org_id: string;
+        };
+        Returns: string;
+      };
+      create_organization: { Args: { p_name: string }; Returns: string };
+      create_topology_component: { Args: { p_payload: Json }; Returns: string };
+      deactivate_hardware_agent: {
+        Args: { p_agent_id: string; p_org_id: string };
+        Returns: string;
+      };
+      health_check: { Args: Record<PropertyKey, never>; Returns: Json };
+      impact_of: {
+        Args: { p_component: string };
+        Returns: {
+          component_id: string;
+          depth: number;
+        }[];
+      };
+      reject_task: { Args: { p_task: string }; Returns: undefined };
+      run_automations: { Args: { p_org: string }; Returns: undefined };
+      save_agent_hardware: {
+        Args: {
+          p_agent_uid: string;
+          p_agent_version: string;
+          p_category: string;
+          p_inventory: Json;
+          p_org_id: string;
+          p_software: Json;
+        };
+        Returns: string;
+      };
+      seed_demo_environment: { Args: { p_org: string }; Returns: undefined };
+      seed_demo_telemetry: { Args: { p_org: string }; Returns: undefined };
+      simulate_discovery: { Args: { p_org: string }; Returns: undefined };
+      update_manual_hardware: {
+        Args: {
+          p_category: string;
+          p_component_id: string;
+          p_inventory: Json;
+          p_name: string;
+          p_org_id: string;
+        };
+        Returns: string;
+      };
+    };
+    Enums: {
+      component_status: "active" | "maintenance" | "retired" | "offline";
+      component_type:
+        | "application"
+        | "server"
+        | "database"
+        | "cloud_service"
+        | "firewall"
+        | "network"
+        | "workstation"
+        | "other"
+        | "router"
+        | "switch"
+        | "access_point"
+        | "storage"
+        | "virtual_machine"
+        | "container";
+      criticality: "normal" | "high" | "critical";
+      member_role: "admin" | "engineer" | "viewer";
+      risk_priority: "normal" | "high" | "critical";
+      risk_source: "manual" | "rule" | "ai";
+      risk_status: "open" | "in_progress" | "resolved" | "accepted";
+      task_status: "pending" | "applied" | "rejected";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      component_status: ["active", "maintenance", "retired", "offline"],
+      component_type: [
+        "application",
+        "server",
+        "database",
+        "cloud_service",
+        "firewall",
+        "network",
+        "workstation",
+        "other",
+        "router",
+        "switch",
+        "access_point",
+        "storage",
+        "virtual_machine",
+        "container",
+      ],
+      criticality: ["normal", "high", "critical"],
+      member_role: ["admin", "engineer", "viewer"],
+      risk_priority: ["normal", "high", "critical"],
+      risk_source: ["manual", "rule", "ai"],
+      risk_status: ["open", "in_progress", "resolved", "accepted"],
+      task_status: ["pending", "applied", "rejected"],
+    },
+  },
+} as const;
