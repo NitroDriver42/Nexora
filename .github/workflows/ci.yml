@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start
+      - run: supabase db reset
+      - run: |
+          for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql; do
+            docker exec -i supabase_db_nexora psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
+          done
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

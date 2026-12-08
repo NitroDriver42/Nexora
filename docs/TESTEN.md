@@ -1,0 +1,101 @@
+# Testgids NEXORA
+
+Test in lagen: goedkope, snelle tests eerst. Wat een laag al vangt, hoef je niet met de hand te testen.
+
+## Laag 1: database en rechten (belangrijkste laag)
+Hier zit het grootste risico: klantdata mag nooit uitlekken tussen organisaties.
+
+```bash
+supabase db reset
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/rls_smoke.sql
+```
+Eindigt de uitvoer op `ROLLBACK` zonder fout, dan klopt: rollen (admin/engineer/viewer), isolatie tussen
+organisaties, beveiliging van de laatste beheerder, impactanalyse en risicoregels. Voeg bij elke nieuwe tabel
+een stuk toe aan dit script.
+
+## Laag 2: unit tests
+```bash
+npm test && npm run typecheck
+```
+Dekt pure logica in `src/lib/graph.ts` en payloadvalidatie voor hardware-inventaris. Voeg hier alleen pure logica toe.
+
+Voor de lokale Windows-agent (zonder hardwaregegevens te printen):
+```powershell
+py -3 -m unittest discover -s agent -p test_nexora_agent.py
+```
+
+De agent kan alleen op Windows een echte scan doen. Voer die handmatig uit volgens `docs/WINDOWS_AGENT.md`; verzin geen scanresultaten om een hardware-import te simuleren.
+
+## Laag 3: handmatig scenario met drie rollen
+Gebruik drie browserprofielen (of een gewoon en twee privévensters) met drie accounts.
+
+| Stap | Verwacht |
+|---|---|
+| Registreer A, maak organisatie met demodata | Dashboard: 11 componenten, 7 risico's |
+| A: Instellingen, voeg B toe als Engineer en C als Alleen lezen | Beide verschijnen bij Leden |
+| B: voeg component toe, sleep in Topologie, leg een afhankelijkheid | Wijzigingen blijven na verversen |
+| B: Instellingen | Velden uitgeschakeld |
+| C: bekijk alle pagina's | Geen formulieren of knoppen om te wijzigen; Auditlog toont melding |
+| A: zet SPOF-drempel op 11 | Single-point-of-failure-risico's verdwijnen |
+| A: voeg component zonder eigenaar toe | Direct een "Geen eigenaar"-risico |
+| Registreer D (geen lid) | Onboarding; ziet geen data van A |
+
+## Laag 4: rechten omzeilen (de database moet het afvangen)
+Haal de sessietoken van C (viewer) uit de browser (DevTools, Application, Cookies) en probeer direct de API:
+```bash
+curl -X POST "$SUPABASE_URL/rest/v1/components" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN_C" \
+  -H "Content-Type: application/json" -d '{"org_id":"<org-id>","name":"hack","type":"server"}'
+```
+Verwacht een fout (RLS). Doe hetzelfde met het token van D en de org-id van A: ook dan niets.
+
+## Laag 5: AI-assistent
+Zet `OPENAI_API_KEY` in `.env.local`. Stel met de demodata deze vragen en controleer de antwoorden:
+
+| Vraag | Juist antwoord |
+|---|---|
+| Wat gebeurt er als FW-01 uitvalt? | Alle 10 andere componenten worden geraakt |
+| Welke componenten hebben geen eigenaar? | Alleen SRV-APP-02 |
+| Wat is het IP-adres van SRV-DB-01? | Staat niet in de data (geen verzinsel) |
+| Welke database gebruikt Exchange? | Er is geen Exchange geregistreerd |
+
+Let op: laatste twee zijn hallucinatietests. Verzint de assistent iets, dan moet de prompt in
+`src/app/api/assistant/route.ts` strenger. Test ook met een viewer: die mag vragen stellen.
+
+## Hardware-inventaris
+Na `supabase db reset`, voer ook `supabase/tests/hardware_inventory_smoke.sql` uit met dezelfde psql-verbinding als hierboven. De test controleert organisatiegebonden rechten, read-only toegang voor viewers, hergebruik van agent-ID's, vervanging van de software-inventaris en scanregistratie.
+
+Voer voor een echte Windows-scan de handmatige stappen in `docs/WINDOWS_AGENT.md` uit. Controleer dat de preview echte waarden bevat, bevestig pas na toestemming en verifieer de hardwaredetailpagina. Een geslaagde unit- of SQL-test is geen bewijs dat een fysieke Windows-scan op ieder apparaat werkt.
+
+## SQL-laag demodata
+
+Voer na alle migraties ook de demotelemetrietest uit:
+
+```bash
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/demo_telemetry_smoke.sql
+```
+
+De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
+zeven gebeurtenissen, 13 workloads, 10 verbindingen, afwezigheid van auditruis en weigering voor een viewer.
+
+## Uiterlijk en bruikbaarheid
+
+Controleer alle vier de combinaties Aero/Console × Licht/Donker in een schone browsercontext. Controleer ook
+systeemvoorkeur `dark` zonder opgeslagen keuze (Aero + donker), het echte `/login`-scherm en een breedte van
+390 px. Controleer aparte Voortgangstoestanden van knoppen, een foutmelding via `?fout=`, het verwijderen van
+alleen topologie-edges met Delete, de mobiele werkbalk, de 4 px oranje productiestrook en
+`prefers-reduced-motion: reduce`.
+
+## Automatische Phase 1-controles
+
+```bash
+npm run e2e
+npm run lint
+```
+
+Playwright controleert redirectbeveiliging, security headers, themawisseling en axe-toegankelijkheid op `/login`.
+De workflow in `.github/workflows/ci.yml` draait deze controles na Supabase-reset en database-smoketests.
+
+## Later
+- End-to-end tests met Playwright voor het scenario van laag 3.
+- Een testomgeving op Supabase (gratis project) en Vercel Preview voor je eigen server en Cisco-firewall.
+- Rate limiting op `/api/assistant` voordat je het openstelt voor klanten.

@@ -1,0 +1,195 @@
+# NEXORA — overdrachtsdocument voor AI-assistenten
+
+Dit document is bedoeld als startpunt voor een andere AI-agent of ontwikkelaar die NEXORA moet begrijpen, controleren of verder ontwikkelen. Lees dit bestand samen met `README.md`, `docs/TESTEN.md` en de relevante bronbestanden.
+
+## 1. Doel van het project
+
+NEXORA is een webapplicatie voor IT-infrastructuurbeheer. Een organisatie kan haar IT-componenten registreren, onderlinge afhankelijkheden visualiseren, risico's opvolgen en infrastructuurmetingen/topologie bekijken. Er is ook een AI-assistent die vragen beantwoordt op basis van beperkte organisatiegegevens.
+
+De interface en foutmeldingen zijn hoofdzakelijk Nederlandstalig.
+
+## 2. Technologie
+
+- Next.js 15 met App Router en React 19
+- TypeScript met strikte typecontrole
+- Tailwind CSS
+- Supabase voor authenticatie, PostgreSQL en Row Level Security (RLS)
+- `@supabase/ssr` voor server-side sessies/cookies
+- `@xyflow/react` voor de interactieve topologie
+- Vitest voor unit tests
+- OpenAI Chat Completions API voor de optionele AI-assistent
+
+Vereiste runtime volgens de project-README: Node.js 20 of hoger. Supabase CLI en Docker zijn nodig voor de lokale databaseworkflow.
+
+## 3. Belangrijkste mappen en bestanden
+
+| Pad | Verantwoordelijkheid |
+|---|---|
+| `src/app/(app)/` | Beveiligde applicatiepagina's: dashboard, componenten, topologie, risico's, audit, automatisering, instellingen en assistant |
+| `src/app/(app)/actions.ts` | Server Actions voor schrijven/wijzigen/verwijderen |
+| `src/app/api/assistant/route.ts` | Server API-route voor vragen aan de AI-assistent |
+| `src/lib/org.ts` | Huidige gebruiker, organisatie en rol ophalen |
+| `src/lib/supabase/server.ts` | Supabase-serverclient en cookiebeheer |
+| `src/lib/types.ts` | Gedeelde types, rollen en rechtenhelpers |
+| `src/lib/graph.ts` | Pure logica voor afhankelijkheden/impact en posities |
+| `src/lib/monitoring.ts` | Monitoring- en meetwaardelogica |
+| `src/components/` | Herbruikbare UI-componenten |
+| `supabase/migrations/` | Database-schema en opeenvolgende schemawijzigingen |
+| `supabase/tests/` | SQL-smoketests voor database en RLS |
+| `tests/` | TypeScript-unit-tests |
+| `docs/TESTEN.md` | Teststrategie en handmatige controles |
+| `agent/nexora_agent.py` | Read-only lokale Windows-inventarisagent |
+| `docs/WINDOWS_AGENT.md` | Installatie, beveiliging en grenzen van de Windows-agent |
+
+## 4. Hoe de applicatie werkt
+
+### Authenticatie en organisatiecontext
+1. Supabase Auth beheert de gebruikerssessie.
+2. `middleware.ts` ververst de sessie en beschermt applicatieroutes.
+3. `getContextOrNull()` in `src/lib/org.ts` zoekt de ingelogde gebruiker en diens eerste organisatie-lidmaatschap.
+4. `getContext()` stuurt niet-ingelogde gebruikers naar `/login` en gebruikers zonder organisatie naar `/onboarding`.
+5. De context bevat Supabase-client, gebruiker, organisatie-ID en rol.
+
+Let op: de huidige implementatie kiest het eerste lidmaatschap op basis van `created_at`. Ga er niet vanuit dat er al een organisatiekeuzeschakelaar bestaat.
+
+### Rechten en gegevensisolatie
+- Rollen zijn onder meer `admin`, `engineer` en `viewer`.
+- Schrijfacties horen via server-side acties te lopen.
+- `editor()` in `actions.ts` weigert gebruikers zonder bewerkrechten.
+- RLS in PostgreSQL is de uiteindelijke beveiligingsgrens; controle in Server Actions is een extra laag en vervangt RLS niet.
+- Iedere nieuwe tabel met organisatiegegevens moet passende RLS-policies krijgen.
+- Gebruik nooit een Supabase service-role key in de browser of in een `NEXT_PUBLIC_*`-variabele.
+
+### Componenten en topologie
+- Componenten worden in de tabel `components` opgeslagen.
+- Afhankelijkheden staan in `dependencies`.
+- Fysieke/logische verbindingen staan in `topology_connections`.
+- Workloads staan in `component_workloads`.
+- De topologie gebruikt React Flow (`@xyflow/react`) en slaat posities op bij componenten.
+- `src/lib/graph.ts` bevat herbruikbare berekeningen; houd deze functies bij voorkeur zuiver en testbaar.
+
+### Monitoring en risico's
+- Monitoringgegevens komen uit onder andere `metric_samples` en infrastructuurevents.
+- Het dashboard hoort ontbrekende meetgegevens als niet beschikbaar te tonen, niet als nulmetingen.
+- Risico's en bevindingen worden in de database bijgehouden. Controleer bij wijzigingen de bijbehorende migraties, queries en RLS-policies.
+
+### Hardware-inventaris (fase 1)
+- Hardware wordt als component in `components` geregistreerd; gedetailleerde specificaties staan in `hardware_inventory`.
+- Agentregistraties staan in `hardware_agents`, software in `software_inventory` en succesvolle scanmomenten in `inventory_scans`.
+- De lokale Windows-agent bindt alleen aan loopback en wordt vanuit de browser opgevraagd; de gebruiker controleert en bevestigt de scan voordat een serveractie opslaat.
+- De agent heeft geen Supabase-key of eigen cloud-token. De ingelogde gebruiker, server-side rolcontrole en beveiligde database-RPC's autoriseren opslag; de agent-ID is alleen een stabiele correlatiesleutel.
+- Nieuwe inventarisatietabellen hebben RLS voor organisatieleden; schrijftoegang loopt uitsluitend via beperkte security-definer-RPC's die de rol `admin`/`engineer` zelf controleren.
+- Raadpleeg `docs/WINDOWS_AGENT.md` voor de volledige installatiestappen en de expliciete privacygrenzen.
+- Deze fase heeft geen achtergrond- of geplande scans, monitoring, agentcontact wanneer de browser gesloten is, of ondersteuning voor gehoste app-origins/Linux/macOS.
+
+### IT Infrastructure-omgeving
+- De hoofdnavigatie heeft één ingang: `/infrastructure`. `src/app/(app)/infrastructure/layout.tsx` en `InfrastructureTabs.tsx` bieden de gedeelde kop en tabnavigatie.
+- Secties: `/infrastructure` (overzicht), `/hardware` (inventaris), `/discovery` (agentregister en lokale scan), `/software` (agentsoftware), `/environment` (bestaande componenten/workloads), `/network` (netwerkapparaten/interfaces/verbindingen), `/topology` (bestaande React Flow-kaart), `/monitoring` (opgeslagen metingen) en `/history` (scans, infrastructuurevents en auditregels).
+- De nieuwe hardware-, omgeving- en topologieroutes hergebruiken de bestaande serverpagina's; er zijn geen tweede componenten- of hardwaretabellen gemaakt. Bestaande `/hardware`, `/components` en `/topology`-routes blijven bestaan voor bookmarks; nieuwe interne links gebruiken de centrale URL's.
+- Het overzicht gebruikt echte organisatiegegevens en sluit `is_demo = true` uit. Het toont componentstatussen als opgeslagen statusvelden en presenteert die niet als live-connectiviteit. De lokale Windows-agent heeft geen heartbeat of geplande synchronisatie; agentstatus is daarom alleen ingeschakeld/uitgeschakeld met een laatste succesvolle synchronisatie.
+- Software in `/infrastructure/software` komt uit `software_inventory`; handmatig geregistreerde services/workloads blijven zichtbaar bij IT Environment en worden niet als agentsoftware voorgesteld. Herhaalde agentscans vervangen de software-inventaris voor hetzelfde apparaat.
+- Agentacties staan in `src/app/(app)/hardware/actions.ts` en zijn rolgecontroleerd; database-RPC's controleren ook `admin`/`engineer`. De agent kan vanuit Discovery in- en uitgeschakeld worden; deze statuswijzigingen worden als infrastructuurevents opgeslagen.
+- Network, Monitoring en History gebruiken `components`, `hardware_inventory`, `topology_connections`, `metric_samples`, `infrastructure_events`, `inventory_scans` en `audit_log`. Ontbrekende metingen worden niet als nul getoond; de auditsectie blijft beperkt tot admin/engineer.
+
+### AI-assistent
+1. De browser stuurt een vraag naar `POST /api/assistant`.
+2. De route controleert of de gebruiker een organisatiecontext heeft.
+3. De vraag wordt afgekapt op 500 tekens en lege vragen worden geweigerd.
+4. De server haalt alleen de noodzakelijke component-, afhankelijkheids- en risicogegevens op voor de huidige `orgId`.
+5. IP-adressen, hostnamen en vrije beschrijvingsvelden worden bewust niet naar de AI-aanbieder gestuurd.
+6. De server verstuurt de context en vraag naar de OpenAI Chat Completions API.
+7. De assistent is adviserend; hij voert zelf geen wijzigingen uit.
+
+De systeeminstructie vraagt de AI uitsluitend de aangeleverde data te gebruiken, ontbrekende informatie expliciet te benoemen en feiten, risico's en aanbevelingen te scheiden. Behoud deze uitgangspunten bij promptwijzigingen.
+
+## 5. Omgevingsvariabelen
+
+Maak lokaal `.env.local` op basis van `.env.example`.
+
+- `NEXT_PUBLIC_SUPABASE_URL`: URL van het Supabase-project
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: publieke anon/publishable key
+- `OPENAI_API_KEY`: optioneel; alleen server-side gebruiken
+- `OPENAI_MODEL`: optioneel; standaard `gpt-4o-mini`
+
+Zet nooit echte sleutels in Git, documentatie, screenshots of gedeelde ZIP-bestanden. `.env.local` hoort niet in een distributie-archief.
+
+## 6. Installeren en starten
+
+Vanuit de map `nexora/`:
+
+```bash
+npm ci
+cp .env.example .env.local
+# Vul de Supabase-waarden in .env.local in.
+supabase start
+supabase db reset
+npm run dev
+```
+
+De lokale Supabase-omgeving toont URL en anon key. De app is normaal bereikbaar op `http://localhost:3000`. Raadpleeg `README.md` voor aanvullende onboardinginformatie en `docs/TESTEN.md` voor tests.
+
+## 7. Tests en kwaliteitscontroles
+
+Voer na wijzigingen minimaal uit:
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+Voer ook de SQL-smoketests uit zoals beschreven in `docs/TESTEN.md`. Test rechten met minimaal een admin, engineer en viewer, en controleer expliciet dat organisatie A geen gegevens van organisatie B kan lezen of wijzigen.
+
+Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's of de volledige Next.js-build werken. Noteer daarom afzonderlijk welke controles daadwerkelijk zijn uitgevoerd.
+
+## 8. Richtlijnen voor een volgende AI-agent
+
+- Lees eerst dit document, `README.md`, `docs/TESTEN.md`, `src/lib/types.ts` en de relevante migraties.
+- Behoud bestaande architectuur en terminologie; voer geen grote herstructurering uit zonder noodzaak.
+- Onderzoek een fout in de broncode en herstel de oorzaak; verberg fouten niet met `any`, `@ts-ignore` of brede `try/catch`.
+- Houd TypeScript strict. Gebruik bestaande types en valideer invoer op de server.
+- Houd databasewijzigingen in nieuwe, opeenvolgende SQL-migraties. Bewerk toegepaste migraties niet stilzwijgend.
+- Voeg bij nieuwe databasefunctionaliteit RLS-policies en SQL-smoketests toe.
+- Houd queries organisatiegebonden (`org_id`) en stuur alleen minimaal noodzakelijke data naar externe AI-diensten.
+- Behandel alle clientinput en AI-output als onbetrouwbaar.
+- Laat de AI-assistent geen mutaties uitvoeren tenzij daar later expliciet een beveiligd, geautoriseerd ontwerp voor wordt gemaakt.
+- Voeg tests toe voor nieuwe pure logica en regressies.
+- Rapporteer duidelijk: gewijzigde bestanden, opgeloste problemen, uitgevoerde tests en resterende onzekerheden.
+- Verzin geen Supabase-tabellen, kolommen, environment variables of productfunctionaliteit. Controleer eerst migraties en types.
+
+## Server Action-afspraken
+
+- Formulieracties gebruiken `flashError()` voor Nederlandse gebruikersmeldingen. Technische databasefouten worden alleen met `console.error` gelogd.
+- Client-aangeroepen acties retourneren `ActionResult = { ok, error?, id? }` en gooien geen fouten.
+- Elke update/delete heeft naast RLS een `.eq("org_id", orgId)`-filter.
+- IDs, IP/MAC/CIDR, rollen, statussen en andere vaste waarden worden server-side gecontroleerd.
+
+## Thema en prestatieregels
+
+- `<html>` kiest `data-skin="aero|console"` en een `dark`-klasse. Local storage wordt pas na laden gelezen voor toggles; het bootstrap-script voorkomt flitsen.
+- Aero en Console zijn uitsluitend variabelgedreven. Alle kleuren en hoeken staan in `globals.css`.
+- Achtergrond is één vaste laag. Blur is beperkt tot zijbalk, werkbalk en auth-panel. Geen `:has()`, geen doorlopende achtergrondanimaties.
+- Ondersteun prefers-reduced-transparency en prefers-reduced-motion. Gebruik `SubmitButton` voor formuliervoortgang.
+
+## Automatisering en demodata
+
+- Admin-only RPC's verversen of laden demo-resources. `seed_demo_telemetry` is idempotent en verwijdert eerst bestaande demo-telemetrie.
+- De migratie `20261201000000_demo_telemetry_and_audit.sql` voegt bron `demo` toe en verwijdert telemetrie-auditruis.
+- De retentie van `metric_samples` is nog niet geautomatiseerd; configureer een bewaartermijn op termijn buiten deze applicatie.
+
+## 9. Phase 1-uitbreidingen
+
+- De topologiecreatie gebruikt `app.create_topology_component(jsonb)` voor een database-transactie.
+- AI-quotering gebruikt `app.consume_ai_quota(org, limit, window)` en geeft HTTP 429 bij overschrijding.
+- Playwright en axe zijn beschikbaar via `npm run e2e`; CI bevindt zich in `.github/workflows/ci.yml`.
+- Security headers worden in `next.config.mjs` gezet; externe redirects worden server-side begrensd.
+
+## 10. Bekende grenzen en aandachtspunten
+
+- De AI-assistent werkt alleen wanneer `OPENAI_API_KEY` is ingesteld.
+- De app heeft een Supabase-project nodig; zonder geldige URL/key kan authenticatie en datatoegang niet werken.
+- De echte werking van RLS vereist een draaiende PostgreSQL/Supabase-omgeving; TypeScript-tests zijn daarvoor niet voldoende.
+- De lokale hardwareagent is in fase 1 alleen bedoeld voor NEXORA op localhost; een publieke Next.js-origin is bewust niet toegestaan als agent-origin.
+- De huidige organisatiecontext selecteert het oudste/eerste lidmaatschap.
+- Voeg rate limiting toe aan de AI-route voordat deze breed aan externe gebruikers wordt aangeboden.
+- Houd foutafhandeling van Supabase-queries en externe API-calls expliciet; toon geen interne secrets of gevoelige foutdetails aan eindgebruikers.

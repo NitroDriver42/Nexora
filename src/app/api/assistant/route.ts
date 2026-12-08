@@ -1,0 +1,76 @@
+import { NextResponse } from "next/server";
+import { getContextOrNull, getEnvironment } from "@/lib/org";
+import type { Component, Dep, Finding } from "@/lib/types";
+
+const SYSTEM = `Je bent de NEXORA AI Assistant voor een IT-beheerder.
+Antwoord in het Nederlands, kort, en UITSLUITEND op basis van de DATA die je krijgt.
+Staat iets niet in de data, zeg dat dan expliciet. Verzin nooit componenten of feiten.
+Begin elke regel met 'Feit:', 'Risico:' of 'Aanbeveling:' zodat feiten, risico's en aanbevelingen gescheiden blijven.
+Je voert nooit zelf wijzigingen door; je kunt alleen adviseren.`;
+
+export async function POST(req: Request) {
+  const ctx = await getContextOrNull();
+  if (!ctx?.org) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  const question = String(body.question ?? "").slice(0, 500).trim();
+  if (!question) return NextResponse.json({ error: "Lege vraag" }, { status: 400 });
+  const quota = await ctx.supabase.rpc("consume_ai_quota", {
+    p_org_id: ctx.orgId,
+    p_limit: 30,
+    p_window_minutes: 60,
+  });
+  if (quota.error) {
+    console.error("AI-quota kon niet worden gecontroleerd", { code: quota.error.code });
+    return NextResponse.json({ error: "De AI-dienst is tijdelijk niet beschikbaar." }, { status: 503 });
+  }
+  if (quota.data !== true) {
+    return NextResponse.json(
+      { error: "Je hebt het AI-limiet bereikt. Probeer het later opnieuw." },
+      { status: 429, headers: { "Retry-After": "3600" } },
+    );
+  }
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return NextResponse.json({ answer: "Feit: er is nog geen OPENAI_API_KEY ingesteld, dus de AI-assistent is uitgeschakeld." });
+
+  const { supabase, orgId } = ctx;
+  const environment = await getEnvironment();
+  const [c, d, f] = await Promise.all([
+    supabase.from("components").select("id,name,type,os_or_version,criticality,owner_name,status").eq("org_id", orgId).eq("is_demo", environment === "test"),
+    supabase.from("dependencies").select("component_id,depends_on_id").eq("org_id", orgId),
+    supabase.from("risk_findings").select("component_id,priority,title,recommendation").eq("org_id", orgId),
+  ]);
+  const comps = (c.data ?? []) as Component[];
+  const visibleIds = new Set(comps.map((component) => component.id));
+  const nm = (id: string) => comps.find((x) => x.id === id)?.name;
+  // Privacy: alleen wat nodig is. Geen IP-adressen, hostnamen of vrije tekstvelden naar de AI-aanbieder.
+  const data = {
+    componenten: comps.map((x) => ({ naam: x.name, type: x.type, versie: x.os_or_version, kritiek: x.criticality, heeft_eigenaar: !!x.owner_name, status: x.status })),
+    afhankelijkheden: ((d.data ?? []) as Dep[])
+      .filter((x) => visibleIds.has(x.component_id) && visibleIds.has(x.depends_on_id))
+      .map((x) => `${nm(x.component_id)} hangt af van ${nm(x.depends_on_id)}`),
+    risicos: ((f.data ?? []) as Finding[])
+      .filter((x) => visibleIds.has(x.component_id))
+      .map((x) => ({ component: nm(x.component_id), prioriteit: x.priority, titel: x.title, aanbeveling: x.recommendation })),
+  };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  let res: Response;
+  try {
+    res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL ?? "gpt-4o-mini", temperature: 0.2,
+        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: `DATA:\n${JSON.stringify(data)}\n\nVRAAG: ${question}` }],
+      }),
+    });
+  } catch {
+    return NextResponse.json({ error: "De AI-dienst reageert niet binnen 30 seconden." }, { status: 504 });
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (!res.ok) return NextResponse.json({ error: "De AI-dienst gaf een fout terug." }, { status: 502 });
+  const json = await res.json();
+  return NextResponse.json({ answer: String(json.choices?.[0]?.message?.content ?? "Geen antwoord ontvangen.") });
+}
