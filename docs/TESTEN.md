@@ -74,6 +74,7 @@ Voer na alle migraties ook de demotelemetrietest uit:
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/demo_telemetry_smoke.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2a_smoke.sql   # P0-reparaties fase 2a
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limiting, health, approve_all fase 2b
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_smoke.sql    # lektest demo-sandbox fase 3
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
@@ -101,3 +102,15 @@ De workflow in `.github/workflows/ci.yml` draait deze controles na Supabase-rese
 - End-to-end tests met Playwright voor het scenario van laag 3.
 - Een testomgeving op Supabase (gratis project) en Vercel Preview voor je eigen server en Cisco-firewall.
 - Rate limiting op `/api/assistant` voordat je het openstelt voor klanten.
+
+## Migratietest Fase 3 (eenmalig, op oude data)
+Controleert dat bestaande `is_demo`-data volledig naar de sandbox verhuist en productie niets verliest:
+
+```bash
+npx supabase db reset --version 20261209000000
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_migration_pre.sql
+npx supabase migration up --local
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_migration_post.sql
+npx supabase db reset   # daarna weer schoon
+```
+Gemengde koppelingen laten de migratie stoppen zonder wijzigingen; controleer dat dan met de query uit de foutmelding.

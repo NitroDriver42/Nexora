@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase 3 (2026-12-09): demo als sandbox-organisatie (ADR 0001)
+Migratie `supabase/migrations/20261210000000_phase3_demo_sandbox.sql`.
+- **Demo is een eigen organisatie** (`organizations.kind = 'demo'`, `parent_id` = productie-organisatie). RLS scheidt demo en productie nu per constructie; er bestaat geen enkele query meer die beide mengt.
+- Leden en rollen gelden in beide: `app.membership_org()` leidt de sandbox terug naar de productie-organisatie; `is_member`/`has_role` gebruiken die. Leden toevoegen kan alleen aan de productie-organisatie.
+- `org_id`, `kind` en `parent_id` liggen vast na aanmaak (triggers). `automation_tasks` krijgt een samengestelde FK naar zijn regel binnen dezelfde organisatie.
+- **Datamigratie**: alle `is_demo`-apparaten met al hun onderliggende rijen (metingen, gebeurtenissen, risico's, hardware, taken, enz.) verhuizen per organisatie naar een nieuwe sandbox "<naam> (demo)". Bij gemengde koppelingen stopt de migratie en verandert er niets. De verhuizing schrijft auditregels zonder gebruiker.
+- Demofuncties (`seed_demo_environment`, `seed_demo_telemetry`, `simulate_discovery`) werken alleen in een demo-organisatie; agentscans (`save_agent_hardware`) alleen in productie.
+- Nieuw: `create_demo_organization(p_org)` (beheerder, idempotent, 6 per uur) maakt de sandbox met demodata.
+- `create_topology_component` krijgt de organisatie mee (`orgId`) in plaats van het eerste lidmaatschap. Het AI-limiet is gedeeld tussen productie en demo.
+- App: de omgevingsschakelaar kiest de organisatie via de httpOnly-cookie `nexora_org`, server-side gecontroleerd (`pickActiveOrg`, RLS). Een niet-beheerder zonder demo krijgt een melding. Alle `is_demo`/`?env`-filters op pagina's zijn weg; de oude cookie `nexora_environment` wordt genegeerd en opgeruimd.
+- Tests: `phase3_smoke.sql` (lektest), `phase3_migration_pre/post.sql` (migratie op oude data); bestaande SQL-tests aangepast aan het sandboxmodel.
+
 ## Fase 2b (2026-12-08): overig fundament
 Migratie `supabase/migrations/20261209000000_phase2b_foundation.sql`.
 - **Rate limiting** in de database (`app.rate_limits`, vaste vensters). Inloggen: 30 per IP en 10 per account+IP per kwartier; registreren: 10 per IP per uur. De controle loopt vóór Supabase Auth en weigert bij een storing (faalt gesloten). Alleen SHA-256-hashes van IP en e-mailadres worden opgeslagen.
