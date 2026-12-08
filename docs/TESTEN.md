@@ -72,6 +72,7 @@ Voer na alle migraties ook de demotelemetrietest uit:
 
 ```bash
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/demo_telemetry_smoke.sql
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2a_smoke.sql   # P0-reparaties fase 2a
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
