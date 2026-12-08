@@ -17,7 +17,7 @@ een stuk toe aan dit script.
 ```bash
 npm test && npm run typecheck
 ```
-Dekt pure logica in `src/lib/graph.ts` en payloadvalidatie voor hardware-inventaris. Voeg hier alleen pure logica toe.
+Dekt pure logica: `src/lib/graph.ts`, hardwarepayloads, thema/CSP, omgeving, `safeNext`/limietsleutels (`src/lib/security.ts`), logging en de toegestane waarden. Voeg hier alleen pure logica toe.
 
 Voor de lokale Windows-agent (zonder hardwaregegevens te printen):
 ```powershell
@@ -73,6 +73,7 @@ Voer na alle migraties ook de demotelemetrietest uit:
 ```bash
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/demo_telemetry_smoke.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2a_smoke.sql   # P0-reparaties fase 2a
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limiting, health, approve_all fase 2b
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,

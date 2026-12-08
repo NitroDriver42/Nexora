@@ -1,5 +1,24 @@
 # Changelog
 
+## Fase 2b (2026-12-08): overig fundament
+Migratie `supabase/migrations/20261209000000_phase2b_foundation.sql`.
+- **Rate limiting** in de database (`app.rate_limits`, vaste vensters). Inloggen: 30 per IP en 10 per account+IP per kwartier; registreren: 10 per IP per uur. De controle loopt vóór Supabase Auth en weigert bij een storing (faalt gesloten). Alleen SHA-256-hashes van IP en e-mailadres worden opgeslagen.
+- Zware acties per gebruiker begrensd in de database: demotelemetrie verversen (6/uur), gesimuleerde scan en regels uitvoeren (30/uur). De oude functies staan als `app.*_impl`; de `public`-namen zijn wrappers.
+- **Alles goedkeuren** is één RPC (`approve_all_tasks`): één transactie, beheerderscontrole en limiet.
+- **Open redirect gerepareerd**: `next=/\evil.example` werd doorgelaten. Nu één geteste controle (`safeNext` in `src/lib/security.ts`) voor login, registratie en e-mailbevestiging.
+- Middleware: `next` bij de loginredirect, `x-request-id` per verzoek, `/api/*` zonder sessie geeft 401-JSON i.p.v. een redirect, ververste sessiecookies gaan mee op redirects.
+- **`/api/health`**: openbaar, zonder organisatiegegevens; 503 als de database niet bereikbaar is.
+- **Gestructureerde logging** (`src/lib/log.ts`): JSON-regels met request-id; `src/instrumentation.ts` logt onafgevangen serverfouten met dezelfde digest die de foutpagina als referentie toont.
+- **Gegenereerde Supabase-types** (`src/lib/database.types.ts`) in de servercliënt. Dit vond:
+  - de hardwarelijst was altijd leeg (`components[0]` op een object);
+  - `addComponent` valideerde het kritiekniveau niet;
+  - onboarding ging door met een lege organisatie-ID.
+- Hardwarelijst toont alleen apparaten uit de gekozen omgeving.
+- Dashboard: een DB-fout bij de apparatenlijst toont de foutpagina i.p.v. "productie is leeg"; andere onderdelen melden "niet alle gegevens geladen"; afgekapte grafieken worden gemeld; demosignalen heten "Demodata".
+- AI-assistent: geen quotumverbruik zonder API-sleutel; DB-fouten geven 503 i.p.v. een antwoord op lege data; ongeldige JSON geeft 400.
+- Minimale wachtwoordlengte in Supabase 8 (gelijk aan de app).
+- CI: lint, `npm audit` (kritiek, productie), `phase2b_smoke.sql` en een controle dat de types bij het schema passen.
+
 ## Fase 2a (2026-12-08): P0-reparaties
 Zie `docs/audit/2026-12-08-fase-0-1-audit.md` en `docs/adr/`.
 - **App hydrateerde niet**: de CSP blokkeerde de inline scripts van Next.js. De CSP wordt nu per verzoek met een nonce gezet (`src/lib/csp.ts`).

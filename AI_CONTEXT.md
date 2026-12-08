@@ -45,7 +45,7 @@ Vereiste runtime volgens de project-README: Node.js 20 of hoger. Supabase CLI en
 
 ### Authenticatie en organisatiecontext
 1. Supabase Auth beheert de gebruikerssessie.
-2. `src/middleware.ts` ververst de sessie, beschermt applicatieroutes en zet per verzoek de CSP met nonce (`src/lib/csp.ts`). Let op: met een `src/`-map negeert Next.js een `middleware.ts` in de projectroot.
+2. `src/middleware.ts` ververst de sessie, beschermt applicatieroutes (API: 401-JSON), zet per verzoek de CSP met nonce (`src/lib/csp.ts`) en een `x-request-id`. Let op: met een `src/`-map negeert Next.js een `middleware.ts` in de projectroot.
 3. `getContextOrNull()` in `src/lib/org.ts` zoekt de ingelogde gebruiker en diens eerste organisatie-lidmaatschap.
 4. `getContext()` stuurt niet-ingelogde gebruikers naar `/login` en gebruikers zonder organisatie naar `/onboarding`.
 5. De context bevat Supabase-client, gebruiker, organisatie-ID en rol.
@@ -199,3 +199,14 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Database-tussenoplossing tot ADR 0001 (demo als sandbox-organisatie, Fase 3): `is_demo` ligt vast na aanmaak; afhankelijkheden en verbindingen mogen demo en productie niet mengen; via de API mag alleen bron `manual` worden geschreven voor metingen, gebeurtenissen en workloads (`supabase/migrations/20261208000000_phase2a_p0_fixes.sql`).
 - Het thema wordt alleen door het inline script (`src/lib/theme.ts`) en `ThemeToggle` gezet. Wijzig je het script, werk dan `THEME_SCRIPT_HASH` in `src/lib/csp.ts` bij (`tests/theme.test.ts` bewaakt dit).
 - Beslissingen staan in `docs/adr/`; voortgang in `docs/PROGRESS.md`; de audit in `docs/audit/`.
+
+## 10b. Fase 2b (2026-12-08)
+
+- **Types**: `src/lib/database.types.ts` is gegenereerd (`npx supabase gen types typescript --local --schema public`, daarna Prettier). Na elke migratie opnieuw genereren; CI faalt als het bestand afwijkt. `createClient()` geeft een `AppSupabaseClient` (`SupabaseClient<Database>`); de cast daar is tijdelijk (R10).
+- **Toegestane waarden**: `ALLOWED` in `src/lib/validate.ts` komt uit de DB-enums (`Constants`). `ALLOWED.x.has(v)` vernauwt het type; gebruik `if (!ALLOWED.x.has(v)) return flashError(...)`. Een `await flashError()` zonder `return` vernauwt niet.
+- **Embeds**: een many-to-one-embed (`components!fk(...)`) is één object, geen array. Vertrouw op de gegenereerde types.
+- **Rate limiting**: `app.enforce_rate_limit(scope, key, limiet, seconden)` in nieuwe zware RPC's; de melding (P0001) komt via `friendlyDbError` ongewijzigd bij de gebruiker. Login/registratie: `check_auth_rate_limit` in `src/app/login/actions.ts`, met sleutels uit `authRateLimitKeys`.
+- **Redirects**: gebruik altijd `safeNext()` uit `src/lib/security.ts` voor een `next`-parameter.
+- **Logging**: `logError(event, error, velden)` uit `src/lib/log.ts`; geen `console.error` met hele objecten. Log nooit invoer, tokens of rijen. Elk verzoek heeft `x-request-id` (middleware).
+- **Open paden** zonder sessie: `isOpenPath` in `src/lib/supabase/middleware.ts` (`/login`, `/auth/*`, `/api/health`). Andere `/api/*` zonder sessie krijgen 401-JSON.
+- **Lokaal**: zonder de 2b-migratie faalt inloggen gesloten ("tijdelijk niet beschikbaar"). Draai `npx supabase migration up --local`.
