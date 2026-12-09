@@ -1,5 +1,9 @@
 # Changelog
 
+## Fase 4, stap 1 (2026-12-09): ontwerpbrief en drie richtingen
+- `docs/DESIGN.md`: doelgebruikers, analyse van de huidige UI, tonaliteit, hiërarchie, dichtheid, statussysteem, iconen, thema-aanpak.
+- `docs/design/`: generator en schermafbeeldingen van drie richtingen (dashboard, tabel, detail). Alleen documentatie; de applicatie is niet gewijzigd.
+
 ## Fase 3b (2026-12-09): demo-dataset, netwerkmodel, lege productie en lektest
 Migratie `supabase/migrations/20261211000000_phase3b_demo_dataset.sql` (ADR 0009).
 - **Netwerkmodel**: tabellen `locations` en `networks` (subnet, VLAN, gateway, DNS) met RLS en samengestelde FK's. Apparaten krijgen locatie, netwerk, afdeling, aanschafdatum en garantie. De database controleert dat het IP in het netwerk ligt en dat het netwerk bij de locatie van het apparaat hoort.

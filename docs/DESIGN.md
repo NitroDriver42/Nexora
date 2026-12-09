@@ -1,0 +1,131 @@
+# Ontwerpbrief NEXORA
+
+Status: concept (Fase 4, stap 1). De richting wordt pas vastgelegd na keuze D2 (ADR 0002).
+
+## 1. Doelgebruikers en taken
+
+| Gebruiker | Kernvraag | Taken | Frequentie |
+|---|---|---|---|
+| IT-beheerder (MKB, 1-3 personen) | "Is er iets stuk, en wat merkt de organisatie ervan?" | storing vinden, oorzaak volgen via topologie, apparaat opzoeken op naam/IP/eigenaar | dagelijks, vaak kort |
+| Netwerkbeheerder | "Welk segment of welke uplink is het probleem?" | netwerken/VLAN's, poorten, verkeer per locatie | bij storingen |
+| IT-manager / eigenaar | "Lopen we risico?" | verouderde systemen, garantie, open risico's, rapport | wekelijks |
+| Lezer (auditor, MSP-klant) | "Wat is er gebeurd?" | auditlog, gebeurtenissen | incidenteel |
+
+Kerntaak: in minder dan 10 seconden zien of er iets mis is en waar. Daarna in maximaal 2 klikken bij het apparaat met de oorzaak.
+
+## 2. Analyse van de huidige UI
+
+| Bevinding | Bewijs | Gevolg |
+|---|---|---|
+| Decoratieve stijl met verlopen, bellen en blur op inhoud | `src/app/globals.css:134-155`, `:147` (kaarten), `:150-151` (knoppen) | weinig contrast, onrustig, trage rendering bij blur |
+| Dode CSS voor een oud thema | `src/app/globals.css:164` t/m einde (492 regels) | onderhoudslast, ADR 0003 |
+| Kaarten als standaardcontainer | 72× `className="card` in `src/` | lijsten met apparaten worden tegels in plaats van scanbare tabellen |
+| Gemengd Engels en Nederlands | `src/components/Nav.tsx:9-11` ("IT Infrastructure", "Topology", "Operations", "AI Assistant"), `src/app/(app)/hardware/page.tsx:73`, `src/app/(app)/infrastructure/layout.tsx:10` | inconsistent, in strijd met de taalregel |
+| Twee stijlen en drie modi in één schakelaar, "Auto" in plaats van "Systeem" | `src/components/ThemeToggle.tsx:7`, `:71` | §12 vraagt Systeem/Licht/Donker met Systeem als standaard |
+| Thema alleen in `localStorage`, niet per gebruiker | `src/components/ThemeToggle.tsx:20`, `:28`, `:63-64` | voorkeur gaat verloren op een ander apparaat |
+| Thema wordt vóór de eerste render gezet (goed) | `src/app/layout.tsx:12-14` | geen flits; dit mechanisme houden we |
+| Geen icoonset: losse inline-SVG's | 3× `<svg` in `src/**/*.tsx` | iconen ontbreken waar ze status moeten dragen |
+
+## 3. Tonaliteit en microcopy
+
+- Zakelijk, kort en feitelijk, in het Nederlands. Werkwoorden op knoppen ("Apparaat toevoegen", "Bekijk storing").
+- Een status is een toestand met een oorzaak ("Offline sinds 11:24 (3 u 10 min)"), geen oordeel.
+- Geen marketingtaal in de applicatie. Geen Engelse labels; vaktermen als VLAN, CPU en IP blijven.
+- Lege toestand: zeg wat er ontbreekt en wat de volgende stap is (zie `src/components/EmptyProduction.tsx`).
+- Demo is altijd zichtbaar als demo met fictieve gegevens (Fase 3).
+
+## 4. Informatiehiërarchie
+
+1. **Wat is stuk**: open meldingen op ernst, nieuwste en ernstigste eerst.
+2. **Waar**: locatie, netwerk, afhankelijke apparaten.
+3. **Trend**: grafiek met maximaal 2-3 reeksen per grafiek, geen grafiek met 20+ lijnen.
+4. **Inventaris**: tabellen met filter, sortering en paginering.
+5. **Beheer en instellingen**: secundair, achter de navigatie.
+
+## 5. Dichtheid
+
+Beheerders scannen lijsten van tientallen tot honderden rijen. De standaard is daarom compact (rijhoogte 32-40 px, tekst 13-14 px), met tabellen boven kaarten (§11.2). Richting B toont wat een ruimere dichtheid kost. Vanaf 390 px breed valt een tabel terug op naam, status en één kerngegeven per rij.
+
+## 6. Principes (inspiratie, niet kopiëren)
+
+| Bron | Wat we overnemen als principe |
+|---|---|
+| Datadog | één tijdsvenster voor de hele pagina; grafieken delen de tijdas |
+| Grafana | panelen op een raster; legenda bij de lijn, niet los |
+| PRTG | statustelling bovenaan (online/waarschuwing/offline/onbekend) als ingang naar een gefilterde lijst |
+| Zabbix | ernst als vaste schaal met vaste kleur, icoon en woord |
+| Meraki | per locatie eerst "is alles in orde", details pas op verzoek |
+| Intune | apparaat als detailpagina met tabbladen (overzicht, software, geschiedenis) |
+| UniFi | topologie toont oorzaak en gevolg: welke apparaten achter een uitgevallen switch zitten |
+
+## 7. Statussysteem (vast, in alle richtingen gelijk)
+
+| Status | Kleur | Icoon | Woord |
+|---|---|---|---|
+| Normaal / online | groen | vinkje | Online |
+| Waarschuwing | oranje | driehoek | Waarschuwing / oorzaak ("CPU 91%") |
+| Kritiek / offline | rood | cirkel met kruis | Kritiek / Offline |
+| Onbekend | grijs | cirkel met vraagteken | Onbekend |
+| Informatie / onderhoud | blauw | cirkel met i | Onderhoud |
+
+Status is nooit alleen kleur: altijd icoon plus woord. Waar het woord visueel ontbreekt (een compacte feed), krijgt het icoon tekst voor schermlezers (`sr-only`). Kleuren worden CSS-variabelen per modus met een contrast van minstens 4,5:1 op de achtergrond.
+
+## 8. Iconen en typografie
+
+- **Eén lijnicoonset**: 1,5 px lijn op een raster van 24 px. In de mockups staan die als inline-SVG (`docs/design/generate.mjs`). Beslisvraag: (a) een eigen set van circa 25 inline-SVG-iconen in `src/components/Icon.tsx`, zonder nieuwe afhankelijkheid, of (b) `lucide-react` (ISC-licentie, tree-shakeable), dat een nieuwe afhankelijkheid is en akkoord vereist.
+- **Lettertype**: systeemfonts (`system-ui`, Segoe UI, ...), dus niets extern te laden en geen privacy- of laadtijdkosten. Cijfers tabular (`font-variant-numeric: tabular-nums`). Richting C gebruikt monospace voor IP-adressen en waarden.
+
+## 9. Drie richtingen
+
+De mockups zijn statische HTML met fictieve gegevens uit de demo-dataset. Ze worden gegenereerd door `node docs/design/generate.mjs` en vastgelegd met `node docs/design/screenshot.mjs` (1440 × 900). Ze zijn bedoeld om te kiezen, niet om te bouwen.
+
+### A. Werkbank: compact, tabel eerst
+
+Donkere zijbalk, lichte werkruimte, blauw accent, tekst van 13 px. Een statustelling bovenaan leidt naar gefilterde tabellen; de tabel heeft sparklines en bulkselectie. Voor dagelijkse beheerders die veel rijen scannen.
+
+- Dashboard: [licht](design/richtingen/a-dashboard-licht.png) · [donker](design/richtingen/a-dashboard-donker.png)
+- Tabel: [licht](design/richtingen/a-tabel-licht.png)
+- Detail: [licht](design/richtingen/a-detail-licht.png)
+
+### B. Rustig overzicht: ruim, eerst de samenvatting
+
+Navigatie bovenaan, tekst van 15 px, teal accent. Een banner vat de situatie samen in een zin ("2 problemen vragen nu je aandacht"), gevolgd door een lijst "Wat aandacht vraagt". Voor de IT-manager en de beheerder met weinig tijd. Toont minder rijen per scherm.
+
+- Dashboard: [licht](design/richtingen/b-dashboard-licht.png) · [donker](design/richtingen/b-dashboard-donker.png)
+- Tabel: [licht](design/richtingen/b-tabel-licht.png)
+- Detail: [licht](design/richtingen/b-detail-licht.png)
+
+### C. Controlekamer: donker eerst, panelen
+
+Iconenbalk links, panelen op een raster van 12 kolommen, monospace voor getallen, een beschikbaarheidsheatmap per locatie en een live gebeurtenissenfeed. Geschikt voor een wandscherm of NOC. Het risico is dat het compact en technisch oogt voor een incidentele gebruiker.
+
+- Dashboard: [donker](design/richtingen/c-dashboard-donker.png) · [licht](design/richtingen/c-dashboard-licht.png)
+- Tabel: [donker](design/richtingen/c-tabel-donker.png)
+- Detail: [donker](design/richtingen/c-detail-donker.png)
+
+### Vergelijking
+
+| | A Werkbank | B Rustig overzicht | C Controlekamer |
+|---|---|---|---|
+| Rijen per scherm (1440×900) | ~16 | ~9 | ~16 |
+| Snelste antwoord op "wat is stuk" | telling + meldingen | banner in één zin | heatmap + feed |
+| Mobiel (390 px) | zijbalk wordt een menu | blijft het eenvoudigst | panelen stapelen; feed eerst |
+| Bouwomvang | gemiddeld | laag | hoog (heatmap, feed) |
+| Risico | oogt zakelijk en "druk" | te weinig dichtheid voor grote inventaris | minder toegankelijk voor incidentele gebruiker |
+
+Ongeacht de keuze kunnen onderdelen worden gemengd (bijvoorbeeld de banner van B boven het dashboard van A). Dat noemen we dan expliciet in ADR 0002.
+
+## 10. Thema's (§12, ADR 0003)
+
+- Eén stijl (de gekozen richting) in drie modi: **Systeem** (standaard), **Licht** en **Donker**. Aero vervalt en de dode CSS vanaf `src/app/globals.css:164` wordt verwijderd.
+- Alle kleuren, hoeken, schaduwen en afstanden worden CSS-variabelen in `src/app/globals.css`; componenten gebruiken alleen variabelen.
+- Geen flits: het bestaande initscript (`src/app/layout.tsx:14`) zet de modus vóór de eerste render. Voor de voorkeur per gebruiker komt er een cookie naast een kolom in het profiel, zodat de server het juiste attribuut al rendert. Dit raakt de database: een migratie die alleen een kolom toevoegt, voorgelegd in het fasevoorstel.
+- Blur alleen op zijbalk, bovenbalk en login, met een terugval bij `prefers-reduced-transparency` (bestaat al: `src/app/globals.css:157-158`).
+- Het "vastlopen" wordt onderzocht: hypothese is blur op veel kaarten plus het opnieuw tekenen van grote grafieken. Dit wordt gemeten vóór en na, met een performance-trace.
+- Tests: elke combinatie van stijl en modus (1 × 3) per kernscherm, als visuele regressie in Playwright, plus axe.
+
+## 11. Nog te beslissen
+
+1. **D2**: richting A, B of C (of een benoemde mix).
+2. **Iconen**: eigen inline-set (geen afhankelijkheid) of `lucide-react` (nieuwe afhankelijkheid).
+3. **Themavoorkeur per gebruiker**: een kolom `theme_mode` in het profiel (additieve migratie) is akkoord, of de voorkeur blijft voorlopig alleen in een cookie.
