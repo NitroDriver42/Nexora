@@ -1,98 +1,215 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Background, Controls, ReactFlow, useEdgesState, useNodesState, type Connection, type Edge, type Node } from "@xyflow/react";
+import { Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, type Connection, type Edge, type Node, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
 import InfraIcon from "@/components/InfraIcon";
+import { ComponentStatus } from "@/components/Status";
 import { impactOf } from "@/lib/graph";
+import { deviceHref } from "@/lib/routes";
+import { GROUP_MODES, dependencyOverview, groupedLayout, vlansByDevice, type GroupMode } from "@/lib/topology";
 import { CONNECTION_TYPES, CRIT, STATUS, TYPES, type TopologyConnection } from "@/lib/types";
 import { addDependency, removeDependency, removeTopologyConnection, updatePosition } from "../actions";
 
 type C = { id: string; name: string; type: string; criticality: string; status: string; ip_address: string | null; location: string | null; x: number; y: number };
 type D = { id: string; component_id: string; depends_on_id: string };
-type StoredEdgeData = { relation: "dependency" | "physical" | "logical"; persistedId: string };
-const color = { dependency: "var(--mu)", physical: "var(--ac)", logical: "var(--wa)" };
+type Relation = "dependency" | "physical" | "logical";
+export type TopologyView = { q: string; type: string; status: string; group: GroupMode; focus: string | null };
 
-export default function Topology({ components, deps, connections, editable }: { components: C[]; deps: D[]; connections: TopologyConnection[]; editable: boolean }) {
+const STROKE: Record<Relation, string> = { dependency: "var(--mu)", physical: "var(--ac)", logical: "var(--wa)" };
+const typeLabel = (type: string) => TYPES[type] ?? type;
+const isGroupNode = (id: string) => id.startsWith("groep:");
+
+function nodeLabel(c: C) {
+  return <div className="topology-node">
+    <div className="topology-node-icon"><InfraIcon type={c.type} /></div>
+    <div className="min-w-0"><b>{c.name}</b><span className="topology-node-meta">{typeLabel(c.type)}{c.ip_address ? ` · ${c.ip_address}` : ""}</span><ComponentStatus status={c.status} /></div>
+  </div>;
+}
+
+export default function Topology({ components, deps, connections, editable, initial }: { components: C[]; deps: D[]; connections: TopologyConnection[]; editable: boolean; initial: TopologyView }) {
   const router = useRouter();
-  const [sel, setSel] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [sel, setSel] = useState<string | null>(initial.focus && components.some((c) => c.id === initial.focus) ? initial.focus : null);
+  const [query, setQuery] = useState(initial.q);
+  const [typeFilter, setTypeFilter] = useState(initial.type);
+  const [statusFilter, setStatusFilter] = useState(initial.status);
+  const [group, setGroup] = useState<GroupMode>(initial.group);
   const [notice, setNotice] = useState("");
-  const base = useMemo<Node[]>(() => components.map((component) => ({
-    id: component.id, position: { x: component.x, y: component.y }, data: { label: <div className="topology-node"><div className="topology-node-icon"><InfraIcon type={component.type} /></div><div><b>{component.name}</b><span>{TYPES[component.type] ?? component.type}{component.ip_address ? ` · ${component.ip_address}` : ""}</span></div><i className={`node-status ${component.status}`} title={STATUS[component.status] ?? component.status} /></div> },
-    sourcePosition: "right" as never, targetPosition: "left" as never, className: `nx status-${component.status}`,
+  const [busy, setBusy] = useState(false);
+  const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
+  const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  // Weergavekeuzes in de URL, zodat een gedeelde link dezelfde kaart toont.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const set = (key: string, value: string, empty: string) => value && value !== empty ? url.searchParams.set(key, value) : url.searchParams.delete(key);
+    set("q", query.trim(), ""); set("type", typeFilter, "all"); set("status", statusFilter, "all"); set("groep", group, "none"); set("focus", sel ?? "", "");
+    window.history.replaceState(null, "", url);
+  }, [query, typeFilter, statusFilter, group, sel]);
+
+  const visible = useMemo(() => components.filter((c) => {
+    const text = `${c.name} ${c.ip_address ?? ""} ${c.location ?? ""} ${typeLabel(c.type)}`.toLowerCase();
+    return (!query || text.includes(query.toLowerCase())) && (typeFilter === "all" || c.type === typeFilter) && (statusFilter === "all" || c.status === statusFilter);
+  }), [components, query, typeFilter, statusFilter]);
+  const visibleIds = useMemo(() => new Set(visible.map((c) => c.id)), [visible]);
+  const vlans = useMemo(() => vlansByDevice(connections), [connections]);
+  const layout = useMemo(() => group === "none" ? null : groupedLayout(visible, group, vlans, typeLabel), [group, visible, vlans]);
+
+  const base = useMemo<Node[]>(() => components.map((c) => ({
+    id: c.id, position: { x: c.x, y: c.y }, data: { label: nodeLabel(c) },
+    sourcePosition: "right" as never, targetPosition: "left" as never, className: "nx", ariaLabel: `${c.name}, ${typeLabel(c.type)}, ${STATUS[c.status] ?? c.status}`,
   })), [components]);
   const edgesBase = useMemo<Edge[]>(() => [
-    ...deps.map((dep) => ({ id: `dependency:${dep.id}`, source: dep.component_id, target: dep.depends_on_id, label: "afhankelijk", data: { relation: "dependency", persistedId: dep.id } satisfies StoredEdgeData, style: { stroke: color.dependency, strokeWidth: 1.5 }, labelStyle: { fill: color.dependency, fontSize: 10 } })),
-    ...connections.map((connection) => ({ id: `${connection.kind}:${connection.id}`, source: connection.source_component_id, target: connection.target_component_id, label: connection.label || CONNECTION_TYPES[connection.connection_type] || connection.connection_type, data: { relation: connection.kind, persistedId: connection.id } satisfies StoredEdgeData, style: { stroke: color[connection.kind], strokeWidth: connection.kind === "physical" ? 2.5 : 1.5, strokeDasharray: connection.kind === "logical" ? "5 4" : undefined }, labelStyle: { fill: color[connection.kind], fontSize: 10 } })),
+    ...deps.map((dep) => ({ id: `dependency:${dep.id}`, source: dep.component_id, target: dep.depends_on_id, label: "afhankelijk", data: { relation: "dependency" as Relation }, style: { stroke: STROKE.dependency, strokeWidth: 1.5 }, labelStyle: { fill: STROKE.dependency, fontSize: 10 } })),
+    ...connections.map((c) => ({ id: `${c.kind}:${c.id}`, source: c.source_component_id, target: c.target_component_id, label: [c.label || CONNECTION_TYPES[c.connection_type] || c.connection_type, c.vlan ? `VLAN ${c.vlan}` : ""].filter(Boolean).join(" · "), data: { relation: c.kind as Relation }, style: { stroke: STROKE[c.kind], strokeWidth: c.kind === "physical" ? 2.5 : 1.5, strokeDasharray: c.kind === "logical" ? "5 4" : undefined }, labelStyle: { fill: STROKE[c.kind], fontSize: 10 } })),
   ], [connections, deps]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(base);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(edgesBase);
+  const [edges, setEdges] = useEdgesState<Edge>(edgesBase);
   useEffect(() => setNodes(base), [base, setNodes]);
   useEffect(() => setEdges(edgesBase), [edgesBase, setEdges]);
+  useEffect(() => () => { for (const timer of saveTimers.current.values()) clearTimeout(timer); }, []);
+
+  // Na groeperen of filteren de kaart opnieuw inpassen; de eerste keer doet fitView dat zelf.
+  const firstFit = useRef(true);
+  useEffect(() => {
+    if (!flow) return;
+    if (firstFit.current) { firstFit.current = false; return; }
+    const timer = setTimeout(() => flow.fitView({ padding: 0.15, duration: 200 }), 50);
+    return () => clearTimeout(timer);
+  }, [flow, group, typeFilter, statusFilter, visible.length]);
 
   const hit = useMemo(() => new Set(sel ? impactOf(deps, sel) : []), [deps, sel]);
-  const filteredIds = new Set(components.filter((component) => {
-    const text = `${component.name} ${component.ip_address ?? ""} ${component.location ?? ""} ${component.type}`.toLowerCase();
-    return (!query || text.includes(query.toLowerCase())) && (typeFilter === "all" || component.type === typeFilter) && (statusFilter === "all" || component.status === statusFilter);
-  }).map((component) => component.id));
-  const shown = nodes.filter((node) => filteredIds.has(node.id)).map((node) => ({ ...node, className: `${node.className ?? ""} ${node.id === sel ? "src" : hit.has(node.id) ? "hit" : sel ? "dim" : ""}` }));
-  const shownEdges = edges.filter((edge) => filteredIds.has(edge.source) && filteredIds.has(edge.target)).map((edge) => {
-    const on = !!sel && (hit.has(edge.source) || edge.source === sel) && (hit.has(edge.target) || edge.target === sel);
-    return { ...edge, animated: on, style: on ? { ...edge.style, stroke: "var(--wa)", strokeWidth: 3 } : edge.style };
+  const shown: Node[] = [
+    ...(layout?.headers ?? []).map((h) => ({ id: `groep:${h.key}`, position: { x: h.x, y: h.y }, data: { label: `${h.key} (${h.count})` }, className: "nx-group", width: h.width, height: 28, draggable: false, selectable: false, connectable: false, focusable: false })),
+    ...nodes.filter((n) => visibleIds.has(n.id)).map((n) => ({
+      ...n,
+      position: layout?.positions.get(n.id) ?? n.position,
+      draggable: editable && !layout,
+      className: `nx ${n.id === sel ? "src" : hit.has(n.id) ? "hit" : sel ? "dim" : ""}`,
+    })),
+  ];
+  const shownEdges = edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target)).map((e) => {
+    const on = !!sel && (hit.has(e.source) || e.source === sel) && (hit.has(e.target) || e.target === sel);
+    return { ...e, animated: on, style: on ? { ...e.style, stroke: "var(--wa)", strokeWidth: 3 } : e.style };
   });
-  const selected = components.find((component) => component.id === sel);
-  const name = (id: string) => components.find((component) => component.id === id)?.name ?? "?";
-  const selectedConnections = sel ? connections.filter((connection) => connection.source_component_id === sel || connection.target_component_id === sel) : [];
+
+  const byId = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
+  const name = (id: string) => byId.get(id)?.name ?? "Onbekend apparaat";
+  const selected = sel ? byId.get(sel) : undefined;
+  const selectedDeps = sel ? deps.filter((d) => d.component_id === sel || d.depends_on_id === sel) : [];
+  const selectedConnections = sel ? connections.filter((c) => c.source_component_id === sel || c.target_component_id === sel) : [];
+  const overview = useMemo(() => dependencyOverview(visible, deps), [visible, deps]);
+
+  // Slepen én verplaatsen met pijltjestoetsen eindigen in een positiewijziging met dragging=false.
+  function handleNodesChange(changes: NodeChange<Node>[]) {
+    onNodesChange(changes.filter((change) => change.type !== "remove"));
+    if (!editable || layout) return;
+    for (const change of changes) {
+      if (change.type !== "position" || change.dragging !== false || !change.position || isGroupNode(change.id)) continue;
+      const { id, position } = change;
+      clearTimeout(saveTimers.current.get(id));
+      saveTimers.current.set(id, setTimeout(async () => {
+        saveTimers.current.delete(id);
+        const result = await updatePosition(id, position.x, position.y);
+        if (!result.ok) setNotice(result.error ?? "De positie kon niet worden opgeslagen.");
+      }, 400));
+    }
+  }
 
   async function onConnect(connection: Connection) {
     if (!editable || !connection.source || !connection.target || connection.source === connection.target) return;
-    if (deps.some((item) => item.component_id === connection.source && item.depends_on_id === connection.target)) return;
+    if (isGroupNode(connection.source) || isGroupNode(connection.target)) return;
+    if (deps.some((d) => d.component_id === connection.source && d.depends_on_id === connection.target)) { setNotice("Deze afhankelijkheid bestaat al."); return; }
     const result = await addDependency(connection.source, connection.target);
-    if (!result.ok) setNotice(result.error ?? "Verbinding kon niet worden toegevoegd.");
+    setNotice(result.ok ? `${name(connection.source)} hangt nu af van ${name(connection.target)}.` : result.error ?? "De afhankelijkheid kon niet worden toegevoegd.");
     router.refresh();
   }
-  async function onAutoLayout() {
-    const groups = new Map<string, number>();
-    const order = ["router", "firewall", "switch", "access_point", "server", "storage", "database", "virtual_machine", "container", "application", "workstation", "cloud_service", "other"];
-    const position = new Map(components.slice().sort((a, b) => a.name.localeCompare(b.name)).map((component) => {
-      const column = Math.max(0, order.indexOf(component.type));
-      const row = groups.get(component.type) ?? 0;
-      groups.set(component.type, row + 1);
-      return [component.id, { x: column * 230, y: row * 115 }] as const;
-    }));
-    setNodes((current) => current.map((node) => ({ ...node, position: position.get(node.id) ?? node.position })));
-    const results = await Promise.all([...position].map(([id, point]) => updatePosition(id, point.x, point.y)));
-    const failed = results.find((result) => !result.ok); if (failed) setNotice(failed.error ?? "De layout kon niet worden opgeslagen.");
+
+  async function remove(kind: "dependency" | "connection", id: string, description: string) {
+    if (!window.confirm(`Weet je zeker dat je ${description} wilt verwijderen? Het apparaat zelf blijft bestaan.`)) return;
+    setBusy(true);
+    const result = kind === "dependency" ? await removeDependency(id) : await removeTopologyConnection(id);
+    setBusy(false);
+    setNotice(result.ok ? "Verwijderd." : result.error ?? "Verwijderen is niet gelukt.");
+    router.refresh();
   }
+
+  async function saveGroupedLayout() {
+    if (!layout || !window.confirm(`De huidige indeling op ${GROUP_MODES[group].toLowerCase()} wordt de vaste plek van ${layout.positions.size} apparaten. Doorgaan?`)) return;
+    setBusy(true);
+    const entries = [...layout.positions];
+    const results = await Promise.all(entries.map(([id, p]) => updatePosition(id, p.x, p.y)));
+    setBusy(false);
+    const failed = results.filter((r) => !r.ok).length;
+    if (failed) { setNotice(`${failed} van ${entries.length} posities konden niet worden opgeslagen.`); return; }
+    const saved = new Map(entries);
+    setNodes((current) => current.map((n) => ({ ...n, position: saved.get(n.id) ?? n.position })));
+    setGroup("none");
+    setNotice("Indeling opgeslagen.");
+  }
+
   return <>
-    {notice && <p role="alert" className="flash">{notice}</p>}
-    <div className="topology-toolbar">
-      <input value={query} onChange={(event) => setQuery(event.target.value)} className="input h-9 min-w-48 py-1 text-sm" placeholder="Zoek naam, IP, locatie…" aria-label="Zoek topologie" />
-      <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter type"><option value="all">Alle typen</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-      <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter status"><option value="all">Alle statussen</option>{Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-      {editable && <button type="button" onClick={onAutoLayout} className="btn">Automatische layout</button>}
-      <div className="topology-legend"><span><i className="legend-line physical" />Fysiek</span><span><i className="legend-line logical" />Logisch</span><span><i className="legend-line dependency" />Afhankelijk</span></div>
+    {notice && <p role="status" className="flash">{notice} <button type="button" className="ml-2 text-xs underline" onClick={() => setNotice("")}>Sluiten</button></p>}
+    <div className="topology-toolbar" role="search" aria-label="Topologie filteren">
+      <input value={query} onChange={(e) => setQuery(e.target.value)} className="input h-9 min-w-48 py-1 text-sm" placeholder="Zoek naam, IP, locatie" aria-label="Zoek in topologie" maxLength={100} />
+      <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op type"><option value="all">Alle typen</option>{Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op status"><option value="all">Alle statussen</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      <label className="flex items-center gap-1.5 text-sm text-mu">Groeperen
+        <select value={group} onChange={(e) => setGroup(e.target.value as GroupMode)} className="input h-9 w-auto py-1 text-sm text-ink">{Object.entries(GROUP_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      </label>
+      {editable && layout && <button type="button" onClick={saveGroupedLayout} disabled={busy} className="btn">Indeling bewaren</button>}
+      <span className="text-xs text-mu" aria-live="polite">{visible.length === components.length ? `${components.length} apparaten` : `${visible.length} van ${components.length} apparaten`}</span>
+      <div className="topology-legend" aria-label="Legenda"><span><i className="legend-line physical" />Fysiek</span><span><i className="legend-line logical" />Logisch</span><span><i className="legend-line dependency" />Afhankelijk</span></div>
     </div>
-    <div className="topology-canvas card p-0" role="application" aria-label="Interactieve topologiekaart">
-      <ReactFlow nodes={shown} edges={shownEdges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
-        nodesDraggable={editable} nodesConnectable={editable} elementsSelectable fitView minZoom={0.25}
-        onNodeClick={(_, node) => setSel(node.id)} onPaneClick={() => setSel(null)}
-        onNodeDragStop={async (_, node) => { if (!editable) return; const result = await updatePosition(node.id, node.position.x, node.position.y); if (!result.ok) setNotice(result.error ?? "De positie kon niet worden opgeslagen."); }}
-        onConnect={onConnect}
-        onBeforeDelete={async ({ edges }) => ({ nodes: [], edges })}
-        onEdgesDelete={async (list) => { if (!editable) return; for (const edge of list) { const data = edge.data as StoredEdgeData | undefined; const result = data?.relation === "dependency" ? await removeDependency(data.persistedId) : data ? await removeTopologyConnection(data.persistedId) : { ok: true }; if (!result.ok) setNotice(result.error ?? "Verwijderen is niet gelukt."); } router.refresh(); }}>
-        <Background gap={18} size={1} /><Controls showInteractive={false} />
+    <div className="topology-canvas card p-0" role="group" aria-label="Topologiekaart. Tab naar een apparaat en druk Enter om het te selecteren.">
+      <ReactFlow nodes={shown} edges={shownEdges} onNodesChange={handleNodesChange}
+        nodesConnectable={editable && !layout} elementsSelectable edgesFocusable={false} deleteKeyCode={null}
+        fitView fitViewOptions={initial.focus ? { nodes: [{ id: initial.focus }], maxZoom: 1.1 } : { padding: 0.15 }} minZoom={0.2}
+        onSelectionChange={({ nodes: picked }) => { const id = picked.find((n) => !isGroupNode(n.id))?.id; if (id) setSel(id); }}
+        onPaneClick={() => setSel(null)} onConnect={onConnect} onInit={setFlow}>
+        <Background gap={18} size={1} />
+        <Controls showInteractive={false} />
+        <MiniMap pannable zoomable ariaLabel="Overzichtskaart" nodeColor={(n) => isGroupNode(n.id) ? "transparent" : n.id === sel ? "var(--da)" : "var(--ln2)"} maskColor="color-mix(in srgb, var(--bg) 70%, transparent)" />
       </ReactFlow>
     </div>
-    <section className="topology-inspector card mt-3" aria-live="polite">
-      {selected ? <div className="grid gap-3 md:grid-cols-[1fr_auto]"><div><p className="section-kicker">Geselecteerd apparaat</p><h2>{selected.name}</h2><p className="text-sm text-mu">{TYPES[selected.type] ?? selected.type} · {STATUS[selected.status] ?? selected.status}{selected.location ? ` · ${selected.location}` : ""}</p>
-        <p className="mt-2 text-sm">{hit.size ? `Impact bij uitval: ${hit.size} component(en): ${[...hit].map(name).join(", ")}.` : "Geen geregistreerde software-afhankelijkheden naar andere componenten."}</p>
-        {selectedConnections.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{selectedConnections.map((connection) => <span key={connection.id} className="tag">{connection.kind === "physical" ? "Fysiek" : "Logisch"}: {name(connection.source_component_id === sel ? connection.target_component_id : connection.source_component_id)}{connection.vlan ? ` · VLAN ${connection.vlan}` : ""}</span>)}</div>}</div>
-        <div className="flex items-start gap-2"><span className={`tag ${selected.criticality === "critical" ? "tag-da" : selected.criticality === "high" ? "tag-wa" : ""}`}>{CRIT[selected.criticality] ?? selected.criticality}</span><Link className="btn" href={`/infrastructure/environment/${selected.id}`}>Details</Link></div></div> : <p className="text-sm text-mu">Klik op een apparaat om status, verbindingen en impact te zien. {editable && "Sleep om te verplaatsen, trek een lijn om een software-afhankelijkheid te leggen en selecteer een verbinding gevolgd door Delete om die te verwijderen."}</p>}
+    {group !== "none" && <p className="mt-1 text-xs text-mu">{group === "vlan" ? "VLAN's zijn afgeleid uit geregistreerde verbindingen; een apparaat met meerdere VLAN's staat bij het eerste. " : ""}In een groepering kun je niet slepen of verbinden. Kies Eigen indeling om dat weer te doen.</p>}
+
+    <section className="topology-inspector card mt-3" aria-live="polite" aria-label="Geselecteerd apparaat">
+      {selected ? <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+        <div>
+          <p className="section-kicker">Geselecteerd apparaat</p>
+          <h2>{selected.name}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-mu"><ComponentStatus status={selected.status} /><span>{typeLabel(selected.type)}{selected.location ? ` · ${selected.location}` : ""}</span></p>
+          <p className="mt-2 text-sm">{hit.size ? `Bij uitval geraakt: ${hit.size} ${hit.size === 1 ? "apparaat" : "apparaten"} (${[...hit].map(name).join(", ")}).` : "Geen andere apparaten hangen hiervan af."}</p>
+          {(selectedDeps.length > 0 || selectedConnections.length > 0) && <ul className="mt-3 divide-y divide-ln border-y border-ln text-sm">
+            {selectedDeps.map((d) => { const text = d.component_id === sel ? `Hangt af van ${name(d.depends_on_id)}` : `Gebruikt door ${name(d.component_id)}`;
+              return <li key={d.id} className="flex items-center justify-between gap-3 py-1.5"><span>{text}</span>{editable && <button type="button" disabled={busy} className="text-xs text-da hover:underline" onClick={() => remove("dependency", d.id, `de afhankelijkheid "${text}"`)}>Verwijderen</button>}</li>; })}
+            {selectedConnections.map((c) => { const other = name(c.source_component_id === sel ? c.target_component_id : c.source_component_id); const text = `${c.kind === "physical" ? "Fysiek" : "Logisch"} verbonden met ${other}${c.vlan ? ` (VLAN ${c.vlan})` : ""}`;
+              return <li key={c.id} className="flex items-center justify-between gap-3 py-1.5"><span>{text}</span>{editable && <button type="button" disabled={busy} className="text-xs text-da hover:underline" onClick={() => remove("connection", c.id, `de verbinding met ${other}`)}>Verwijderen</button>}</li>; })}
+          </ul>}
+        </div>
+        <div className="flex items-start gap-2"><span className="tag">Belang: {CRIT[selected.criticality] ?? selected.criticality}</span><Link className="btn" href={deviceHref(selected.id)}>Details</Link></div>
+      </div> : <p className="text-sm text-mu">Selecteer een apparaat met de muis of met Tab en Enter om status, verbindingen en impact te zien.{editable && " Sleep of gebruik de pijltjestoetsen om te verplaatsen; trek een lijn tussen twee apparaten om een afhankelijkheid vast te leggen. Verwijderen kan alleen hier, met bevestiging."}</p>}
     </section>
+
+    <details className="panel mt-3">
+      <summary className="panel-head cursor-pointer text-sm font-semibold">Afhankelijkheden als tekst ({visible.length} {visible.length === 1 ? "apparaat" : "apparaten"})</summary>
+      <div className="overflow-x-auto">
+        <table className="data-table">
+          <thead><tr><th scope="col">Apparaat</th><th scope="col">Status</th><th scope="col">Hangt af van</th><th scope="col">Gebruikt door</th><th scope="col"><span className="sr-only">Actie</span></th></tr></thead>
+          <tbody>
+            {visible.map((c) => <tr key={c.id}>
+              <th scope="row" className="font-medium"><Link className="hover:underline" href={deviceHref(c.id)}>{c.name}</Link><div className="sub">{typeLabel(c.type)}</div></th>
+              <td><ComponentStatus status={c.status} /></td>
+              <td>{overview.dependsOn.get(c.id)?.map(name).join(", ") || <span className="text-mu">Niets</span>}</td>
+              <td>{overview.usedBy.get(c.id)?.map(name).join(", ") || <span className="text-mu">Niemand</span>}</td>
+              <td><button type="button" className="text-xs text-ac hover:underline" onClick={() => setSel(c.id)}>Selecteer</button></td>
+            </tr>)}
+            {!visible.length && <tr><td colSpan={5} className="text-mu">Geen apparaten binnen deze filters.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </details>
   </>;
 }

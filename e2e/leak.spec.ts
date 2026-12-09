@@ -10,9 +10,9 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const ROUTES = [
-  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/hardware",
+  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/hardware",
   "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history",
-  "/infrastructure/discovery", "/topology", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
+  "/infrastructure/discovery", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
   "/settings", "/assistant",
 ];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
@@ -80,10 +80,10 @@ test.describe("lektest demo en productie", () => {
     // Productie (standaard): geen demo-canary's en geen apparaat uit de demo-dataset.
     await expect(page.getByText("PRODUCTIE", { exact: true })).toBeVisible();
     for (const route of ROUTES) await expectClean(page, route, ["DEMO-CANARY", DEMO_ONLY_DEVICE]);
-    for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`]) {
+    for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}/hardware`, `/topology?focus=${data.demoDevice}`]) {
       await expectClean(page, route, ["DEMO-CANARY"]);
     }
-    await expectClean(page, "/infrastructure/environment", ["DEMO-CANARY"]);
+    await expectClean(page, "/infrastructure/environment?q=PROD-CANARY", ["DEMO-CANARY"]);
     await expect(page.getByRole("link", { name: "PROD-CANARY-SRV", exact: true })).toBeVisible();
 
     // Wisselen naar demo: bevestiging, oranje indicator, geen productie-canary's.
@@ -92,11 +92,13 @@ test.describe("lektest demo en productie", () => {
     await expect(page.getByRole("status").filter({ hasText: "demo-omgeving" })).toBeVisible();
     await expect(page.getByText("DEMO · fictieve gegevens")).toBeVisible();
     for (const route of ROUTES) await expectClean(page, route, ["PROD-CANARY"]);
-    for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`]) {
+    for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}/hardware`, `/topology?focus=${data.prodDevice}`]) {
       await expectClean(page, route, ["PROD-CANARY"]);
     }
-    await page.goto("/infrastructure/environment");
+    // De inventaris pagineert per 50: zoek gericht in plaats van op pagina 1 te rekenen.
+    await page.goto("/infrastructure/environment?q=DEMO-CANARY");
     await expect(page.getByRole("link", { name: "DEMO-CANARY-SRV", exact: true })).toBeVisible();
+    await page.goto(`/infrastructure/environment?q=${DEMO_ONLY_DEVICE}`);
     await expect(page.getByRole("link", { name: DEMO_ONLY_DEVICE, exact: true })).toBeVisible();
 
     // Terug naar productie: filters vallen weg en de demo verdwijnt weer.

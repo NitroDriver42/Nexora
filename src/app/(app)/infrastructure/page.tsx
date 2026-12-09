@@ -105,7 +105,7 @@ export default async function InfrastructureOverview() {
       <section>
         <p className="section-kicker">Momentopname</p>
         <div className="stat-grid">
-          <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/hardware" />
+          <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/environment?hardware=1" />
           <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
           <Stat label="Actief gemarkeerd" value={active} note="Statusveld; geen live-heartbeat" href="/infrastructure/environment" />
           <Stat label="Offline gemarkeerd" value={offline} note="Expliciet als offline geregistreerd" href="/infrastructure/environment" />
@@ -127,7 +127,7 @@ export default async function InfrastructureOverview() {
         <MetricChart title="Recente CPU- en RAM-metingen" unit="%" series={chartSeries} componentNames={componentNames} />
         <section className="card">
           <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Detectie</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Alle agents</Link></div>
-          <div className="activity-list">{scans.map((scan) => <Link className="activity-row" href={`/infrastructure/hardware/${scan.component_id}`} key={scan.id}>
+          <div className="activity-list">{scans.map((scan) => <Link className="activity-row" href={`/infrastructure/environment/${scan.component_id}`} key={scan.id}>
             <span className="status-dot" /><span><b>{componentNames[scan.component_id]}</b><small>{dateLabel(scan.scanned_at)} · {scan.software_count} software-items · {scan.source === "agent" ? "Agent" : "Handmatig"}</small></span>
           </Link>)}
             {!scans.length && <p className="text-sm text-mu">Er zijn nog geen inventarisaties opgeslagen.</p>}
@@ -135,7 +135,7 @@ export default async function InfrastructureOverview() {
         </section>
         <section className="card">
           <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Activity</p><h2>Recente infrastructuurwijzigingen</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/history">Volledige historie</Link></div>
-          <div className="activity-list">{events.map((event) => <Link className="activity-row" href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/infrastructure/topology"} key={event.id}>
+          <div className="activity-list">{events.map((event) => <Link className="activity-row" href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"} key={event.id}>
             <span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} />
             <span><b>{event.message}</b><small>{event.component_id ? componentNames[event.component_id] ?? "Apparaat" : "Infrastructuur"} · {dateLabel(event.created_at)}</small></span>
           </Link>)}

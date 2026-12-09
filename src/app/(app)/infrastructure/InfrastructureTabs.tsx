@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// Topologie staat zelfstandig in de hoofdnavigatie (master prompt §7); Hardware zit in de inventaris.
 const SECTIONS = [
   ["/infrastructure", "Overzicht"],
-  ["/infrastructure/environment", "Apparaten"],
-  ["/infrastructure/hardware", "Hardware"],
+  ["/infrastructure/environment", "Inventaris"],
   ["/infrastructure/software", "Software"],
   ["/infrastructure/network", "Netwerk"],
-  ["/infrastructure/topology", "Topologie"],
   ["/infrastructure/monitoring", "Monitoring"],
   ["/infrastructure/discovery", "Detectie en agents"],
   ["/infrastructure/history", "Geschiedenis"],

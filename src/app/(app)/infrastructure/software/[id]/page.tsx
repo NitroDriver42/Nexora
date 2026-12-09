@@ -27,7 +27,7 @@ export default async function SoftwareDetail({ params }: { params: Promise<{ id:
       <p className="text-sm"><Link href="/infrastructure/software" className="text-ac hover:underline">← Software-inventaris</Link></p>
       <section className="card">
         <p className="eyebrow">Softwaredetails</p><h2>{program.name}</h2>
-        <p className="mt-1 text-sm">Geïnstalleerd op <Link className="text-ac hover:underline" href={`/infrastructure/hardware/${device.id}`}>{device.name}</Link></p>
+        <p className="mt-1 text-sm">Geïnstalleerd op <Link className="text-ac hover:underline" href={`/infrastructure/environment/${device.id}`}>{device.name}</Link></p>
         <dl className="hardware-spec-grid">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Niet beschikbaar"}</dd></div>)}</dl>
       </section>
     </div>

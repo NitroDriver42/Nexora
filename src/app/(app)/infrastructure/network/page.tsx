@@ -62,7 +62,7 @@ export default async function NetworkInfrastructure() {
 
   return (
     <div className="space-y-4">
-      <div className="page-heading"><div><h2>Netwerk</h2><p className="text-sm text-mu">Netwerkcomponenten, interfaces en verbindingen uit de gedeelde infrastructuurinventaris.</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
+      <div className="page-heading"><div><h2>Netwerk</h2><p className="text-sm text-mu">Netwerkcomponenten, interfaces en verbindingen uit de gedeelde infrastructuurinventaris.</p></div><Link href="/topology" className="btn">Open topologie</Link></div>
       <section className="card overflow-x-auto p-0">
         <table className="w-full min-w-[820px]"><thead><tr><th className="th">Apparaat</th><th className="th">Type / status</th><th className="th">IP / MAC</th><th className="th">Fabrikant / model</th><th className="th">Locatie</th></tr></thead>
           <tbody>{devices.map((device) => <tr key={device.id}>
@@ -81,7 +81,7 @@ export default async function NetworkInfrastructure() {
           const interfaces = networkRows(inventories.get(device.id));
           if (!interfaces.length) return null;
           return <div key={device.id} className="border-t border-ln py-3 first:border-0">
-            <Link className="font-bold text-ac hover:underline" href={`/infrastructure/hardware/${device.id}`}>{device.name}</Link>
+            <Link className="font-bold text-ac hover:underline" href={`/infrastructure/environment/${device.id}`}>{device.name}</Link>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">{interfaces.map((adapter, index) => <div key={`${device.id}-${index}`} className="rounded-lg border border-ln bg-bg/50 p-3 text-sm">
               <strong>{label(adapter.name ?? adapter.description)}</strong>
               <p className="text-mu">MAC: {label(adapter.macAddress)}</p>
@@ -107,7 +107,7 @@ export default async function NetworkInfrastructure() {
           {!connections.length && <tr><td className="td text-mu" colSpan={5}>Geen verbindingen met netwerkcomponenten geregistreerd.</td></tr>}
         </tbody></table></div>
       </section>
-      <p className="text-sm text-mu">Nieuwe apparaten, netwerkvelden en links beheer je via de gedeelde <Link className="text-ac underline" href="/infrastructure/environment">apparaten</Link>- en <Link className="text-ac underline" href="/infrastructure/topology">topologie</Link>-functies.</p>
+      <p className="text-sm text-mu">Nieuwe apparaten, netwerkvelden en links beheer je via de gedeelde <Link className="text-ac underline" href="/infrastructure/environment">apparaten</Link>- en <Link className="text-ac underline" href="/topology">topologie</Link>-functies.</p>
     </div>
   );
 }

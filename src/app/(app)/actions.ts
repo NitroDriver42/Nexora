@@ -36,7 +36,7 @@ async function tryEditor(): Promise<{ supabase: Awaited<ReturnType<typeof getCon
   catch (error) { return { ok: false, error: "De actie kon niet worden uitgevoerd." }; }
 }
 function refresh() {
-  for (const path of ["/dashboard", "/components", "/topology", "/risks", "/automation"]) revalidatePath(path);
+  for (const path of ["/dashboard", "/infrastructure/environment", "/topology", "/risks", "/automation"]) revalidatePath(path);
   revalidatePath("/", "layout");
 }
 function nameValid(name: string, max = 120) { return name.length >= 1 && name.length <= max; }
@@ -103,7 +103,7 @@ export async function createTopologyComponent(payload: TopologyDevicePayload): P
   if (result.error) return { ok: false, error: dbMessage(result.error) };
   const id = result.data as string | null;
   if (!id) return { ok: false, error: "Het apparaat kon niet worden aangemaakt." };
-  refresh(); revalidatePath(`/components/${id}`); return { ok: true, id };
+  refresh(); revalidatePath(`/infrastructure/environment/${id}`, "layout"); return { ok: true, id };
 }
 
 export async function updateComponent(form: FormData) {
@@ -114,7 +114,7 @@ export async function updateComponent(form: FormData) {
   const status = value(form, "status"), criticality = value(form, "criticality");
   if (!ALLOWED.status.has(status) || !ALLOWED.criticality.has(criticality)) return flashError("Status of kritiekniveau is ongeldig.");
   const { error } = await ctx.supabase.from("components").update({ owner_name: value(form, "owner") || null, os_or_version: value(form, "version") || null, criticality, status, is_outdated: form.get("outdated") === "on", cert_expires_on: value(form, "cert") || null, hostname: value(form, "hostname") || null, ip_address: ip, mac_address: mac, location: value(form, "location") || null, description: value(form, "description") || null, vendor: value(form, "vendor") || null, model: value(form, "model") || null }).eq("id", id).eq("org_id", ctx.orgId);
-  await check(error); refresh(); revalidatePath(`/components/${id}`); revalidatePath(`/infrastructure/environment/${id}`);
+  await check(error); refresh(); revalidatePath(`/infrastructure/environment/${id}`, "layout");
 }
 
 export async function deleteComponent(form: FormData) {
@@ -166,7 +166,7 @@ export async function addWorkload(form: FormData) {
 }
 export async function deleteWorkload(form: FormData) {
   const ctx = await editor(); const id = value(form, "id"), component = value(form, "component"); if (!isUuid(id)) await flashError("Het gekozen id is ongeldig.");
-  const { error } = await ctx.supabase.from("component_workloads").delete().eq("id", id).eq("org_id", ctx.orgId); await check(error); refresh(); if (isUuid(component)) revalidatePath(`/components/${component}`);
+  const { error } = await ctx.supabase.from("component_workloads").delete().eq("id", id).eq("org_id", ctx.orgId); await check(error); refresh(); if (isUuid(component)) revalidatePath(`/infrastructure/environment/${component}`, "layout");
 }
 export async function updatePosition(id: string, x: number, y: number): Promise<ActionResult> {
   const ctx = await tryEditor(); if (!("orgId" in ctx)) return ctx; if (!isUuid(id) || !Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, error: "Positie of apparaat is ongeldig." };

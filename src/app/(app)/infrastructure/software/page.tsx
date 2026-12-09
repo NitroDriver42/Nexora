@@ -76,7 +76,7 @@ export default async function SoftwareInventory({ searchParams }: { searchParams
           {programs.map((program) => <tr key={program.id}>
             <td className="td"><Link href={`/infrastructure/software/${program.id}`} className="font-bold text-ac hover:underline">{program.name}</Link></td>
             <td className="td">{program.publisher ?? "—"}</td><td className="td">{program.version ?? "—"}</td><td className="td">{program.category ?? "Niet geclassificeerd"}</td>
-            <td className="td"><Link href={`/infrastructure/hardware/${program.component_id}`} className="text-ac hover:underline">{names.get(program.component_id) ?? "Onbekend apparaat"}</Link></td>
+            <td className="td"><Link href={`/infrastructure/environment/${program.component_id}`} className="text-ac hover:underline">{names.get(program.component_id) ?? "Onbekend apparaat"}</Link></td>
             <td className="td">{new Date(program.inventoried_at).toLocaleString("nl-NL")}</td>
           </tr>)}
           {!programs.length && <tr><td className="td text-mu" colSpan={6}>Geen software gevonden voor deze filters.</td></tr>}

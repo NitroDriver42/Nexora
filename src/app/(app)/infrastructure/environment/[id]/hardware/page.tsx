@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { getContext } from "@/lib/org";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
 import { canEdit } from "@/lib/types";
-import { deleteComponent } from "../../actions";
-import { activateHardwareAgent, deactivateHardwareAgent, updateManualHardware } from "../actions";
+import { activateHardwareAgent, deactivateHardwareAgent, updateManualHardware } from "@/app/(app)/hardware/actions";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -52,7 +50,11 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
     .select("id, component_id, agent_id, category, source, inventory, last_scanned_at, updated_at")
     .eq("org_id", orgId).eq("component_id", id).maybeSingle();
   if (hardwareError) throw new Error(hardwareError.message);
-  if (!hardware) notFound();
+  if (!hardware) return <section className="card text-sm">
+    <h3 className="font-semibold">Nog geen hardwaregegevens</h3>
+    <p className="mt-1 text-mu">Voor dit apparaat zijn geen processor-, geheugen- of schijfgegevens vastgelegd. Die komen binnen via de lokale agent of een handmatige registratie.</p>
+    {canEdit(role) && <p className="mt-3"><Link className="btn" href="/infrastructure/discovery#handmatig">Hardware registreren</Link></p>}
+  </section>;
 
   const [componentResult, softwareResult, scansResult, agentResult] = await Promise.all([
     supabase.from("components").select("id, name, hostname, vendor, model, os_or_version, status, last_seen_at")
@@ -88,15 +90,9 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/infrastructure/hardware" className="text-ac hover:underline">← Hardware</Link></p>
-      <div className="page-heading">
-        <div><p className="eyebrow">{categoryLabel}</p><h1>{component.name}</h1>
-          <p className="lead mb-0">{[component.vendor, component.model, component.hostname].filter(Boolean).join(" · ") || "Geen extra identificatiegegevens"}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="tag">{hardware.source === "agent" ? (agent?.enabled ? "Agent toegang actief" : "Agent uitgeschakeld") : hardware.source === "demo" ? "Fictief demo-apparaat" : "Handmatig geregistreerd"}</span>
-          {canEditHardware && <DeleteComponentButton id={id} name={component.name} deleteAction={deleteComponent} />}
-        </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-mu">{[categoryLabel, component.vendor, component.model].filter(Boolean).join(" · ")}</span>
+        <span className="tag">{hardware.source === "agent" ? (agent?.enabled ? "Agent toegang actief" : "Agent uitgeschakeld") : hardware.source === "demo" ? "Fictief demo-apparaat" : "Handmatig geregistreerd"}</span>
       </div>
 
       <nav className="hardware-tabs mt-4" aria-label="Hardwaredetails">
@@ -105,7 +101,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
       </nav>
 
       {hardware.source === "manual" && canEditHardware && <section className="card">
-        <p className="section-kicker">Handmatig geregistreerd</p><h2>Hardwaregegevens bewerken</h2>
+        <p className="section-kicker">Handmatig geregistreerd</p><h3 className="font-semibold">Hardwaregegevens bewerken</h3>
         <form action={updateManualHardware} className="form-grid mt-3 text-sm">
           <input type="hidden" name="id" value={id} />
           <label>Naam<input name="name" required maxLength={120} defaultValue={component.name} className="input mt-1" /></label>
@@ -132,7 +128,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
 
       <div className="mt-4 grid gap-3 xl:grid-cols-2">
         <section id="overzicht" className="card">
-          <p className="section-kicker">Overzicht</p><h2>Apparaatstatus</h2>
+          <p className="section-kicker">Overzicht</p><h3 className="font-semibold">Apparaatstatus</h3>
           <SpecList entries={[
             ["Status", component.status],
             ["Laatst bijgewerkt", formatDate(hardware.last_scanned_at ?? hardware.updated_at)],
@@ -143,7 +139,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="hardware" className="card">
-          <p className="section-kicker">Hardware</p><h2>Systeem en firmware</h2>
+          <p className="section-kicker">Hardware</p><h3 className="font-semibold">Systeem en firmware</h3>
           <SpecList entries={[
             ["Fabrikant", text(system.manufacturer ?? component.vendor)],
             ["Model", text(system.model ?? component.model)],
@@ -160,7 +156,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="processor" className="card">
-          <p className="section-kicker">Processor</p><h2>CPU</h2>
+          <p className="section-kicker">Processor</p><h3 className="font-semibold">CPU</h3>
           <SpecList entries={[
             ["Fabrikant", text(processor.manufacturer)],
             ["Model", text(processor.model)],
@@ -172,7 +168,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="geheugen" className="card">
-          <p className="section-kicker">Geheugen</p><h2>RAM</h2>
+          <p className="section-kicker">Geheugen</p><h3 className="font-semibold">RAM</h3>
           <SpecList entries={[
             ["Totaal", formatBytes(memory.totalBytes)],
             ["Beschikbaar tijdens scan", formatBytes(memory.availableBytes)],
@@ -184,7 +180,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="opslag" className="card">
-          <p className="section-kicker">Opslag</p><h2>Fysieke schijven</h2>
+          <p className="section-kicker">Opslag</p><h3 className="font-semibold">Fysieke schijven</h3>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[400px]"><thead><tr><th className="th">Fabrikant / model</th><th className="th">Type</th><th className="th">Capaciteit</th></tr></thead>
               <tbody>{asRows(inventory.storage).map((disk, index) => <tr key={index}>
@@ -207,7 +203,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="netwerk" className="card">
-          <p className="section-kicker">Netwerk</p><h2>Netwerkadapters</h2>
+          <p className="section-kicker">Netwerk</p><h3 className="font-semibold">Netwerkadapters</h3>
           {networkRows.map((adapter, index) => (
             <div className="border-t border-ln py-3 first:border-0" key={index}>
               <strong>{text(adapter.name ?? adapter.description)}</strong>
@@ -224,7 +220,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="grafisch" className="card">
-          <p className="section-kicker">Grafische hardware</p><h2>GPU</h2>
+          <p className="section-kicker">Grafische hardware</p><h3 className="font-semibold">GPU</h3>
           {asRows(inventory.gpu).map((gpu, index) => <div className="border-t border-ln py-3 first:border-0" key={index}>
             <strong>{text(gpu.name)}</strong>
             <SpecList entries={[
@@ -237,7 +233,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="software" className="card xl:col-span-2">
-          <p className="section-kicker">Software-inventarisatie</p><h2>Geïnstalleerde software ({software.length})</h2>
+          <p className="section-kicker">Software-inventarisatie</p><h3 className="font-semibold">Geïnstalleerde software ({software.length})</h3>
           <div className="max-h-[520px] overflow-auto">
             <table className="w-full min-w-[980px]"><thead><tr>
               <th className="th">Naam</th><th className="th">Fabrikant</th><th className="th">Versie</th><th className="th">Installatiedatum</th><th className="th">Locatie</th><th className="th">Categorie</th>
@@ -252,7 +248,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="geschiedenis" className="card xl:col-span-2">
-          <p className="section-kicker">Inventarisatiegeschiedenis</p><h2>Scans ({scans.length})</h2>
+          <p className="section-kicker">Inventarisatiegeschiedenis</p><h3 className="font-semibold">Scans ({scans.length})</h3>
           <div className="overflow-x-auto"><table className="w-full min-w-[520px]"><thead><tr>
             <th className="th">Datum</th><th className="th">Bron</th><th className="th">Software-items</th><th className="th">Waarschuwingen</th>
           </tr></thead><tbody>
@@ -265,7 +261,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="agent" className="card xl:col-span-2">
-          <p className="section-kicker">Lokale agent</p><h2>Agentstatus</h2>
+          <p className="section-kicker">Lokale agent</p><h3 className="font-semibold">Agentstatus</h3>
           {agent ? <>
             <SpecList entries={[
               ["Status", agent.enabled ? "Toegang actief (agent bereikbaar wanneer lokaal gestart)" : "Toegang ingetrokken"],
