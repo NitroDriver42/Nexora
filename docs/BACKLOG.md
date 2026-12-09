@@ -9,7 +9,7 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Secret-scan in CI (bijv. gitleaks-action) | 2b | Externe action: akkoord nodig |
 | MFA (TOTP) voorbereiden voor beheerders | 2b | Fase 9 (beveiliging), na Supabase-projectkeuze |
 | `src/app/global-error.tsx` voor fouten in de root-layout | 2b | Klein; samen met de ontwerpfase (4) |
-| Limiet op de ingest van de agent | 2b | Komt met de Go-agent (ADR 0004) |
+| ~~Limiet op de ingest van de agent~~ | 2b | Opgelost in Fase 6a (per IP, sleutel en organisatie) |
 | Ingelogde gebruiker op `/login?next=…` gaat naar het dashboard i.p.v. `next` | 2b | Klein gebruiksgemak |
 | Contractstap: kolom `components.is_demo`, trigger `components_derive_is_demo` en de tussentijdse 2a-triggers verwijderen | 3 | Eerst moet de expand-stap (Fase 3) overal gedraaid zijn |
 | Restende `is_demo` in `src/lib/types.ts` (pagina-selects zijn in 3b weg) | 3 | Verdwijnt met de contractstap |
@@ -29,3 +29,8 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Hardwaretab: kaarten (`card`, `th`/`td`) naar `panel`/`data-table` | 5 | Visueel; werkt en is toegankelijk |
 | Topologie: groepen als echte kaders (subflows) en lijnen bundelen bij veel werkplekken | 5 (schermafbeelding) | Groeperen in kolommen werkt; kaders vragen een eigen node-type |
 | Topologie: impactweergave ook voor fysieke verbindingen (nu alleen software-afhankelijkheden) | 5 | Vraagt een regel welke fysieke verbinding een storing doorgeeft |
+| Ondertekende verzoeken (HMAC, tijdstempel) of mTLS voor apparaatsleutels | 6a (§8.2) | Met de agent in Fase 7 (R18) |
+| Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Fase 7: ontdubbeling en samenvoegvoorstellen |
+| Monitoringstatus in de inventarislijst en op het dashboard | 6a | Fase 8 (monitoring-UI), samen met R20 |
+| Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
+| Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |

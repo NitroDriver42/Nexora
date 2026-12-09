@@ -1,0 +1,151 @@
+openapi: 3.1.0
+info:
+  title: NEXORA ingest-API
+  version: "1"
+  description: Gegevens aanleveren door apparaten en integraties. Zie docs/INTEGRATIE.md.
+servers:
+  - url: https://{host}/api/v1
+    variables: { host: { default: nexora.example } }
+paths:
+  /enroll:
+    post:
+      summary: Eenmalig enrollment-token inruilen voor een apparaatsleutel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, pattern: "^nxe_[0-9a-f]{64}$" }
+                agent_version: { type: string, maxLength: 40 }
+      responses:
+        "201":
+          description: Aangesloten
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  credential: { type: string, pattern: "^nxd_[0-9a-f]{64}$" }
+                  credential_id: { type: string, format: uuid }
+                  component_id: { type: string, format: uuid }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "413": { $ref: "#/components/responses/Fout" }
+        "415": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
+  /ingest:
+    post:
+      summary: Heartbeat, metingen en inventaris van één apparaat
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Payload" }
+      responses:
+        "202":
+          description: Verwerkt (ook bij een herhaald volgnummer, dan met duplicate=true)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  component_id: { type: string, format: uuid }
+                  matched_on: { type: string, enum: [device_credential, component_id, agent_id, serial, mac, hostname] }
+                  accepted_metrics: { type: integer }
+                  rejected_metrics: { type: integer }
+                  rejections:
+                    type: array
+                    maxItems: 20
+                    items: { type: object, properties: { name: { type: string }, reason: { type: string } } }
+                  duplicate: { type: boolean }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "404": { $ref: "#/components/responses/Fout" }
+        "409": { $ref: "#/components/responses/Fout" }
+        "413": { $ref: "#/components/responses/Fout" }
+        "415": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
+components:
+  securitySchemes:
+    sleutel:
+      type: http
+      scheme: bearer
+      description: "nxd_… (apparaat) of nxk_… (organisatie)"
+  responses:
+    Fout:
+      description: Fout met uitleg
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }
+              details: { type: array, items: { type: string } }
+    TeVeel:
+      description: Te veel verzoeken
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconden tot een nieuw verzoek mag }
+      content:
+        application/json:
+          schema: { type: object, properties: { error: { type: string } } }
+  schemas:
+    Payload:
+      type: object
+      required: [schema, sequence]
+      properties:
+        schema: { const: "1" }
+        sequence: { type: integer, minimum: 0, description: "Idempotentie: per sleutel één keer verwerkt" }
+        sent_at: { type: string, format: date-time }
+        device:
+          type: object
+          description: Alleen gebruikt bij een organisatiesleutel (nxk_)
+          properties:
+            component_id: { type: string, format: uuid }
+            agent_id: { type: string, format: uuid }
+            hostname: { type: string, maxLength: 255 }
+            serial: { type: string, maxLength: 200 }
+            macs: { type: array, maxItems: 32, items: { type: string, pattern: "^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$" } }
+        heartbeat:
+          type: object
+          required: [interval_s]
+          properties:
+            interval_s: { type: integer, minimum: 10, maximum: 3600 }
+            uptime_s: { type: integer, minimum: 0 }
+        metrics:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [name, value]
+            properties:
+              name:
+                type: string
+                description: Niet-toegestane namen worden per meting geweigerd
+                enum: [cpu_percent, memory_percent, storage_used_percent, storage_total_gb, network_in_mbps, network_out_mbps, latency_ms, packet_loss_percent, uptime_percent, temperature_c, active_connections]
+              value: { type: number }
+              unit: { type: string, maxLength: 20 }
+              at: { type: string, format: date-time, description: "Tot 24 uur terug, 5 minuten vooruit" }
+        inventory:
+          type: object
+          properties:
+            os:
+              type: object
+              required: [name]
+              properties: { name: { type: string, maxLength: 100 }, version: { type: string, maxLength: 60 } }
+            software:
+              type: array
+              maxItems: 5000
+              description: Vervangt de volledige softwarelijst
+              items:
+                type: object
+                required: [name]
+                properties:
+                  name: { type: string, maxLength: 300 }
+                  version: { type: string, maxLength: 100 }
+                  vendor: { type: string, maxLength: 200 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase 6a (2026-12-09): ingest-API, sleutels en monitoringstatus
+Migratie `supabase/migrations/20261213000000_phase6a_ingest_and_status.sql` (ADR 0012).
+- **Apparaat aansluiten**: een beheerder maakt op de nieuwe pagina Integraties een eenmalig token voor een apparaat. Het apparaat ruilt dat via `POST /api/v1/enroll` in voor een eigen sleutel. Opnieuw aansluiten vervangt de oude sleutel; intrekken werkt direct.
+- **API-sleutels** voor systemen die voor meerdere apparaten leveren, met naam, verloopdatum, "laatst gebruikt" en intrekken.
+- **`POST /api/v1/ingest`**: heartbeat, metingen en inventaris. Zod-validatie, bodylimiet 1 MB, 500 metingen en 5000 softwareregels per verzoek, idempotent via `sequence`, rate limits per sleutel, organisatie en IP met `Retry-After`. Metingen met een onbekende naam of een tijdstip buiten het venster worden per meting geweigerd en teruggemeld. De demo neemt niets aan.
+- **Herkennen van apparaten** met een organisatiesleutel: component_id, agent-id, serienummer, MAC, hostname. Twijfel geeft een fout (409), nooit een stille koppeling.
+- **Monitoringstatus**: online, onbekend of offline uit de laatste heartbeat, elke minuut bepaald door pg_cron, met hysterese tegen flapperen. Overgangen worden gebeurtenissen, behalve bij apparaten in onderhoud. De apparaatkop toont "Monitoring" en "laatst gezien".
+- **Veiligheid**: sleutels staan alleen als SHA-256-hash in de database en zijn voor gebruikers niet leesbaar; geen service-role-sleutel in de app. Beheerhandelingen staan in de auditlog zonder het geheim.
+- **Toegankelijkheid**: vijf keuzelijsten op de apparaatpagina hadden geen naam (axe `select-name`).
+- **Documentatie**: `docs/INTEGRATIE.md`, `docs/openapi.yaml`, `docs/PRIVACY.md`.
+- **Tests**: `supabase/tests/phase6a_smoke.sql` (ook in CI), `tests/ingest.test.ts`, `tests/monitoring-status.test.ts`, `e2e/ingest.spec.ts`; lektest met `/integrations`.
+
 ## Fase 5 (2026-12-09): één IT-omgeving en een bruikbare topologie
 Geen databasewijziging (ADR 0011).
 - **Eén inventaris**: Hardware en IT-omgeving zijn samengevoegd op `/infrastructure/environment`. Een apparaat staat er één keer; hardware is een tabblad van het apparaat. Handmatig hardware registreren zit nu bij Detectie en agents.
