@@ -129,6 +129,24 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 
 `e2e/inventory.spec.ts` (Fase 5) controleert de doorverwijzingen van oude adressen, filters en sortering in de URL, dat Delete en Backspace op de topologie niets verwijderen, groeperen en het tekstoverzicht. Playwright draait met één worker: elke spec maakt een eigen demo-organisatie, en tegelijk aanmaken kan de statement-timeout raken.
 
+## Alerts, onderhoud en meldingen (Fase 6b)
+- `supabase/tests/phase6b_smoke.sql`:
+  - standaardregels;
+  - openen, dedupe en heropenen;
+  - "geen data, geen besluit";
+  - onderdrukken door onderhoud en door een offline bovenliggend apparaat;
+  - snooze en bevestigen met activiteit;
+  - onderhoud dagelijks en wekelijks, ook rond middernacht en zomertijd;
+  - beschikbaarheid zonder onderhoud;
+  - outbox: idempotentie, rate limit, stille uren, retries;
+  - geen voorkeuren en geen outbox in de demo;
+  - rechten per rol.
+
+  Twee mutaties zijn gecontroleerd: het test faalt als `is_production_org` altijd waar is, of als `down_ancestor` niets teruggeeft.
+- `tests/alerts.test.ts`: toestand, filters in de URL, roosterteksten, invoercontrole.
+- `e2e/alerts.spec.ts`: van een alert via pg_cron (wacht tot 150 s) tot bevestigen, snoozen, onderhoud, een regel wijzigen en verwijderen, voorkeuren, en "de demo zet niets in de outbox".
+- Let op bij handmatig testen: na een actie herlaadt de pagina (ADR 0013). Blijft een knop op "Bezig…" staan, dan is dat R11.
+
 ## Ingest-API (Fase 6a)
 - `supabase/tests/phase6a_smoke.sql`: sleutels alleen als hash en niet leesbaar, viewer en demo geweigerd, organisatiegrens (sleutel en apparaatsleutel), dubbelzinnige hostname 409, gedeeltelijke acceptatie van metingen, idempotentie, eenmalig enrollment, vervangen en intrekken, statusafleiding met hysterese en onderhoud, pg_cron-job aanwezig.
 - `tests/ingest.test.ts`: Zod-contract, Bearer-header, HTTP-vertaling, bodylimiet.

@@ -18,6 +18,14 @@ Master prompt §8.3: alleen verzamelen wat nodig is. NEXORA verzamelt nooit sche
 
 Beheerhandelingen op sleutels (maken, intrekken, aansluiten) staan in de auditlog zonder het geheim.
 
+## Meldingen-outbox (Fase 6b)
+| Gegeven | Waar | Waarom | Bewaartermijn |
+|---|---|---|---|
+| Meldvoorkeur per gebruiker (aan/uit, ernst, stille uren) | `notification_preferences` | Bepalen wie een melding krijgt | Tot het account of de organisatie wordt verwijderd (cascade); blijft staan als iemand alleen als lid wordt verwijderd |
+| Melding per ontvanger: `user_id`, alerttitel, apparaatnaam, meetwaarde, tijdstip | `notification_outbox` | Later verzenden (Fase 8) | Verzonden, mislukt of overgeslagen: 30 dagen. Nog niet verzonden: tot de verzender ze afhandelt (R23) |
+
+Het e-mailadres staat niet in de outbox; de verzender zoekt het pas op bij verzenden. Er wordt nog niets verzonden. Een gebruiker ziet alleen de eigen rijen, een beheerder alle rijen van de organisatie. De demo maakt geen meldingen.
+
 ## Eindgebruikers
 Wie een agent of script op werkplekken van medewerkers zet, moet die medewerkers informeren (AVG, en waar van toepassing instemming van de ondernemingsraad). NEXORA verzamelt geen gegevens over gebruik door de medewerker, maar een hostname of softwarelijst kan herleidbaar zijn tot een persoon.
 

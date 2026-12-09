@@ -13,7 +13,7 @@ const ROUTES = [
   "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/hardware",
   "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history",
   "/infrastructure/discovery", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
-  "/settings", "/assistant", "/integrations",
+  "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
 const DEMO_ONLY_DEVICE = "LT-UTR-001";

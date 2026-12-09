@@ -6,7 +6,7 @@ import Icon, { type IconName } from "@/components/Icon";
 const GROUPS: [string | null, [string, string, IconName][]][] = [
   [null, [["/dashboard", "Overzicht", "overview"]]],
   ["Infrastructuur", [["/infrastructure", "Infrastructuur", "server"], ["/topology", "Topologie", "topology"]]],
-  ["Opvolging", [["/risks", "Risico's", "shield"], ["/automation", "Automatisering", "automation"]]],
+  ["Opvolging", [["/alerts", "Alerts", "bell"], ["/risks", "Risico's", "shield"], ["/automation", "Automatisering", "automation"]]],
   ["Inzicht", [["/assistant", "AI-assistent", "chat"], ["/audit", "Auditlog", "audit"]]],
   ["Beheer", [["/access", "Toegang", "users"], ["/integrations", "Integraties", "key"], ["/settings", "Instellingen", "settings"]]],
 ];
