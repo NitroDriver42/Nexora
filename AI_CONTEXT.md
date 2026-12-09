@@ -239,3 +239,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Apparaatdetail: `[id]/layout.tsx` geeft kop en tabbladen (Overzicht, Hardware, In topologie); `[id]/hardware` toont een lege toestand als er geen hardwaregegevens zijn.
 - Topologie (`src/app/(app)/topology/Topology.tsx`, hulpfuncties in `src/lib/topology.ts`): `deleteKeyCode={null}` — de Delete-toets verwijdert nooit iets; verbindingen en afhankelijkheden verwijder je alleen in het detailpaneel, met bevestiging. Groeperen (locatie, type, VLAN uit verbindingen) is alleen weergave totdat iemand "Indeling bewaren" bevestigt. Posities worden na slepen of pijltjestoetsen opgeslagen. Weergavekeuzes staan in de URL (`q`, `type`, `status`, `groep`, `focus`). Onder de kaart staat een tekstoverzicht van afhankelijkheden.
 - e2e draait met één worker (`playwright.config.ts`): parallel kan `create_demo_organization` de statement-timeout raken (R13).
+
+## 10g. Fase 6a (2026-12-09): ingest-API en monitoringstatus
+- Publieke API zonder sessie: `src/app/api/v1/{enroll,ingest}/route.ts`; contract in `src/lib/ingest.ts`, `docs/INTEGRATIE.md`, `docs/openapi.yaml`. De middleware slaat `/api/v1/*` over (`isTokenApi`).
+- Gebruik voor deze routes `createAnonClient()` (`src/lib/supabase/anon.ts`); nooit een service-role-sleutel. De databasefuncties `public.ingest` en `public.enroll_device` controleren het token en geven `{status, …}` terug; `toHttp()` vertaalt naar HTTP.
+- Geheimen: `nxk_` (organisatie), `nxe_` (enrollment), `nxd_` (apparaat). Alleen `sha256` in de database; lees nooit `secret_hash` (kolomrechten weigeren dat). Beheer via `create_integration_key`, `create_enrollment_token`, `revoke_*` (alleen admin, alleen productie). UI: `/integrations`.
+- Monitoringtoestand: `public.monitoring_states` (lezen voor leden, schrijven alleen door functies). pg_cron-job `nexora_evaluate_monitoring` draait elke minuut `app.evaluate_monitoring(p_now)`; tests roepen die met een eigen tijdstip aan. Weergave: `monitoringView()` in `src/lib/monitoring-status.ts`.
+- Schrijf heartbeats nooit naar `components`: die tabel heeft een audit-trigger.

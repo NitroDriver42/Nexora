@@ -128,3 +128,9 @@ E2E_BASE_URL=http://127.0.0.1:3000 NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPA
 Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 
 `e2e/inventory.spec.ts` (Fase 5) controleert de doorverwijzingen van oude adressen, filters en sortering in de URL, dat Delete en Backspace op de topologie niets verwijderen, groeperen en het tekstoverzicht. Playwright draait met één worker: elke spec maakt een eigen demo-organisatie, en tegelijk aanmaken kan de statement-timeout raken.
+
+## Ingest-API (Fase 6a)
+- `supabase/tests/phase6a_smoke.sql`: sleutels alleen als hash en niet leesbaar, viewer en demo geweigerd, organisatiegrens (sleutel en apparaatsleutel), dubbelzinnige hostname 409, gedeeltelijke acceptatie van metingen, idempotentie, eenmalig enrollment, vervangen en intrekken, statusafleiding met hysterese en onderhoud, pg_cron-job aanwezig.
+- `tests/ingest.test.ts`: Zod-contract, Bearer-header, HTTP-vertaling, bodylimiet.
+- `e2e/ingest.spec.ts`: token maken in de app, `/api/v1/enroll`, `/api/v1/ingest`, status op de apparaatpagina, intrekken, demo weigert.
+- Handmatig tegen een draaiende app: zie de curl-voorbeelden in `docs/INTEGRATIE.md`.
