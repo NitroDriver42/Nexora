@@ -1,0 +1,111 @@
+import { test, expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+/**
+ * Lektest demo <-> productie (master prompt §6.2): herkenbare canary's aan beide kanten; elke pagina en elke
+ * detailroute wordt in beide omgevingen geladen en de volledige HTML (inclusief de RSC-payload) mag nooit een
+ * canary van de andere kant bevatten. Vereist een draaiende Supabase (NEXT_PUBLIC_SUPABASE_URL/ANON_KEY).
+ */
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+const ROUTES = [
+  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/hardware",
+  "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history",
+  "/infrastructure/discovery", "/topology", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
+  "/settings", "/assistant",
+];
+// Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
+const DEMO_ONLY_DEVICE = "LT-UTR-001";
+
+type Seeded = { email: string; password: string; prodDevice: string; demoDevice: string };
+
+async function seed(): Promise<Seeded> {
+  const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
+  const email = `lektest-${Date.now()}@example.test`;
+  const password = "Lektest-wachtwoord-1";
+  const signUp = await supabase.auth.signUp({ email, password });
+  if (signUp.error) throw signUp.error;
+  const org = await supabase.rpc("create_organization", { p_name: "Canary BV" });
+  if (org.error) throw org.error;
+  const prod = org.data as string;
+  const sandbox = await supabase.rpc("create_demo_organization", { p_org: prod });
+  if (sandbox.error) throw sandbox.error;
+  const demo = sandbox.data as string;
+
+  const device = async (orgId: string, name: string) => {
+    const result = await supabase.from("components").insert({ org_id: orgId, name, type: "server", owner_name: name + "-EIGENAAR", location: name + "-LOCATIE" }).select("id").single();
+    if (result.error) throw result.error;
+    return result.data.id as string;
+  };
+  const prodDevice = await device(prod, "PROD-CANARY-SRV");
+  const demoDevice = await device(demo, "DEMO-CANARY-SRV");
+  for (const [orgId, side, componentId] of [[prod, "PROD", prodDevice], [demo, "DEMO", demoDevice]] as const) {
+    const writes = await Promise.all([
+      supabase.from("risks").insert({ org_id: orgId, component_id: componentId, title: `${side}-CANARY-RISICO` }),
+      // Zonder apparaat: een filter op zichtbare apparaten vangt deze niet af, alleen het organisatiefilter.
+      supabase.from("risks").insert({ org_id: orgId, component_id: null, title: `${side}-CANARY-ALGEMEEN-RISICO` }),
+      supabase.from("infrastructure_events").insert({ org_id: orgId, component_id: componentId, event_type: "warning", severity: "warning", message: `${side}-CANARY-GEBEURTENIS`, source: "manual" }),
+      supabase.from("component_workloads").insert({ org_id: orgId, component_id: componentId, kind: "service", name: `${side}-CANARY-DIENST`, source: "manual" }),
+      supabase.from("locations").insert({ org_id: orgId, name: `${side}-CANARY-LOCATIE` }),
+      supabase.from("metric_samples").insert({ org_id: orgId, component_id: componentId, metric: "cpu_percent", value: 42, unit: "%", source: "manual" }),
+    ]);
+    for (const write of writes) if (write.error) throw write.error;
+  }
+  return { email, password, prodDevice, demoDevice };
+}
+
+async function expectClean(page: Page, route: string, forbidden: string[]) {
+  const response = await page.goto(route);
+  expect(response?.status(), `${route} laadt`).toBeLessThan(500);
+  const html = await page.content();
+  for (const marker of forbidden) expect(html, `${route} bevat ${marker}`).not.toContain(marker);
+}
+
+test.describe("lektest demo en productie", () => {
+  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.setTimeout(300_000);
+
+  test("geen enkele route toont gegevens van de andere omgeving", async ({ page }) => {
+    const data = await seed();
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+
+    await page.goto("/login");
+    await page.getByLabel("E-mailadres").fill(data.email);
+    await page.getByLabel("Wachtwoord").fill(data.password);
+    await page.getByRole("button", { name: "Inloggen" }).click();
+    await page.waitForURL(/\/dashboard/);
+
+    // Productie (standaard): geen demo-canary's en geen apparaat uit de demo-dataset.
+    await expect(page.getByText("PRODUCTIE", { exact: true })).toBeVisible();
+    for (const route of ROUTES) await expectClean(page, route, ["DEMO-CANARY", DEMO_ONLY_DEVICE]);
+    for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`]) {
+      await expectClean(page, route, ["DEMO-CANARY"]);
+    }
+    await expectClean(page, "/infrastructure/environment", ["DEMO-CANARY"]);
+    await expect(page.getByRole("link", { name: "PROD-CANARY-SRV", exact: true })).toBeVisible();
+
+    // Wisselen naar demo: bevestiging, oranje indicator, geen productie-canary's.
+    await page.getByRole("button", { name: "Demo", exact: true }).click();
+    await page.waitForURL(/gewisseld=demo/);
+    await expect(page.getByRole("status").filter({ hasText: "demo-omgeving" })).toBeVisible();
+    await expect(page.getByText("DEMO · fictieve gegevens")).toBeVisible();
+    for (const route of ROUTES) await expectClean(page, route, ["PROD-CANARY"]);
+    for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`]) {
+      await expectClean(page, route, ["PROD-CANARY"]);
+    }
+    await page.goto("/infrastructure/environment");
+    await expect(page.getByRole("link", { name: "DEMO-CANARY-SRV", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: DEMO_ONLY_DEVICE, exact: true })).toBeVisible();
+
+    // Terug naar productie: filters vallen weg en de demo verdwijnt weer.
+    await page.goto("/infrastructure/environment?q=LT-UTR");
+    await page.getByRole("button", { name: "Productie", exact: true }).click();
+    await page.waitForURL(/gewisseld=production/);
+    expect(new URL(page.url()).searchParams.get("q")).toBeNull();
+    await expectClean(page, "/infrastructure/environment", ["DEMO-CANARY", DEMO_ONLY_DEVICE]);
+
+    expect(consoleErrors.filter((text) => !text.includes("favicon"))).toEqual([]);
+  });
+});

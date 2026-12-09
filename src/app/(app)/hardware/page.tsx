@@ -111,7 +111,7 @@ export default async function HardwarePage({ searchParams }: { searchParams: Pro
                 <td className="td">{HARDWARE_CATEGORIES.find((category) => category.value === item.category)?.label ?? item.category}</td>
                 <td className="td">{[component.vendor, component.model].filter(Boolean).join(" · ") || "Niet geregistreerd"}</td>
                 <td className="td">
-                  {item.source === "agent" ? (agent?.enabled ? "Lokale agent" : "Agent uitgeschakeld") : "Handmatig"}
+                  {item.source === "agent" ? (agent?.enabled ? "Lokale agent" : "Agent uitgeschakeld") : item.source === "demo" ? "Demodata" : "Handmatig"}
                 </td>
                 <td className="td">{displayDate(item.last_scanned_at ?? item.updated_at)}</td>
               </tr>;

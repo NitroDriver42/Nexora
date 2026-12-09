@@ -20,3 +20,18 @@ export function pickActiveOrg(memberOrgIds: string[], wanted: string | undefined
   }
   return { baseId: memberOrgIds[0], activeId: memberOrgIds[0] };
 }
+
+/** Queryparameter waarmee de pagina na een wissel de bevestiging toont. */
+export const SWITCHED_PARAM = "gewisseld";
+
+const DETAIL_PATH = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/|$)/i;
+
+/**
+ * Waarheen na een omgevingswissel (master prompt §6.5). Filters en selecties (de querystring) vervallen;
+ * een detailpagina hoort bij één omgeving, dus dan naar het dashboard.
+ */
+export function switchDestination(pathname: string, next: Environment): string {
+  const local = pathname.startsWith("/") && !pathname.startsWith("//") && !pathname.includes("\\");
+  const path = !local || DETAIL_PATH.test(pathname) ? "/dashboard" : pathname;
+  return `${path}?${SWITCHED_PARAM}=${next}`;
+}

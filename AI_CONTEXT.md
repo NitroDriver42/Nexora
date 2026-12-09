@@ -218,3 +218,12 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Wisselen**: `switchEnvironment` in `src/app/(app)/environment-actions.ts`. Een beheerder zonder sandbox krijgt er een via `create_demo_organization(p_org)`.
 - **Database**: demofuncties weigeren productie, agentscans weigeren demo (`app.assert_demo_org`/`app.assert_production_org`). `org_id` is na aanmaak onveranderlijk op alle tenanttabellen. Geef `orgId` mee aan `create_topology_component`.
 - **Lokaal**: draai `npx supabase migration up --local`; bestaande demodata verhuist naar "<organisatie> (demo)". De oude cookie `nexora_environment` wordt genegeerd.
+
+## 10d. Fase 3b (2026-12-09): demo-dataset en netwerkmodel
+
+- **Demo-dataset**: één bron, `app.demo_catalog()` (+ `demo_locations`, `demo_networks`, `demo_extra_links`). Wijzig de demo alleen daar; `supabase/tests/phase3b_smoke.sql` bewaakt de invarianten en de tellingen in `rls_smoke.sql`/`demo_telemetry_smoke.sql`.
+- **Netwerkmodel**: `locations`, `networks`; `components.location_id/network_id/department/purchased_on/warranty_until`. Zie `docs/ERD.md`.
+- **Metingen**: query `metric_samples` altijd met `.eq("org_id", orgId)` (de index begint met `org_id`).
+- **Lege productie**: gebruik `<EmptyProduction role={role} />` (`src/components/EmptyProduction.tsx`); toon nooit nepcijfers.
+- **Wisselen**: `switchDestination` (`src/lib/environment.ts`) bepaalt de bestemming; `SwitchNotice` toont de bevestiging. Demo heeft de oranje indicator.
+- **Lektest**: nieuwe pagina's toevoegen aan `ROUTES` in `e2e/leak.spec.ts`.

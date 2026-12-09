@@ -75,6 +75,7 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/demo_telemetry_smoke.sql
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2a_smoke.sql   # P0-reparaties fase 2a
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limiting, health, approve_all fase 2b
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_smoke.sql    # lektest demo-sandbox fase 3
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3b_smoke.sql   # demo-dataset: invarianten, netwerkregels
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
@@ -114,3 +115,13 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_migration_post.sql
 npx supabase db reset   # daarna weer schoon
 ```
 Gemengde koppelingen laten de migratie stoppen zonder wijzigingen; controleer dat dan met de query uit de foutmelding.
+
+## Lektest in de browser (Fase 3b)
+`e2e/leak.spec.ts` maakt een gebruiker, een organisatie met demo en canary's (`PROD-CANARY-*`, `DEMO-CANARY-*`) en laadt elke pagina en detailroute in beide omgevingen. Vereist een draaiende Supabase:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key uit supabase status> npm run e2e
+# of tegen een al draaiende build:
+E2E_BASE_URL=http://127.0.0.1:3000 NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… npx playwright test e2e/leak.spec.ts
+```
+Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.

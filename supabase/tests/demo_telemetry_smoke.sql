@@ -22,25 +22,27 @@ end $$;
 select public.seed_demo_telemetry(:'org');
 
 do $$ begin
-  assert (select count(*) from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id=current_setting('nexora.test_org')::uuid) > 15000,
-    'seed levert meer dan 15000 meetpunten';
+  assert (select count(*) from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id=current_setting('nexora.test_org')::uuid) > 150000,
+    'seed levert meer dan 150.000 meetpunten (30 dagen, getrapt)';
   assert not exists (select 1 from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id=current_setting('nexora.test_org')::uuid and m.source <> 'demo'),
     'alle meetpunten zijn demodata';
   assert exists (select 1 from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id=current_setting('nexora.test_org')::uuid and m.recorded_at > now()-interval '1 minute'),
     'nieuwste meting is minder dan een minuut oud';
-  assert (select count(*) from public.infrastructure_events e join public.components c on c.id=e.component_id where c.org_id=current_setting('nexora.test_org')::uuid and e.source='demo') = 7,
-    'exact zeven demo-gebeurtenissen';
-  assert (select count(*) from public.component_workloads w join public.components c on c.id=w.component_id where c.org_id=current_setting('nexora.test_org')::uuid and c.is_demo) >= 13,
-    'ten minste 13 demo-workloads';
-  assert (select count(*) from public.topology_connections tc where tc.org_id=current_setting('nexora.test_org')::uuid) >= 10,
-    'ten minste 10 demo-verbindingen';
+  assert (select count(*) from public.infrastructure_events e join public.components c on c.id=e.component_id where c.org_id=current_setting('nexora.test_org')::uuid and e.source='demo') = 23,
+    'exact 23 demo-gebeurtenissen';
+  assert (select count(*) from public.component_workloads w join public.components c on c.id=w.component_id where c.org_id=current_setting('nexora.test_org')::uuid and c.is_demo) >= 24,
+    'ten minste 24 demo-workloads';
+  assert (select count(*) from public.topology_connections tc where tc.org_id=current_setting('nexora.test_org')::uuid) >= 97,
+    'ten minste 97 demo-verbindingen';
   assert (select count(*) from public.audit_log where org_id=current_setting('nexora.test_org')::uuid and table_name='metric_samples') = 0,
     'geen auditruis voor metric_samples';
 end $$;
 
+select count(*) as metrics_before from public.metric_samples where org_id = :'org' \gset
+select set_config('nexora.metrics_before', :'metrics_before', false);
 select public.seed_demo_telemetry(:'org');
 do $$ begin
-  assert (select count(*) from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id=current_setting('nexora.test_org')::uuid) <= 18000,
+  assert (select count(*) from public.metric_samples where org_id = current_setting('nexora.test_org')::uuid) = current_setting('nexora.metrics_before')::bigint,
     'tweede aanroep verdubbelt metingen niet';
 end $$;
 

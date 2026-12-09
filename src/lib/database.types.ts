@@ -312,6 +312,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           criticality: Database["public"]["Enums"]["criticality"];
+          department: string | null;
           description: string | null;
           discovered: boolean;
           documentation_url: string | null;
@@ -322,20 +323,24 @@ export type Database = {
           is_outdated: boolean;
           last_seen_at: string | null;
           location: string | null;
+          location_id: string | null;
           mac_address: string | null;
           model: string | null;
           monitoring_source: string;
           name: string;
+          network_id: string | null;
           org_id: string;
           os_or_version: string | null;
           owner_name: string | null;
           owner_user_id: string | null;
           pos_x: number | null;
           pos_y: number | null;
+          purchased_on: string | null;
           status: Database["public"]["Enums"]["component_status"];
           type: Database["public"]["Enums"]["component_type"];
           updated_at: string;
           vendor: string | null;
+          warranty_until: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -343,6 +348,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           criticality?: Database["public"]["Enums"]["criticality"];
+          department?: string | null;
           description?: string | null;
           discovered?: boolean;
           documentation_url?: string | null;
@@ -353,26 +359,31 @@ export type Database = {
           is_outdated?: boolean;
           last_seen_at?: string | null;
           location?: string | null;
+          location_id?: string | null;
           mac_address?: string | null;
           model?: string | null;
           monitoring_source?: string;
           name: string;
+          network_id?: string | null;
           org_id: string;
           os_or_version?: string | null;
           owner_name?: string | null;
           owner_user_id?: string | null;
           pos_x?: number | null;
           pos_y?: number | null;
+          purchased_on?: string | null;
           status?: Database["public"]["Enums"]["component_status"];
           type: Database["public"]["Enums"]["component_type"];
           updated_at?: string;
           vendor?: string | null;
+          warranty_until?: string | null;
         };
         Update: {
           cert_expires_on?: string | null;
           created_at?: string;
           created_by?: string | null;
           criticality?: Database["public"]["Enums"]["criticality"];
+          department?: string | null;
           description?: string | null;
           discovered?: boolean;
           documentation_url?: string | null;
@@ -383,20 +394,24 @@ export type Database = {
           is_outdated?: boolean;
           last_seen_at?: string | null;
           location?: string | null;
+          location_id?: string | null;
           mac_address?: string | null;
           model?: string | null;
           monitoring_source?: string;
           name?: string;
+          network_id?: string | null;
           org_id?: string;
           os_or_version?: string | null;
           owner_name?: string | null;
           owner_user_id?: string | null;
           pos_x?: number | null;
           pos_y?: number | null;
+          purchased_on?: string | null;
           status?: Database["public"]["Enums"]["component_status"];
           type?: Database["public"]["Enums"]["component_type"];
           updated_at?: string;
           vendor?: string | null;
+          warranty_until?: string | null;
         };
         Relationships: [
           {
@@ -405,6 +420,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "components_location_id_org_id_fkey";
+            columns: ["location_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "components_network_id_org_id_fkey";
+            columns: ["network_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "networks";
+            referencedColumns: ["id", "org_id"];
           },
           {
             foreignKeyName: "components_org_id_fkey";
@@ -701,6 +730,45 @@ export type Database = {
           },
         ];
       };
+      locations: {
+        Row: {
+          address: string | null;
+          city: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          org_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          city?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "locations_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -780,6 +848,64 @@ export type Database = {
           },
           {
             foreignKeyName: "metric_samples_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      networks: {
+        Row: {
+          cidr: unknown;
+          created_at: string;
+          dns_servers: unknown[];
+          gateway: unknown;
+          id: string;
+          location_id: string | null;
+          name: string;
+          org_id: string;
+          purpose: string | null;
+          updated_at: string;
+          vlan_id: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cidr: unknown;
+          created_at?: string;
+          dns_servers?: unknown[];
+          gateway?: unknown;
+          id?: string;
+          location_id?: string | null;
+          name: string;
+          org_id: string;
+          purpose?: string | null;
+          updated_at?: string;
+          vlan_id?: number | null;
+        };
+        Update: {
+          cidr?: unknown;
+          created_at?: string;
+          dns_servers?: unknown[];
+          gateway?: unknown;
+          id?: string;
+          location_id?: string | null;
+          name?: string;
+          org_id?: string;
+          purpose?: string | null;
+          updated_at?: string;
+          vlan_id?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "networks_location_id_org_id_fkey";
+            columns: ["location_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "networks_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";

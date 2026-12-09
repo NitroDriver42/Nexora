@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickActiveOrg } from "@/lib/environment";
+import { pickActiveOrg, switchDestination } from "@/lib/environment";
 
 const PROD_A = "aaaaaaaa-0000-4000-8000-000000000001";
 const PROD_B = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -25,5 +25,22 @@ describe("pickActiveOrg", () => {
   });
   it("vertrouwt een sandbox niet die niet bij de gevraagde id hoort", () => {
     expect(pickActiveOrg([PROD_A], FOREIGN, { id: DEMO_A, parent_id: PROD_A })).toEqual({ baseId: PROD_A, activeId: PROD_A });
+  });
+});
+
+describe("switchDestination", () => {
+  it("blijft op dezelfde lijstpagina, maar laat filters en selecties vallen", () => {
+    expect(switchDestination("/infrastructure/environment", "demo")).toBe("/infrastructure/environment?gewisseld=demo");
+  });
+
+  it("stuurt een detailpagina naar het dashboard (een apparaat hoort bij één omgeving)", () => {
+    expect(switchDestination(`/components/${PROD_A}`, "demo")).toBe("/dashboard?gewisseld=demo");
+    expect(switchDestination(`/infrastructure/hardware/${PROD_A}/`, "production")).toBe("/dashboard?gewisseld=production");
+  });
+
+  it("accepteert geen externe of relatieve bestemming", () => {
+    expect(switchDestination("//evil.example", "demo")).toBe("/dashboard?gewisseld=demo");
+    expect(switchDestination("/\\evil.example", "demo")).toBe("/dashboard?gewisseld=demo");
+    expect(switchDestination("evil", "production")).toBe("/dashboard?gewisseld=production");
   });
 });

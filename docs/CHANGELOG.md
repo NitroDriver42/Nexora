@@ -1,5 +1,18 @@
 # Changelog
 
+## Fase 3b (2026-12-09): demo-dataset, netwerkmodel, lege productie en lektest
+Migratie `supabase/migrations/20261211000000_phase3b_demo_dataset.sql` (ADR 0009).
+- **Netwerkmodel**: tabellen `locations` en `networks` (subnet, VLAN, gateway, DNS) met RLS en samengestelde FK's. Apparaten krijgen locatie, netwerk, afdeling, aanschafdatum en garantie. De database controleert dat het IP in het netwerk ligt en dat het netwerk bij de locatie van het apparaat hoort.
+- **Eén centrale demo-dataset** (`app.demo_catalog`): een fictief bedrijf met 2 locaties, 4 afdelingen en 94 apparaten (netwerk, servers, VM's, opslag, printers, 60 werkplekken, toepassingen en cloud), software met verouderde en end-of-life versies, 30 dagen getrapte metingen en een verhaal: gisteren een opgeloste switchstoring in Utrecht, nu een open storing in Tilburg met offline werkplekken. De oude 11 apparaten zitten erin, dus bestaande demo's worden bij "Demodata verversen" aangevuld.
+- Demo-hardware heet in de app "Demodata" / "Fictief demo-apparaat", niet "Handmatig".
+- **Lege productie** (§6.4): dashboard, infrastructuuroverzicht, apparatenlijst en topologie tonen "Nog geen apparaten aangesloten" met de bestaande acties. "Netwerkbron koppelen" staat er eerlijk als nog niet beschikbaar.
+- **Omgevingswissel** (§6.5): de oranje indicator hoort nu bij Demo (streep en label "DEMO · fictieve gegevens"); productie is neutraal. Wisselen laat filters vallen en bevestigt de wissel. Een pad als `//andere-site` kan niet meer als bestemming dienen.
+- Teksten die niet meer klopten: het infrastructuuroverzicht zei in Demo dat demodata was uitgesloten; de topologie zei in productie altijd "nog zonder aangesloten apparaten".
+- Detailpagina en metingen filteren altijd op de organisatie; de overbodige index op `metric_samples (component_id, …)` is weg.
+- **Lektest** `e2e/leak.spec.ts`: canary's in productie en demo; 19 pagina's en 3 detailroutes in beide omgevingen; de volledige HTML (ook de RSC-payload) mag geen canary van de andere kant bevatten. Bewezen gevoelig: zonder organisatiefilter op de risicopagina faalt de test.
+- CI: de Postgres-service die poort 54322 met Supabase deelde is weg; `phase3b_smoke.sql` en de lektest draaien mee.
+- Documentatie: `docs/ERD.md` (domeinmodel), ADR 0009.
+
 ## Fase 3 (2026-12-09): demo als sandbox-organisatie (ADR 0001)
 Migratie `supabase/migrations/20261210000000_phase3_demo_sandbox.sql`.
 - **Demo is een eigen organisatie** (`organizations.kind = 'demo'`, `parent_id` = productie-organisatie). RLS scheidt demo en productie nu per constructie; er bestaat geen enkele query meer die beide mengt.

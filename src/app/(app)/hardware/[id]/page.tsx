@@ -94,7 +94,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
           <p className="lead mb-0">{[component.vendor, component.model, component.hostname].filter(Boolean).join(" · ") || "Geen extra identificatiegegevens"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="tag">{hardware.source === "agent" ? (agent?.enabled ? "Agent toegang actief" : "Agent uitgeschakeld") : "Handmatig geregistreerd"}</span>
+          <span className="tag">{hardware.source === "agent" ? (agent?.enabled ? "Agent toegang actief" : "Agent uitgeschakeld") : hardware.source === "demo" ? "Fictief demo-apparaat" : "Handmatig geregistreerd"}</span>
           {canEditHardware && <DeleteComponentButton id={id} name={component.name} deleteAction={deleteComponent} />}
         </div>
       </div>
