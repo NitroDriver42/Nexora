@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EmptyProduction from "@/components/EmptyProduction";
 import { getContext } from "@/lib/org";
 import { averageLatest, formatMetric, latestValues, periodStart, seriesFor, type Period } from "@/lib/monitoring";
 import { logError } from "@/lib/log";
@@ -90,7 +91,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "demo" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
     {unavailable.length > 0 && <p role="alert" className="card mt-4 border-wa bg-was text-sm">Niet alle gegevens konden worden geladen ({unavailable.join(", ")}). Deze onderdelen kunnen leeg of onvolledig lijken; vernieuw de pagina of probeer het later opnieuw.</p>}
     {truncated && <p role="status" className="card mt-4 text-sm">Grafieken tonen de laatste {METRIC_ROW_LIMIT.toLocaleString("nl-NL")} metingen van deze periode; oudere metingen zijn weggelaten. Kies een kortere periode of één apparaat voor het volledige beeld.</p>}
-    {comps.length === 0 && <p className="card mt-4 text-sm">{environment === "production" ? "De productieomgeving is leeg: er zijn nog geen echte apparaten aangesloten. Wil je eerst rondkijken? Kies Demo bovenaan." : "Geen fictieve apparaten beschikbaar."} <Link className="text-ac underline" href="/infrastructure/topology">Open de topologie</Link>.</p>}
+    {comps.length === 0 && (environment === "production"
+      ? <div className="mt-4"><EmptyProduction role={role} /></div>
+      : <p className="card mt-4 text-sm">Geen fictieve apparaten beschikbaar. Een beheerder kan de demodata verversen.</p>)}
     <section className="mt-4"><p className="section-kicker">Infrastructuur</p><div className="stat-grid">
       <Stat label="Geregistreerd" value={comps.length} note="apparaten en systemen" />
       <Stat label="Online" value={online} note="status actief" tone="healthy" />

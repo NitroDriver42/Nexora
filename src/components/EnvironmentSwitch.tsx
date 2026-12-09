@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { Environment } from "@/lib/environment";
+import { switchDestination, type Environment } from "@/lib/environment";
 import { switchEnvironment } from "@/app/(app)/environment-actions";
-
-const DETAIL_PATH = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/|$)/i;
 
 /** Wisselt tussen productie en de demo-omgeving (een aparte organisatie, ADR 0001). */
 export default function EnvironmentSwitch({ current }: { current: Environment }) {
@@ -17,16 +15,15 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
     startTransition(async () => {
       const result = await switchEnvironment(next);
       if (!result.ok) { setError(result.error ?? "Wisselen is niet gelukt."); return; }
-      // Volledig herladen: een andere organisatie mag niets van de vorige in de clientcache of in
-      // een nog lopende actie achterlaten. Een detailpagina hoort bij één omgeving: dan naar het dashboard.
-      const { pathname, search } = window.location;
-      window.location.assign(DETAIL_PATH.test(pathname) ? "/dashboard" : pathname + search);
+      // Volledig herladen: een andere organisatie mag niets van de vorige in de clientcache, in open
+      // formulieren of in een nog lopende actie achterlaten. Filters vervallen; de pagina bevestigt de wissel.
+      window.location.assign(switchDestination(window.location.pathname, next));
     });
   };
 
   const button = (value: Environment, label: string) => (
     <button type="button" aria-pressed={current === value} disabled={pending} onClick={() => select(value)}
-      className={`rounded px-2 py-1 text-xs ${current === value ? "bg-acs font-bold text-ac" : "text-mu"}`}>{label}</button>
+      className={`env-option rounded px-2 py-1 text-xs ${value === "demo" ? "is-demo" : ""} ${current === value ? "is-current font-bold" : "text-mu"}`}>{label}</button>
   );
 
   return (
@@ -35,6 +32,7 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
         {button("demo", "Demo")}
         {button("production", "Productie")}
       </div>
+      {pending && <p role="status" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md border border-ln bg-sf px-3 py-2 text-xs text-mu">Bezig met wisselen… De eerste keer wordt de demo-omgeving aangemaakt; dat duurt enkele seconden.</p>}
       {error && <p role="alert" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md bg-das px-3 py-2 text-xs text-da">{error}</p>}
     </div>
   );

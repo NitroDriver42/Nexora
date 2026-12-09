@@ -3,10 +3,11 @@ import MetricChart from "@/components/MetricChart";
 import { getContext } from "@/lib/org";
 import { seriesFor } from "@/lib/monitoring";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
+import EmptyProduction from "@/components/EmptyProduction";
 import { STATUS, TYPES, type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
 
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
-type ComponentSummary = Pick<Component, "id" | "name" | "type" | "status" | "is_demo">;
+type ComponentSummary = Pick<Component, "id" | "name" | "type" | "status">;
 
 function Stat({ label, value, href, note }: { label: string; value: number | string; href: string; note: string }) {
   return (
@@ -21,9 +22,9 @@ function dateLabel(value: string): string {
 }
 
 export default async function InfrastructureOverview() {
-  const { supabase, orgId } = await getContext();
+  const { supabase, orgId, role, environment } = await getContext();
   const componentResult = await supabase.from("components")
-    .select("id,name,type,status,is_demo", { count: "exact" })
+    .select("id,name,type,status", { count: "exact" })
     .eq("org_id", orgId).order("name");
   if (componentResult.error) throw new Error(componentResult.error.message);
   const components = (componentResult.data ?? []) as ComponentSummary[];
@@ -32,11 +33,11 @@ export default async function InfrastructureOverview() {
   const categories = HARDWARE_CATEGORIES.map((item) => item.value);
   const [hardwareResults, softwareResult, agentResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
     Promise.all(categories.map((category) => supabase.from("hardware_inventory")
-      .select("id, components!hardware_inventory_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
+      .select("id", { count: "exact", head: true })
       .eq("org_id", orgId).eq("category", category))),
-    supabase.from("software_inventory").select("id, components!software_inventory_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
+    supabase.from("software_inventory").select("id", { count: "exact", head: true })
       .eq("org_id", orgId),
-    supabase.from("hardware_agents").select("id, components!hardware_agents_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
+    supabase.from("hardware_agents").select("id", { count: "exact", head: true })
       .eq("org_id", orgId).eq("enabled", true),
     componentIds.length
       ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
@@ -96,13 +97,16 @@ export default async function InfrastructureOverview() {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-ln bg-sf px-4 py-3 text-sm text-mu">
-        Alle cijfers hieronder komen uit de productie-inventaris en opgeslagen metingen. Test/demo-componenten zijn bewust uitgesloten. Een geregistreerd apparaat is niet automatisch online.
+        {environment === "demo"
+          ? "Alle cijfers hieronder komen uit de fictieve demo-inventaris en gesimuleerde metingen."
+          : "Alle cijfers hieronder komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een geregistreerd apparaat is niet automatisch online.
       </div>
+      {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
       <section>
         <p className="section-kicker">Live inventory snapshot</p>
         <div className="stat-grid">
           <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/hardware" />
-          <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd; testdata uitgesloten" href="/infrastructure/environment" />
+          <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
           <Stat label="Actief gemarkeerd" value={active} note="Statusveld; geen live-heartbeat" href="/infrastructure/environment" />
           <Stat label="Offline gemarkeerd" value={offline} note="Expliciet als offline geregistreerd" href="/infrastructure/environment" />
           <Stat label="Live-status" value="Niet beschikbaar" note="Geen continue heartbeat van de lokale agent" href="/infrastructure/monitoring" />

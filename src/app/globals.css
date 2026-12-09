@@ -88,8 +88,19 @@
 .sidebar,.shell nav { grid-row:2; border-right:1px solid var(--ln); background:var(--nav-bg); color:var(--nav-ink); }
 .page { width:100%; max-width:1600px; margin:0 auto; padding:1.25rem 1.25rem 2.5rem; }
 .flash { border:1px solid var(--da); border-radius:var(--r-md); background:var(--das); color:var(--da); padding:.65rem .8rem; }
-.env-stripe { position:fixed; z-index:50; inset:0 0 auto; height:4px; background:#ed8b22; box-shadow:0 0 10px #ed8b22; }
-.production-label { color:#b74f12; font-size:.68rem; letter-spacing:.08em; }
+/* Demo-indicator (master prompt §6.5): oranje streep en label blijven op elke pagina zichtbaar. */
+.env-stripe { position:fixed; z-index:50; inset:0 0 auto; height:4px; background:var(--wa); }
+.env-label { color:var(--mu); font-size:.68rem; letter-spacing:.08em; white-space:nowrap; }
+.env-label.is-demo { border-radius:var(--r-md); background:var(--was); color:var(--wa); padding:.2rem .45rem; }
+.env-option.is-current { background:var(--acs); color:var(--ac); }
+.env-option.is-demo.is-current { background:var(--was); color:var(--wa); }
+.switch-notice { border:1px solid var(--ln); border-radius:var(--r-md); background:var(--sf); color:var(--ink); margin:12px; padding:.65rem .8rem; }
+.empty-production h2 { margin:0 0 .35rem; }
+.empty-actions { display:grid; gap:.6rem; margin:.85rem 0 .5rem; padding:0; list-style:none; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); }
+.empty-action { display:flex; height:100%; flex-direction:column; gap:.25rem; border:1px solid var(--ln); border-radius:var(--r-md); background:var(--bg); padding:.7rem .8rem; color:var(--ink); font-size:.8rem; }
+.empty-action span { color:var(--mu); font-size:.75rem; }
+a.empty-action:hover, a.empty-action:focus-visible { border-color:var(--ac); }
+.empty-action.is-unavailable { opacity:.75; }
 .theme-toggle { display:flex; flex-wrap:wrap; gap:.35rem; }
 .theme-toggle [role="radiogroup"] { display:inline-flex; align-items:center; border:1px solid var(--ln); border-radius:var(--r-md); overflow:hidden; }
 .theme-toggle button { border:0; border-left:1px solid var(--ln); background:var(--sf); color:var(--mu); padding:.35rem .5rem; font-size:.72rem; }
@@ -147,7 +158,7 @@ html[data-skin="aero"].dark nav a[aria-current="page"] { background:linear-gradi
 @media (prefers-reduced-transparency:reduce) { :is(.topbar,.sidebar,.shell nav,.auth-panel,.card,.stat-card) { background:var(--sf); backdrop-filter:none; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 @media (max-width:860px) { .shell { grid-template-columns:1fr; grid-template-rows:auto auto 1fr; }.sidebar,.shell nav { grid-row:2; border-right:0; border-bottom:1px solid var(--ln); }.shell nav { display:flex!important; flex-direction:row!important; overflow-x:auto; }.shell nav .nav-group { flex-direction:row; }.shell nav .nav-heading { display:none; }.page { grid-row:3; }.topbar-actions { flex-wrap:wrap; } }
-@media (max-width:640px) { .topbar { align-items:flex-start; }.topbar-actions .user-label,.topbar-actions .production-label { display:none; }.topbar .theme-toggle-compact { display:none; }.page { padding:.75rem; } }
+@media (max-width:640px) { .topbar { align-items:flex-start; }.topbar-actions .user-label,.topbar-actions .env-label:not(.is-demo),.env-label-detail { display:none; }.topbar .theme-toggle-compact { display:none; }.page { padding:.75rem; } }
 
 /* Frutiger Aero: a bright sky-and-water palette with softly polished surfaces. */
 html[data-theme="frutiger"] {

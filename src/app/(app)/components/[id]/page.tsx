@@ -16,12 +16,12 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     supabase.from("components").select("id,name,type").eq("org_id", orgId).order("name"),
     supabase.from("dependencies").select("id,component_id,depends_on_id").eq("org_id", orgId),
     supabase.rpc("impact_of", { p_component: id }),
-    supabase.from("risks").select("*").eq("component_id", id),
-    supabase.from("risk_findings").select("*").eq("component_id", id),
+    supabase.from("risks").select("*").eq("org_id", orgId).eq("component_id", id),
+    supabase.from("risk_findings").select("*").eq("org_id", orgId).eq("component_id", id),
     supabase.from("topology_connections").select("*").eq("org_id", orgId).or(`source_component_id.eq.${id},target_component_id.eq.${id}`),
-    supabase.from("component_workloads").select("*").eq("component_id", id).order("kind").order("name"),
-    supabase.from("metric_samples").select("*").eq("component_id", id).order("recorded_at", { ascending: false }).limit(160),
-    supabase.from("infrastructure_events").select("*").eq("component_id", id).order("created_at", { ascending: false }).limit(8),
+    supabase.from("component_workloads").select("*").eq("org_id", orgId).eq("component_id", id).order("kind").order("name"),
+    supabase.from("metric_samples").select("*").eq("org_id", orgId).eq("component_id", id).order("recorded_at", { ascending: false }).limit(160),
+    supabase.from("infrastructure_events").select("*").eq("org_id", orgId).eq("component_id", id).order("created_at", { ascending: false }).limit(8),
   ]);
   const comp = componentResult.data as Component | null;
   if (!comp) notFound();
