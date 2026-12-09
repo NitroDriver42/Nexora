@@ -12,6 +12,13 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Limiet op de ingest van de agent | 2b | Komt met de Go-agent (ADR 0004) |
 | Ingelogde gebruiker op `/login?next=…` gaat naar het dashboard i.p.v. `next` | 2b | Klein gebruiksgemak |
 | Contractstap: kolom `components.is_demo`, trigger `components_derive_is_demo` en de tussentijdse 2a-triggers verwijderen | 3 | Eerst moet de expand-stap (Fase 3) overal gedraaid zijn |
-| Restende `is_demo` in selects/types: `src/app/(app)/infrastructure/page.tsx`, `infrastructure/monitoring/page.tsx`, `topology/page.tsx`, `src/lib/types.ts` | 3 | Onschadelijk (geen filter meer); verdwijnt met de contractstap |
+| Restende `is_demo` in `src/lib/types.ts` (pagina-selects zijn in 3b weg) | 3 | Verdwijnt met de contractstap |
 | Toevoegen op `/infrastructure/environment` wordt niet altijd verwerkt (R11) | 3 (gezien in browsercontrole, bestaat al op `main`) | Buiten de scope van Fase 3 |
 | CI: migratietest (`db reset --version 20261209000000`, pre, `migration up`, post) | 3 | Handmatig geverifieerd; eenmalige migratie |
+| Apparaatstatus afleiden (niet geregistreerd, online, offline, onbekend, monitoring niet beschikbaar, laatst gezien) | 3b (§6.4) | Hoort bij de statusmachine van Fase 6 (§9.1); vraagt heartbeats en een latest-value-RPC |
+| Live simulator voor demo-heartbeats (§6.3) | 3b | Na de ingest-API (Fase 6) |
+| Fictieve gebruikers per rol in de demo (§6.3) | 3b | Accounts zijn echte Auth-gebruikers; ontwerpkeuze nodig |
+| Topologie met 90+ apparaten is druk (werkplekken, draadloze lijnen) | 3b (screenshot) | Fase 5: groeperen per locatie/netwerk, filters |
+| Apparatenlijst prefetcht elke zichtbare detaillink (tientallen RSC-verzoeken) | 3b (browsercontrole) | Fase 5: `prefetch={false}` of paginering bij server-side tabellen |
+| Horizontale overloop op 390 px (dashboard, kop) | 3b (screenshot, bestond al) | Fase 4 (§11.2 responsief vanaf 390 px) |
+| Lektest voor de AI-route met gegevens (vraagt een OpenAI-sleutel of een nep-API) | 3b | Zonder sleutel laadt de route geen gegevens; code filtert op `orgId` |

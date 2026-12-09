@@ -1,0 +1,52 @@
+# Domeinmodel (ERD) NEXORA
+
+Stand na Fase 3b (migratie `20261211000000_phase3b_demo_dataset.sql`). Alle tenantgegevens hangen aan
+`organizations` via `org_id` en worden met RLS per organisatie afgeschermd. Verwijzingen tussen tenanttabellen
+zijn **samengestelde** foreign keys `(id, org_id)`: een rij kan dus nooit naar een rij van een andere organisatie
+wijzen, ook niet tussen een productie-organisatie en haar demo-omgeving.
+
+```mermaid
+erDiagram
+  organizations ||--o| organizations : "demo-omgeving (parent_id, kind = demo)"
+  organizations ||--o{ memberships : "alleen productie"
+  profiles ||--o{ memberships : "rol"
+  organizations ||--o{ locations : ""
+  locations ||--o{ networks : "subnet, VLAN"
+  locations ||--o{ components : ""
+  networks ||--o{ components : "IP ligt in het netwerk"
+  organizations ||--o{ components : "apparaten en diensten"
+  components ||--o{ dependencies : "hangt af van"
+  components ||--o{ topology_connections : "fysiek of logisch"
+  components ||--o{ component_workloads : "draait"
+  components ||--o{ metric_samples : "metingen"
+  components ||--o{ infrastructure_events : "gebeurtenissen"
+  components ||--o{ risks : "risico's"
+  components ||--o| hardware_inventory : "hardware"
+  components ||--o{ software_inventory : "software"
+  components ||--o{ inventory_scans : "scans"
+  components ||--o{ hardware_agents : "lokale agent"
+  hardware_agents ||--o{ hardware_inventory : ""
+  hardware_agents ||--o{ inventory_scans : ""
+  organizations ||--o{ automation_rules : ""
+  automation_rules ||--o{ automation_tasks : "(rule_id, org_id)"
+  components ||--o{ automation_tasks : ""
+  organizations ||--o{ audit_log : "via triggers"
+  organizations ||--o{ ai_usage : "quotum (productie-organisatie)"
+```
+
+## Regels die het schema afdwingt
+| Regel | Waar |
+|---|---|
+| Demo is een eigen organisatie; lidmaatschap alleen in productie, rol geldt in beide | `organizations.kind`/`parent_id`, `app.membership_org`, trigger `memberships_production_only` |
+| `org_id`, `kind` en `parent_id` zijn na aanmaak onveranderlijk | triggers `org_id_locked`, `organizations_kind_locked` |
+| Netwerk hoort bij de locatie van het apparaat; IP ligt in het netwerk; gateway ligt in het netwerk | trigger `components_network_check`, check `networks_gateway_in_cidr` |
+| Demofuncties alleen in demo, agentscans alleen in productie | `app.assert_demo_org`, `app.assert_production_org` |
+| Hardware- en software-inventaris alleen via RPC's (geen schrijfpolicy) | RLS op `hardware_inventory`, `software_inventory` |
+
+`risk_findings` is een view (regelrisico's afgeleid van `components` en `dependencies`).
+`components.is_demo` is afgeleid van de organisatie en verdwijnt in de contractstap (zie `docs/BACKLOG.md`).
+
+## Demo-dataset
+Eén bron: `app.demo_catalog()`, `app.demo_locations()`, `app.demo_networks()` en `app.demo_extra_links()`
+(ADR 0009). `app.seed_demo_dataset` vult een demo-organisatie; `app.seed_demo_telemetry_impl` maakt metingen
+en gebeurtenissen relatief aan nu. De invarianten staan in `supabase/tests/phase3b_smoke.sql`.
