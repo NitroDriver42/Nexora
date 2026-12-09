@@ -13,7 +13,7 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
   const period: Period = PERIODS.has(range as Period) ? range as Period : "24h";
   const { supabase, orgId } = await getContext();
   const componentsResult = await supabase.from("components").select("id,name,is_demo")
-    .eq("org_id", orgId).eq("is_demo", false).order("name");
+    .eq("org_id", orgId).order("name");
   if (componentsResult.error) throw new Error(componentsResult.error.message);
   const components = (componentsResult.data ?? []) as Pick<Component, "id" | "name" | "is_demo">[];
   const componentIds = components.map((item) => item.id);

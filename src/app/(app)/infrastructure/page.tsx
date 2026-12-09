@@ -24,7 +24,7 @@ export default async function InfrastructureOverview() {
   const { supabase, orgId } = await getContext();
   const componentResult = await supabase.from("components")
     .select("id,name,type,status,is_demo", { count: "exact" })
-    .eq("org_id", orgId).eq("is_demo", false).order("name");
+    .eq("org_id", orgId).order("name");
   if (componentResult.error) throw new Error(componentResult.error.message);
   const components = (componentResult.data ?? []) as ComponentSummary[];
   const componentIds = components.map((item) => item.id);
@@ -33,11 +33,11 @@ export default async function InfrastructureOverview() {
   const [hardwareResults, softwareResult, agentResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
     Promise.all(categories.map((category) => supabase.from("hardware_inventory")
       .select("id, components!hardware_inventory_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
-      .eq("org_id", orgId).eq("category", category).eq("components.is_demo", false))),
+      .eq("org_id", orgId).eq("category", category))),
     supabase.from("software_inventory").select("id, components!software_inventory_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
-      .eq("org_id", orgId).eq("components.is_demo", false),
+      .eq("org_id", orgId),
     supabase.from("hardware_agents").select("id, components!hardware_agents_component_id_org_id_fkey!inner(is_demo)", { count: "exact", head: true })
-      .eq("org_id", orgId).eq("enabled", true).eq("components.is_demo", false),
+      .eq("org_id", orgId).eq("enabled", true),
     componentIds.length
       ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
           .eq("org_id", orgId).in("component_id", componentIds).order("scanned_at", { ascending: false }).limit(8)
@@ -54,8 +54,8 @@ export default async function InfrastructureOverview() {
       ? supabase.from("topology_connections").select("id", { count: "exact", head: true })
           .eq("org_id", orgId).in("source_component_id", componentIds).in("target_component_id", componentIds)
       : Promise.resolve({ count: 0, error: null }),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("is_demo", false).eq("status", "active"),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("is_demo", false).eq("status", "offline"),
+    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "active"),
+    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "offline"),
   ]);
   for (const result of hardwareResults) if (result.error) throw new Error(result.error.message);
   if (softwareResult.error) throw new Error(softwareResult.error.message);

@@ -2,20 +2,18 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import MetricChart from "@/components/MetricChart";
 import { seriesFor } from "@/lib/monitoring";
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { CONNECTION_TYPES, CRIT, RISK_STATUS, STATUS, TYPES, WORKLOAD_TYPES, canEdit, tone, type Component, type Dep, type Finding, type MetricSample, type MonitoringEvent, type Risk, type TopologyConnection, type Workload } from "@/lib/types";
 import { addDependencyForm, addTopologyConnection, addWorkload, deleteComponent, deleteWorkload, removeDependencyForm, removeTopologyConnectionForm, updateComponent, updateTopologyConnection } from "../../actions";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { sourceLabel } from "@/lib/types";
 
-export default async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ env?: string }> }) {
+export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { env } = await searchParams;
-  const environment = await getEnvironment(env);
   const { supabase, orgId, role } = await getContext();
   const [componentResult, allResult, depsResult, impactResult, risksResult, findingsResult, connectionsResult, workloadsResult, metricsResult, eventsResult] = await Promise.all([
     supabase.from("components").select("*").eq("id", id).eq("org_id", orgId).maybeSingle(),
-    supabase.from("components").select("id,name,type").eq("org_id", orgId).eq("is_demo", environment === "test").order("name"),
+    supabase.from("components").select("id,name,type").eq("org_id", orgId).order("name"),
     supabase.from("dependencies").select("id,component_id,depends_on_id").eq("org_id", orgId),
     supabase.rpc("impact_of", { p_component: id }),
     supabase.from("risks").select("*").eq("component_id", id),
@@ -27,7 +25,6 @@ export default async function Detail({ params, searchParams }: { params: Promise
   ]);
   const comp = componentResult.data as Component | null;
   if (!comp) notFound();
-  if ((environment === "test") !== comp.is_demo) redirect(`/components/${id}?env=${comp.is_demo ? "test" : "production"}`);
   const all = (allResult.data ?? []) as { id: string; name: string; type: string }[];
   const names = Object.fromEntries(all.map((item) => [item.id, item.name]));
   const links = (depsResult.data ?? []) as Dep[];

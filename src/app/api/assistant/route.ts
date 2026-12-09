@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getContextOrNull, getEnvironment } from "@/lib/org";
+import { getContextOrNull } from "@/lib/org";
 import { logError } from "@/lib/log";
 import type { Component, Dep, Finding } from "@/lib/types";
 
@@ -33,9 +33,8 @@ export async function POST(req: Request) {
   }
 
   const { supabase, orgId } = ctx;
-  const environment = await getEnvironment();
   const [c, d, f] = await Promise.all([
-    supabase.from("components").select("id,name,type,os_or_version,criticality,owner_name,status").eq("org_id", orgId).eq("is_demo", environment === "test"),
+    supabase.from("components").select("id,name,type,os_or_version,criticality,owner_name,status").eq("org_id", orgId),
     supabase.from("dependencies").select("component_id,depends_on_id").eq("org_id", orgId),
     supabase.from("risk_findings").select("component_id,priority,title,recommendation").eq("org_id", orgId),
   ]);

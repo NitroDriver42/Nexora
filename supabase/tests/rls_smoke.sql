@@ -14,9 +14,10 @@ insert into auth.users (id, email) values
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
 set local role authenticated;
 select public.create_organization('Testorg') as org \gset
-select public.seed_demo_environment(:'org');
 select public.add_member_by_email(:'org', 'engineer@test.nl', 'engineer');
 select public.add_member_by_email(:'org', 'viewer@test.nl', 'viewer');
+-- Fase 3: demodata staat in een eigen sandbox-organisatie; rollen volgen de productie-organisatie.
+select public.create_demo_organization(:'org');
 
 do $$ begin
   assert (select count(*) from components) = 11, 'demo moet 11 componenten bevatten';
@@ -31,9 +32,9 @@ reset role;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 set local role authenticated;
 do $$ declare ok boolean := false; begin
-  insert into components (org_id, name, type) select id, 'SRV-NIEUW', 'server' from organizations;
+  insert into components (org_id, name, type) select id, 'SRV-NIEUW', 'server' from organizations where kind = 'demo';
   assert (select count(*) from components) = 12, 'engineer moet kunnen toevoegen';
-  begin perform public.add_member_by_email((select id from organizations), 'vreemde@test.nl', 'viewer');
+  begin perform public.add_member_by_email((select id from organizations where kind = 'production'), 'vreemde@test.nl', 'viewer');
   exception when others then ok := true; end;
   assert ok, 'engineer mag geen leden toevoegen';
 end $$;
@@ -44,7 +45,7 @@ select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333
 set local role authenticated;
 do $$ declare ok boolean := false; begin
   assert (select count(*) from components) = 12, 'viewer moet kunnen lezen';
-  begin insert into components (org_id, name, type) select id, 'HACK', 'server' from organizations;
+  begin insert into components (org_id, name, type) select id, 'HACK', 'server' from organizations where kind = 'demo';
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'viewer mag niet toevoegen';
   delete from components where name = 'WS-ADM-01';
@@ -116,11 +117,11 @@ reset role;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 set local role authenticated;
 do $$ declare ok boolean; begin
-  ok := app.consume_ai_quota((select id from organizations), 2, 60);
+  ok := app.consume_ai_quota((select id from organizations where kind = 'production'), 2, 60);
   assert ok, 'eerste AI-aanroep moet binnen quota vallen';
-  ok := app.consume_ai_quota((select id from organizations), 2, 60);
+  ok := app.consume_ai_quota((select id from organizations where kind = 'production'), 2, 60);
   assert ok, 'tweede AI-aanroep moet binnen quota vallen';
-  ok := app.consume_ai_quota((select id from organizations), 2, 60);
+  ok := app.consume_ai_quota((select id from organizations where kind = 'production'), 2, 60);
   assert not ok, 'derde AI-aanroep moet het quota overschrijden';
 end $$;
 

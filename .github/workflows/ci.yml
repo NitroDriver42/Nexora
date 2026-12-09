@@ -38,7 +38,7 @@ jobs:
       - run: supabase start
       - run: supabase db reset
       - run: |
-          for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql supabase/tests/phase2a_smoke.sql supabase/tests/phase2b_smoke.sql; do
+          for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql supabase/tests/phase2a_smoke.sql supabase/tests/phase2b_smoke.sql supabase/tests/phase3_smoke.sql; do
             docker exec -i supabase_db_nexora psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
           done
       # De TypeScript-types moeten overeenkomen met het schema na alle migraties.

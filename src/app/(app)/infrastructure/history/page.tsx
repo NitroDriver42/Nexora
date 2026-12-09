@@ -13,7 +13,7 @@ function auditLabel(row: AuditRow): string {
 export default async function InfrastructureHistory() {
   const { supabase, orgId, role } = await getContext();
   const [componentsResult, globalEventsResult] = await Promise.all([
-    supabase.from("components").select("id,name").eq("org_id", orgId).eq("is_demo", false).order("name"),
+    supabase.from("components").select("id,name").eq("org_id", orgId).order("name"),
     supabase.from("infrastructure_events").select("id,component_id,event_type,severity,message,source,created_at")
       .eq("org_id", orgId).is("component_id", null).order("created_at", { ascending: false }).limit(20),
   ]);

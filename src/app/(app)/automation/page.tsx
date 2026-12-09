@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { AUTOMATION_ACTIONS, AUTOMATION_STATUS, type AutomationRule, type AutomationTask } from "@/lib/types";
 import { approveAll, approveTask, rejectTask, runAutomations, setRuleEnabled, simulateDiscovery } from "./actions";
 
 type ComponentName = { id: string; name: string };
 
-export default async function Automation({ searchParams }: { searchParams: Promise<{ env?: string }> }) {
-  const { env } = await searchParams;
-  const environment = await getEnvironment(env);
+export default async function Automation() {
   const { supabase, orgId, role } = await getContext();
-  const visibleComponents = await supabase.from("components").select("id,name").eq("org_id", orgId).eq("is_demo", environment === "test");
+  const visibleComponents = await supabase.from("components").select("id,name").eq("org_id", orgId);
   const visible = (visibleComponents.data ?? []) as ComponentName[];
   const visibleIds = visible.map((component) => component.id);
   const [rulesResult, tasksResult, componentsResult] = await Promise.all([

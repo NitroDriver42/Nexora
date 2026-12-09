@@ -49,7 +49,7 @@ export default async function SoftwareInventory({ searchParams }: { searchParams
   const componentIds = [...new Set(programs.map((program) => program.component_id))];
   const [devicesResult, filterDevicesResult] = await Promise.all([
     componentIds.length ? supabase.from("components").select("id,name").eq("org_id", orgId).in("id", componentIds) : Promise.resolve({ data: [], error: null }),
-    supabase.from("components").select("id,name").eq("org_id", orgId).eq("is_demo", false).order("name").limit(1000),
+    supabase.from("components").select("id,name").eq("org_id", orgId).order("name").limit(1000),
   ]);
   if (devicesResult.error) throw new Error(devicesResult.error.message);
   if (filterDevicesResult.error) throw new Error(filterDevicesResult.error.message);

@@ -43,7 +43,7 @@ export default async function NetworkInfrastructure() {
   const { supabase, orgId } = await getContext();
   const [devicesResult, connectionsResult] = await Promise.all([
     supabase.from("components").select("id, name, type, status, ip_address, mac_address, vendor, model, location")
-      .eq("org_id", orgId).eq("is_demo", false).in("type", ["network", "router", "switch", "firewall", "access_point"]).order("name"),
+      .eq("org_id", orgId).in("type", ["network", "router", "switch", "firewall", "access_point"]).order("name"),
     supabase.from("topology_connections").select("id, source_component_id, target_component_id, kind, connection_type, source_interface, target_interface, label, vlan, subnet, status")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1000),
   ]);

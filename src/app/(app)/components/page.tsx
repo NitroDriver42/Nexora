@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { CRIT, STATUS, TYPES, canEdit, tone, type Component, type Workload } from "@/lib/types";
 import { addComponent, deleteComponent } from "../actions";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 
 type Filters = { q?: string; type?: string; status?: string; location?: string };
 
-export default async function Components({ searchParams }: { searchParams: Promise<Filters & { env?: string }> }) {
+export default async function Components({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
-  const environment = await getEnvironment(filters.env);
   const { supabase, orgId, role } = await getContext();
   const [componentsResult, workloadsResult] = await Promise.all([
-    supabase.from("components").select("*").eq("org_id", orgId).eq("is_demo", environment === "test").order("name"),
+    supabase.from("components").select("*").eq("org_id", orgId).order("name"),
     supabase.from("component_workloads").select("*").eq("org_id", orgId),
   ]);
   const query = (filters.q ?? "").trim().toLowerCase();
@@ -30,7 +29,6 @@ export default async function Components({ searchParams }: { searchParams: Promi
       <tr key={component.id}>
         <td className="td">
           <Link href={"/infrastructure/environment/" + component.id} className="font-bold text-ac hover:underline">{component.name}</Link>
-          {component.is_demo && <span className="tag ml-2">demo</span>}
         </td>
         <td className="td">{TYPES[component.type] ?? component.type}</td>
         <td className="td"><span className={"status-dot mr-2 inline-block " + statusClass} />{STATUS[component.status] ?? component.status}</td>

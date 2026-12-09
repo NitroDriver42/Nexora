@@ -237,11 +237,11 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "automation_tasks_rule_id_fkey";
-            columns: ["rule_id"];
+            foreignKeyName: "automation_tasks_rule_id_org_id_fkey";
+            columns: ["rule_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "automation_rules";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "org_id"];
           },
         ];
       };
@@ -791,7 +791,9 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          kind: string;
           name: string;
+          parent_id: string | null;
           settings: NonNullable<Json>;
           updated_at: string;
         };
@@ -799,18 +801,30 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          kind?: string;
           name: string;
+          parent_id?: string | null;
           settings?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          kind?: string;
           name?: string;
+          parent_id?: string | null;
           settings?: NonNullable<Json>;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "organizations_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -1067,6 +1081,7 @@ export type Database = {
         Returns: number;
       };
       consume_ai_quota: { Args: { p_org_id: string }; Returns: boolean };
+      create_demo_organization: { Args: { p_org: string }; Returns: string };
       create_manual_hardware: {
         Args: {
           p_category: string;

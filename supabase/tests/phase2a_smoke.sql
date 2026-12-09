@@ -13,12 +13,15 @@ select public.create_organization('Fase 2a rooktest') as org \gset
 select set_config('nexora.test_org', :'org', false);
 select public.add_member_by_email(:'org','p2a-engineer@test.nl','engineer');
 select public.add_member_by_email(:'org','p2a-viewer@test.nl','viewer');
+-- Fase 3: demo is een eigen organisatie (sandbox) bij de productie-organisatie; maakt ook demodata en telemetrie.
+select public.create_demo_organization(:'org') as sandbox \gset
+select set_config('nexora.test_sandbox', :'sandbox', false);
 
--- Een productieapparaat met dezelfde naam als een demo-apparaat (naamconflict-scenario).
-insert into public.components (org_id, name, type, is_demo) values (:'org', 'PROD-CANARY-SRV', 'server', false);
+-- Een productieapparaat.
+insert into public.components (org_id, name, type) values (:'org', 'PROD-CANARY-SRV', 'server');
 
 do $$
-declare v_org uuid := current_setting('nexora.test_org')::uuid; v_id uuid; v_prod uuid; v_demo uuid;
+declare v_org uuid := current_setting('nexora.test_org')::uuid; v_sb uuid := current_setting('nexora.test_sandbox')::uuid; v_id uuid; v_prod uuid; v_demo uuid;
 begin
   -- 1. Wrappers in public zijn aanwezig en werken.
   assert to_regprocedure('public.consume_ai_quota(uuid)') is not null, 'public.consume_ai_quota ontbreekt';
@@ -26,28 +29,26 @@ begin
   assert public.consume_ai_quota(v_org) = true, 'eerste AI-verzoek wordt toegestaan';
 
   v_id := public.create_topology_component(jsonb_build_object(
-    'name','DEMO-CANARY-TOPO','type','switch','macAddress','00:11:22:33:44:55','isDemo',true,
+    'orgId',v_sb,'name','DEMO-CANARY-TOPO','type','switch','macAddress','00:11:22:33:44:55',
     'connections','[]'::jsonb,'workloads',jsonb_build_array(jsonb_build_object('kind','service','name','SNMP','status','running'))));
   assert v_id is not null, 'topologie-apparaat aangemaakt';
-  assert (select is_demo from public.components where id = v_id), 'isDemo wordt overgenomen';
+  assert (select is_demo from public.components where id = v_id), 'apparaat in de sandbox is demo';
   assert exists (select 1 from public.infrastructure_events where component_id = v_id and event_type = 'component_added'), 'gebeurtenis in dezelfde transactie';
 
-  -- 2. Demo-seed en telemetrie werken en raken productie niet.
-  perform public.seed_demo_environment(v_org);
-  perform public.seed_demo_telemetry(v_org);
-  assert (select count(*) from public.metric_samples where org_id = v_org and source = 'demo') > 15000, 'demotelemetrie aanwezig';
+  -- 2. Demo-seed en telemetrie (via create_demo_organization) staan in de sandbox en raken productie niet.
+  assert (select count(*) from public.metric_samples where org_id = v_sb and source = 'demo') > 15000, 'demotelemetrie aanwezig';
   select id into v_prod from public.components where org_id = v_org and name = 'PROD-CANARY-SRV';
   assert not exists (select 1 from public.metric_samples where component_id = v_prod), 'geen demometingen op productie';
   assert not exists (
     select 1 from public.dependencies d join public.components a on a.id = d.component_id join public.components b on b.id = d.depends_on_id
-    where d.org_id = v_org and a.is_demo <> b.is_demo), 'geen gemengde afhankelijkheden na seed';
+    where a.is_demo <> b.is_demo), 'geen gemengde afhankelijkheden na seed';
 
   -- 3. simulate_discovery maakt alleen demo-apparaten.
-  perform public.simulate_discovery(v_org);
-  assert not exists (select 1 from public.components where org_id = v_org and discovered and not is_demo), 'ontdekte apparaten zijn demo';
+  perform public.simulate_discovery(v_sb);
+  assert not exists (select 1 from public.components where discovered and not is_demo), 'ontdekte apparaten zijn demo';
 
   -- 4. Omgeving ligt vast en mag niet mengen.
-  select id into v_demo from public.components where org_id = v_org and name = 'SRV-DB-01' and is_demo;
+  select id into v_demo from public.components where org_id = v_sb and name = 'SRV-DB-01' and is_demo;
   begin
     update public.components set is_demo = false where id = v_demo;
     raise exception 'is_demo kon worden gewijzigd';
@@ -57,13 +58,13 @@ begin
   begin
     insert into public.dependencies (org_id, component_id, depends_on_id) values (v_org, v_prod, v_demo);
     raise exception 'gemengde afhankelijkheid toegestaan';
-  exception when raise_exception then
+  exception when others then
     if sqlerrm = 'gemengde afhankelijkheid toegestaan' then raise; end if;
   end;
   begin
     insert into public.topology_connections (org_id, source_component_id, target_component_id, kind) values (v_org, v_demo, v_prod, 'physical');
     raise exception 'gemengde verbinding toegestaan';
-  exception when raise_exception then
+  exception when others then
     if sqlerrm = 'gemengde verbinding toegestaan' then raise; end if;
   end;
 end $$;

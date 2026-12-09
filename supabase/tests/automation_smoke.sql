@@ -8,12 +8,13 @@ insert into auth.users (id, email) values
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true);
 set local role authenticated;
 select public.create_organization('Automatisering test') as org \gset
-select public.seed_demo_environment(:'org');
 select public.add_member_by_email(:'org', 'automation-viewer@test.nl', 'viewer');
+-- Fase 3: demodata staat in de sandbox-organisatie; vanaf hier test :org de sandbox.
+select public.create_demo_organization(:'org') as org \gset
 select public.run_automations(:'org');
 
 do $$ begin
-  assert (select count(*) from public.automation_rules) = 5, 'nieuwe organisatie krijgt vijf standaardregels';
+  assert (select count(*) from public.automation_rules) = 10, 'productie en sandbox krijgen elk vijf standaardregels';
   assert (select count(*) from public.automation_tasks where status = 'pending') > 0, 'demodata levert voorstellen op';
   assert (select count(*) from public.automation_tasks where status = 'applied' and decided_by is null) > 0, 'automatische interne acties blijven als automatisch herkenbaar';
 end $$;

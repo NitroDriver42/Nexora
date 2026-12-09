@@ -12,11 +12,10 @@ async function createOrg(fd: FormData) {
   if (name.length < 2 || name.length > 100) await flashError("De organisatienaam moet 2 tot 100 tekens bevatten.");
   const { data: orgId, error } = await ctx.supabase.rpc("create_organization", { p_name: name });
   if (error || !orgId) return flashError(error ? friendlyDbError(error) : "De organisatie kon niet worden aangemaakt.");
+  // Demodata komt in een eigen demo-omgeving (ADR 0001); productie blijft leeg tot er echte apparaten zijn.
   if (fd.get("demo")) {
-    const { error: e2 } = await ctx.supabase.rpc("seed_demo_environment", { p_org: orgId });
+    const { error: e2 } = await ctx.supabase.rpc("create_demo_organization", { p_org: orgId });
     if (e2) await flashError(friendlyDbError(e2));
-    const { error: e3 } = await ctx.supabase.rpc("seed_demo_telemetry", { p_org: orgId });
-    if (e3) await flashError(friendlyDbError(e3));
   }
   redirect("/dashboard");
 }

@@ -190,7 +190,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - De app heeft een Supabase-project nodig; zonder geldige URL/key kan authenticatie en datatoegang niet werken.
 - De echte werking van RLS vereist een draaiende PostgreSQL/Supabase-omgeving; TypeScript-tests zijn daarvoor niet voldoende.
 - De lokale hardwareagent is in fase 1 alleen bedoeld voor NEXORA op localhost; een publieke Next.js-origin is bewust niet toegestaan als agent-origin.
-- De huidige organisatiecontext selecteert het oudste/eerste lidmaatschap.
+- De organisatiecontext: zie 10c (productie-organisatie = eerste lidmaatschap; demo via cookie).
 - Voeg rate limiting toe aan de AI-route voordat deze breed aan externe gebruikers wordt aangeboden.
 - Houd foutafhandeling van Supabase-queries en externe API-calls expliciet; toon geen interne secrets of gevoelige foutdetails aan eindgebruikers.
 ## 10a. Fase 2a (2026-12-08)
@@ -210,3 +210,11 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Logging**: `logError(event, error, velden)` uit `src/lib/log.ts`; geen `console.error` met hele objecten. Log nooit invoer, tokens of rijen. Elk verzoek heeft `x-request-id` (middleware).
 - **Open paden** zonder sessie: `isOpenPath` in `src/lib/supabase/middleware.ts` (`/login`, `/auth/*`, `/api/health`). Andere `/api/*` zonder sessie krijgen 401-JSON.
 - **Lokaal**: zonder de 2b-migratie faalt inloggen gesloten ("tijdelijk niet beschikbaar"). Draai `npx supabase migration up --local`.
+
+## 10c. Fase 3 (2026-12-09): demo als sandbox-organisatie
+
+- **Model**: demo is een eigen organisatie (`organizations.kind = 'demo'`, `parent_id` → productie). Lidmaatschappen bestaan alleen in productie; `app.membership_org()` vertaalt de sandbox naar de ouder, zodat `is_member`/`has_role` dezelfde rol geven. Filter nooit meer op `is_demo`: de kolom is afgeleid en verdwijnt (contractstap).
+- **Context**: `getContext()` (`src/lib/org.ts`) geeft `orgId` (actieve organisatie, demo of productie), `role`, `productionOrg` en `environment`. Ledenbeheer gebruikt altijd `productionOrg.id`. De keuze staat in de httpOnly-cookie `nexora_org` en wordt gecontroleerd met `pickActiveOrg` (`src/lib/environment.ts`) plus RLS; een vervalste waarde valt terug op productie.
+- **Wisselen**: `switchEnvironment` in `src/app/(app)/environment-actions.ts`. Een beheerder zonder sandbox krijgt er een via `create_demo_organization(p_org)`.
+- **Database**: demofuncties weigeren productie, agentscans weigeren demo (`app.assert_demo_org`/`app.assert_production_org`). `org_id` is na aanmaak onveranderlijk op alle tenanttabellen. Geef `orgId` mee aan `create_topology_component`.
+- **Lokaal**: draai `npx supabase migration up --local`; bestaande demodata verhuist naar "<organisatie> (demo)". De oude cookie `nexora_environment` wordt genegeerd.

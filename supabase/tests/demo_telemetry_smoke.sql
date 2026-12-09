@@ -6,16 +6,19 @@ insert into auth.users (id,email) values
 
 select set_config('request.jwt.claim.sub','dddddddd-dddd-dddd-dddd-dddddddddddd',true);
 set local role authenticated;
-select public.create_organization('Demodata rooktest') as org \gset
+select public.create_organization('Demodata rooktest') as prod \gset
+select public.add_member_by_email(:'prod','demo-viewer@test.nl','viewer');
+-- Fase 3: demodata staat in een eigen sandbox-organisatie (seedt omgeving en telemetrie); :org is de sandbox.
+select public.create_demo_organization(:'prod') as org \gset
 -- psql-variabelen worden binnen DO $$ … $$ niet vervangen; daarom via een instelling.
 select set_config('nexora.test_org', :'org', false);
-select public.seed_demo_environment(:'org');
 
 do $$ begin
-  assert (select count(*) from public.metric_samples m join public.components c on c.id=m.component_id where c.org_id = current_setting('nexora.test_org')::uuid) = 0,
-    'nieuwe demo-omgeving bevat voor seed geen metingen';
+  assert not exists (select 1 from public.metric_samples m join public.components c on c.id = m.component_id where c.org_id <> current_setting('nexora.test_org')::uuid),
+    'geen demometingen buiten de sandbox';
 end $$;
 
+-- Opnieuw verversen moet idempotent zijn.
 select public.seed_demo_telemetry(:'org');
 
 do $$ begin
@@ -41,7 +44,6 @@ do $$ begin
     'tweede aanroep verdubbelt metingen niet';
 end $$;
 
-select public.add_member_by_email(:'org','demo-viewer@test.nl','viewer');
 reset role;
 select set_config('request.jwt.claim.sub','eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',true);
 set local role authenticated;

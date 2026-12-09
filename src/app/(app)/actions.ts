@@ -3,7 +3,7 @@
 // Formulieracties geven fouten via flashError. Client-acties geven ActionResult terug en gooien niet.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { flashError } from "@/lib/flash";
 import { logError } from "@/lib/log";
 import { ALLOWED, friendlyDbError, isUuid, validIp, validMac, validCidr } from "@/lib/validate";
@@ -62,7 +62,6 @@ const topologyDeviceSchema = z.object({
   model: z.string().max(200).optional(),
   version: z.string().max(200).optional(),
   owner: z.string().max(120).optional(),
-  isDemo: z.boolean().default(false),
   connections: z.array(z.object({
     targetId: z.string().uuid(),
     kind: z.enum(["physical", "logical"]),
@@ -88,8 +87,8 @@ export async function addComponent(form: FormData) {
   if (!ALLOWED.componentType.has(type)) return flashError("Kies een geldig apparaattype.");
   const criticality = value(form, "criticality") || "normal";
   if (!ALLOWED.criticality.has(criticality)) return flashError("Kritiekniveau is ongeldig.");
-  const environment = await getEnvironment();
-  const { error } = await ctx.supabase.from("components").insert({ org_id: ctx.orgId, name, type, os_or_version: value(form, "version") || null, is_demo: environment === "test", criticality, owner_name: value(form, "owner") || null });
+  // Demo of productie volgt uit de actieve organisatie (ADR 0001); de database leidt is_demo af.
+  const { error } = await ctx.supabase.from("components").insert({ org_id: ctx.orgId, name, type, os_or_version: value(form, "version") || null, criticality, owner_name: value(form, "owner") || null });
   await check(error); refresh();
 }
 
@@ -98,9 +97,8 @@ export async function createTopologyComponent(payload: TopologyDevicePayload): P
   if (!("orgId" in ctx)) return ctx;
   const parsed = topologyDeviceSchema.safeParse(payload);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "De apparaatgegevens zijn ongeldig." };
-  const environment = await getEnvironment();
   const result = await ctx.supabase.rpc("create_topology_component", {
-    p_payload: { ...parsed.data, isDemo: environment === "test" },
+    p_payload: { ...parsed.data, orgId: ctx.orgId },
   });
   if (result.error) return { ok: false, error: dbMessage(result.error) };
   const id = result.data as string | null;
@@ -191,15 +189,15 @@ export async function updateOrg(form: FormData) {
 }
 export async function addMember(form: FormData) {
   const ctx = await admin(); const email = value(form, "email"), role = value(form, "role"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) await flashError("Voer een geldig e-mailadres in."); if (!ALLOWED.memberRole.has(role)) return flashError("De gekozen rol is ongeldig.");
-  const { error } = await ctx.supabase.rpc("add_member_by_email", { p_org: ctx.orgId, p_email: email, p_role: role }); await check(error); revalidatePath("/access");
+  const { error } = await ctx.supabase.rpc("add_member_by_email", { p_org: ctx.productionOrg.id, p_email: email, p_role: role }); await check(error); revalidatePath("/access");
 }
 export async function updateMemberRole(form: FormData) {
   const ctx = await admin(); const userId = value(form, "user_id"), role = value(form, "role"); if (!isUuid(userId) || !ALLOWED.memberRole.has(role)) return flashError("Account of rol is ongeldig.");
-  const { data, error } = await ctx.supabase.from("memberships").update({ role }).eq("org_id", ctx.orgId).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError("Lid niet gevonden of je hebt geen rechten om de rol te wijzigen."); revalidatePath("/access");
+  const { data, error } = await ctx.supabase.from("memberships").update({ role }).eq("org_id", ctx.productionOrg.id).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError("Lid niet gevonden of je hebt geen rechten om de rol te wijzigen."); revalidatePath("/access");
 }
 export async function removeMember(form: FormData) {
   const ctx = await admin(); const userId = value(form, "user_id"); if (!isUuid(userId)) await flashError("Het gekozen account is ongeldig."); if (userId === ctx.user.id) await flashError("Je kunt je eigen account niet verwijderen.");
-  const { data, error } = await ctx.supabase.from("memberships").delete().eq("org_id", ctx.orgId).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError("Lid niet gevonden of toegang kan niet worden ingetrokken."); revalidatePath("/access");
+  const { data, error } = await ctx.supabase.from("memberships").delete().eq("org_id", ctx.productionOrg.id).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError("Lid niet gevonden of toegang kan niet worden ingetrokken."); revalidatePath("/access");
 }
 export async function saveFeedback(question: string, answer: string, rating: 1 | -1): Promise<ActionResult> {
   const ctx = await tryEditor(); if (!("orgId" in ctx)) return ctx; if (rating !== 1 && rating !== -1) return { ok: false, error: "Ongeldige beoordeling." };

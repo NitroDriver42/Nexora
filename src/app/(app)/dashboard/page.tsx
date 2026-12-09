@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getContext, getEnvironment } from "@/lib/org";
+import { getContext } from "@/lib/org";
 import { averageLatest, formatMetric, latestValues, periodStart, seriesFor, type Period } from "@/lib/monitoring";
 import { logError } from "@/lib/log";
 import { CRIT, PRIO_ORDER, TYPES, sourceLabel, tone, type Component, type Finding, type MetricSample, type MonitoringEvent, type Risk, type Workload } from "@/lib/types";
@@ -16,12 +16,11 @@ function Stat({ label, value, note, tone: variant = "" }: { label: string; value
   return <div className={`stat-card ${variant}`}><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>;
 }
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; component?: string; env?: string }> }) {
-  const { range, component, env } = await searchParams;
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; component?: string }> }) {
+  const { range, component } = await searchParams;
   const period: Period = periods.has(range as Period) ? range as Period : "24h";
-  const environment = await getEnvironment(env);
-  const { supabase, org, orgId, role } = await getContext();
-  const componentsResult = await supabase.from("components").select("*").eq("org_id", orgId).eq("is_demo", environment === "test").order("name");
+  const { supabase, org, orgId, role, environment } = await getContext();
+  const componentsResult = await supabase.from("components").select("*").eq("org_id", orgId).order("name");
   // Zonder apparatenlijst is geen enkel getal op deze pagina betrouwbaar: dan de foutpagina (met referentie).
   if (componentsResult.error) {
     await logError("dashboard.components_load_failed", componentsResult.error);
@@ -87,11 +86,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     return `${row.action === "INSERT" ? "Toegevoegd" : row.action === "UPDATE" ? "Gewijzigd" : "Verwijderd"}: ${String(data.name ?? data.title ?? row.table_name)}`;
   };
   return <>
-    {role === "admin" && environment === "test" && <form action={refreshDemoTelemetry} className="mb-3"><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
-    <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "test" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "test" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href={`/infrastructure/topology?env=${environment}`} className="btn">Open topologie</Link></div>
+    {role === "admin" && environment === "demo" && <form action={refreshDemoTelemetry} className="mb-3"><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
+    <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "demo" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
     {unavailable.length > 0 && <p role="alert" className="card mt-4 border-wa bg-was text-sm">Niet alle gegevens konden worden geladen ({unavailable.join(", ")}). Deze onderdelen kunnen leeg of onvolledig lijken; vernieuw de pagina of probeer het later opnieuw.</p>}
     {truncated && <p role="status" className="card mt-4 text-sm">Grafieken tonen de laatste {METRIC_ROW_LIMIT.toLocaleString("nl-NL")} metingen van deze periode; oudere metingen zijn weggelaten. Kies een kortere periode of één apparaat voor het volledige beeld.</p>}
-    {comps.length === 0 && <p className="card mt-4 text-sm">{environment === "production" ? "De productieomgeving is leeg: er zijn nog geen echte apparaten aangesloten." : "Geen fictieve apparaten beschikbaar."} <Link className="text-ac underline" href={`/infrastructure/topology?env=${environment}`}>Open de topologie</Link>.</p>}
+    {comps.length === 0 && <p className="card mt-4 text-sm">{environment === "production" ? "De productieomgeving is leeg: er zijn nog geen echte apparaten aangesloten. Wil je eerst rondkijken? Kies Demo bovenaan." : "Geen fictieve apparaten beschikbaar."} <Link className="text-ac underline" href="/infrastructure/topology">Open de topologie</Link>.</p>}
     <section className="mt-4"><p className="section-kicker">Infrastructuur</p><div className="stat-grid">
       <Stat label="Geregistreerd" value={comps.length} note="apparaten en systemen" />
       <Stat label="Online" value={online} note="status actief" tone="healthy" />
