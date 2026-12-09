@@ -2,9 +2,14 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, createNonce } from "@/lib/csp";
 
-/** Paden zonder sessie: inloggen, de e-mailbevestiging en de health check. */
+/** Publieke API voor apparaten en integraties: authenticatie met een token, nooit met een sessie (ADR 0012). */
+export function isTokenApi(path: string) {
+  return path === "/api/v1" || path.startsWith("/api/v1/");
+}
+
+/** Paden zonder sessie: inloggen, de e-mailbevestiging, de health check en de token-API. */
 export function isOpenPath(path: string) {
-  return path === "/login" || path.startsWith("/login/") || path.startsWith("/auth/") || path === "/api/health";
+  return path === "/login" || path.startsWith("/login/") || path.startsWith("/auth/") || path === "/api/health" || isTokenApi(path);
 }
 
 export async function updateSession(request: NextRequest) {
@@ -26,7 +31,7 @@ export async function updateSession(request: NextRequest) {
   };
 
   // De health check heeft geen sessie nodig; zo blijft hij snel en zonder Auth-aanroep.
-  if (path === "/api/health") return finish(forward());
+  if (path === "/api/health" || isTokenApi(path)) return finish(forward());
 
   let response = forward();
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

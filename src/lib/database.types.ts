@@ -501,6 +501,136 @@ export type Database = {
           },
         ];
       };
+      device_credentials: {
+        Row: {
+          agent_version: string | null;
+          component_id: string;
+          created_at: string;
+          enrollment_id: string | null;
+          id: string;
+          last_used_at: string | null;
+          org_id: string;
+          prefix: string;
+          revoked_at: string | null;
+          revoked_reason: string | null;
+          secret_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_version?: string | null;
+          component_id: string;
+          created_at?: string;
+          enrollment_id?: string | null;
+          id?: string;
+          last_used_at?: string | null;
+          org_id: string;
+          prefix: string;
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          secret_hash: string;
+        };
+        Update: {
+          agent_version?: string | null;
+          component_id?: string;
+          created_at?: string;
+          enrollment_id?: string | null;
+          id?: string;
+          last_used_at?: string | null;
+          org_id?: string;
+          prefix?: string;
+          revoked_at?: string | null;
+          revoked_reason?: string | null;
+          secret_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_credentials_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "device_credentials_enrollment_id_fkey";
+            columns: ["enrollment_id"];
+            isOneToOne: false;
+            referencedRelation: "enrollment_tokens";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "device_credentials_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      enrollment_tokens: {
+        Row: {
+          component_id: string;
+          created_at: string;
+          created_by: string | null;
+          credential_id: string | null;
+          expires_at: string;
+          id: string;
+          org_id: string;
+          prefix: string;
+          revoked_at: string | null;
+          secret_hash: string;
+          used_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          credential_id?: string | null;
+          expires_at: string;
+          id?: string;
+          org_id: string;
+          prefix: string;
+          revoked_at?: string | null;
+          secret_hash: string;
+          used_at?: string | null;
+        };
+        Update: {
+          component_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          credential_id?: string | null;
+          expires_at?: string;
+          id?: string;
+          org_id?: string;
+          prefix?: string;
+          revoked_at?: string | null;
+          secret_hash?: string;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "enrollment_tokens_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "enrollment_tokens_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "enrollment_tokens_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       hardware_agents: {
         Row: {
           agent_uid: string;
@@ -667,6 +797,64 @@ export type Database = {
           },
           {
             foreignKeyName: "infrastructure_events_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      integration_keys: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          expires_at: string | null;
+          id: string;
+          last_used_at: string | null;
+          name: string;
+          org_id: string;
+          prefix: string;
+          revoked_at: string | null;
+          scopes: string[];
+          secret_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          last_used_at?: string | null;
+          name: string;
+          org_id: string;
+          prefix: string;
+          revoked_at?: string | null;
+          scopes?: string[];
+          secret_hash: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string | null;
+          id?: string;
+          last_used_at?: string | null;
+          name?: string;
+          org_id?: string;
+          prefix?: string;
+          revoked_at?: string | null;
+          scopes?: string[];
+          secret_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "integration_keys_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "integration_keys_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -848,6 +1036,61 @@ export type Database = {
           },
           {
             foreignKeyName: "metric_samples_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      monitoring_states: {
+        Row: {
+          candidate_count: number;
+          candidate_state: string | null;
+          component_id: string;
+          evaluated_at: string | null;
+          interval_s: number;
+          last_seen_at: string;
+          org_id: string;
+          state: string;
+          state_since: string;
+          uptime_s: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          candidate_count?: number;
+          candidate_state?: string | null;
+          component_id: string;
+          evaluated_at?: string | null;
+          interval_s?: number;
+          last_seen_at: string;
+          org_id: string;
+          state?: string;
+          state_since?: string;
+          uptime_s?: number | null;
+        };
+        Update: {
+          candidate_count?: number;
+          candidate_state?: string | null;
+          component_id?: string;
+          evaluated_at?: string | null;
+          interval_s?: number;
+          last_seen_at?: string;
+          org_id?: string;
+          state?: string;
+          state_since?: string;
+          uptime_s?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "monitoring_states_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "monitoring_states_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -1211,6 +1454,14 @@ export type Database = {
       };
       consume_ai_quota: { Args: { p_org_id: string }; Returns: boolean };
       create_demo_organization: { Args: { p_org: string }; Returns: string };
+      create_enrollment_token: {
+        Args: { p_component: string; p_org: string; p_valid_minutes?: number };
+        Returns: Json;
+      };
+      create_integration_key: {
+        Args: { p_name: string; p_org: string; p_valid_days?: number };
+        Returns: Json;
+      };
       create_manual_hardware: {
         Args: {
           p_category: string;
@@ -1226,6 +1477,10 @@ export type Database = {
         Args: { p_agent_id: string; p_org_id: string };
         Returns: string;
       };
+      enroll_device: {
+        Args: { p_info: Json; p_ip_key: string; p_token: string };
+        Returns: Json;
+      };
       health_check: { Args: Record<PropertyKey, never>; Returns: Json };
       impact_of: {
         Args: { p_component: string };
@@ -1233,6 +1488,10 @@ export type Database = {
           component_id: string;
           depth: number;
         }[];
+      };
+      ingest: {
+        Args: { p_ip_key: string; p_payload: Json; p_token: string };
+        Returns: Json;
       };
       metric_series: {
         Args: {
@@ -1251,6 +1510,18 @@ export type Database = {
         }[];
       };
       reject_task: { Args: { p_task: string }; Returns: undefined };
+      revoke_device_credential: {
+        Args: { p_id: string; p_org: string };
+        Returns: undefined;
+      };
+      revoke_enrollment_token: {
+        Args: { p_id: string; p_org: string };
+        Returns: undefined;
+      };
+      revoke_integration_key: {
+        Args: { p_id: string; p_org: string };
+        Returns: undefined;
+      };
       run_automations: { Args: { p_org: string }; Returns: undefined };
       save_agent_hardware: {
         Args: {

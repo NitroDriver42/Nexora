@@ -8,7 +8,7 @@ const GROUPS: [string | null, [string, string, IconName][]][] = [
   ["Infrastructuur", [["/infrastructure", "Infrastructuur", "server"], ["/topology", "Topologie", "topology"]]],
   ["Opvolging", [["/risks", "Risico's", "shield"], ["/automation", "Automatisering", "automation"]]],
   ["Inzicht", [["/assistant", "AI-assistent", "chat"], ["/audit", "Auditlog", "audit"]]],
-  ["Beheer", [["/access", "Toegang", "users"], ["/settings", "Instellingen", "settings"]]],
+  ["Beheer", [["/access", "Toegang", "users"], ["/integrations", "Integraties", "key"], ["/settings", "Instellingen", "settings"]]],
 ];
 
 export default function Nav() {
