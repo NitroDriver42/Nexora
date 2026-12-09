@@ -1,5 +1,15 @@
 # Changelog
 
+## Fase 5 (2026-12-09): één IT-omgeving en een bruikbare topologie
+Geen databasewijziging (ADR 0011).
+- **Eén inventaris**: Hardware en IT-omgeving zijn samengevoegd op `/infrastructure/environment`. Een apparaat staat er één keer; hardware is een tabblad van het apparaat. Handmatig hardware registreren zit nu bij Detectie en agents.
+- **Oude adressen** verwijzen permanent door: `/components`, `/hardware`, `/infrastructure/hardware` (ook met id) en `/infrastructure/topology`.
+- **Inventaris** server-side: zoeken (naam, hostname, locatie, eigenaar, service, begin van een IP-adres), filters op type, status, locatie en "met hardwaregegevens", sorteerbare kolommen, 50 per pagina. Alles staat in de URL, dus een link deelt precies dezelfde weergave. Detaillinks prefetchen niet meer.
+- **Apparaatdetail**: vaste kop met status, IP, locatie en belang, met tabbladen Overzicht, Hardware en "In topologie". Geen hardwaregegevens geeft een uitleg in plaats van een 404. De grafiek op het apparaat gebruikt de samengevatte reeksen.
+- **Topologie** blijft los in de navigatie en kreeg: status als icoon plus woord op elke node, minimap, groeperen op locatie, type of VLAN, filters en focus in de URL, selecteren met Tab en Enter, verplaatsen met de pijltjestoetsen (wordt opgeslagen), een tekstoverzicht van afhankelijkheden, en foutmeldingen bij opslaan.
+- **Veiligheid**: de Delete- en Backspace-toets verwijderen op de kaart niets meer (eerder kon een geselecteerde verbinding met Delete verdwijnen). Verwijderen kan alleen in het detailpaneel, met bevestiging.
+- **Tests**: `tests/inventory.test.ts`, `tests/topology.test.ts`, `e2e/inventory.spec.ts` (doorverwijzingen, URL-filters, Delete-toets, groeperen, tekstoverzicht); lektest met de nieuwe routes; axe ook op `/topology`.
+
 ## Fase 4, stap 2 (2026-12-09): ontwerpsysteem, thema en "vastlopen"
 Migratie `supabase/migrations/20261212000000_phase4_theme_and_metric_series.sql` (ADR 0002, 0003, 0010).
 - **Uiterlijk**: één stijl (mix van richting A, B en C) met tokens in `src/app/globals.css`; Aero, Console en Frutiger verwijderd. Zijbalk met iconen, compacte tabellen, status met icoon en woord, monospace voor IP-adressen en getallen.

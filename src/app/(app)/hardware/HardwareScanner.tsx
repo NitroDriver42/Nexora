@@ -69,7 +69,7 @@ export default function HardwareScanner({ onSave }: Props) {
         setBusy(false);
         return;
       }
-      router.push(`/infrastructure/hardware/${result.id}`);
+      router.push(`/infrastructure/environment/${result.id}/hardware`);
       router.refresh();
     } catch (caught) {
       setError(errorText(caught));

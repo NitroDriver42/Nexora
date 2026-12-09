@@ -51,17 +51,13 @@ async function readOrFlash<T>(read: () => T): Promise<T> {
 }
 
 function refreshHardware(componentId?: string) {
-  revalidatePath("/hardware");
   revalidatePath("/infrastructure");
-  revalidatePath("/infrastructure/hardware");
   revalidatePath("/infrastructure/discovery");
   revalidatePath("/infrastructure/software");
   revalidatePath("/infrastructure/history");
-  revalidatePath("/components");
   revalidatePath("/infrastructure/environment");
   revalidatePath("/dashboard");
-  if (componentId) revalidatePath(`/hardware/${componentId}`);
-  if (componentId) revalidatePath(`/infrastructure/hardware/${componentId}`);
+  if (componentId) revalidatePath(`/infrastructure/environment/${componentId}`, "layout");
 }
 
 function readManualHardware(formData: FormData) {
@@ -136,7 +132,7 @@ export async function createManualHardware(formData: FormData) {
   if (error) await flashError(dbMessage(error));
   if (typeof data !== "string") return await flashError("Hardware kon niet worden opgeslagen.");
   refreshHardware(data);
-  redirect(`/infrastructure/hardware/${data}`);
+  redirect(`/infrastructure/environment/${data}/hardware`);
 }
 
 export async function updateManualHardware(formData: FormData) {

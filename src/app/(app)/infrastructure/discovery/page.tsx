@@ -1,8 +1,9 @@
 import Link from "next/link";
 import HardwareScanner from "../../hardware/HardwareScanner";
+import HardwareCreateForm from "../../hardware/HardwareCreateForm";
 import { getContext } from "@/lib/org";
 import { canEdit } from "@/lib/types";
-import { saveDetectedHardware, deactivateHardwareAgent, activateHardwareAgent } from "../../hardware/actions";
+import { createManualHardware, saveDetectedHardware, deactivateHardwareAgent, activateHardwareAgent } from "../../hardware/actions";
 
 type Agent = {
   id: string;
@@ -40,7 +41,7 @@ export default async function DiscoveryPage() {
 
   return (
     <div className="space-y-4">
-      {editor && <HardwareScanner onSave={saveDetectedHardware} />}
+      {editor && <div className="grid items-start gap-4 xl:grid-cols-2"><HardwareScanner onSave={saveDetectedHardware} /><div id="handmatig"><HardwareCreateForm action={createManualHardware} /></div></div>}
       <section className="card">
         <div className="page-heading">
           <div><p className="section-kicker">Agentregister</p><h2>Detectie en agents</h2><p className="text-sm text-mu">Toegang is geregistreerd; de lokale agent is niet permanent verbonden.</p></div>
@@ -55,7 +56,7 @@ export default async function DiscoveryPage() {
             {agents.map((agent) => {
               const device = devices.get(agent.component_id);
               return <tr key={agent.id}>
-                <td className="td"><Link className="font-bold text-ac hover:underline" href={`/infrastructure/hardware/${agent.component_id}`}>{device?.name ?? "Onbekend apparaat"}</Link></td>
+                <td className="td"><Link className="font-bold text-ac hover:underline" href={`/infrastructure/environment/${agent.component_id}`}>{device?.name ?? "Onbekend apparaat"}</Link></td>
                 <td className="td">{device?.os_or_version ?? "Niet geregistreerd"}</td>
                 <td className="td">{agent.version}</td>
                 <td className="td"><span className={`tag ${agent.enabled ? "" : "tag-da"}`}>{agent.enabled ? "Ingeschakeld" : "Uitgeschakeld"}</span><span className="mt-1 block text-xs text-mu">Geen live-status beschikbaar</span></td>
@@ -78,7 +79,7 @@ export default async function DiscoveryPage() {
         <p className="mt-2 text-sm text-mu">Start de read-only Windows-agent op dezelfde pc als NEXORA. Een synchronisatie wordt alleen gestart wanneer een bevoegde gebruiker een scan uitvoert en de gegevens bevestigt.</p>
         <pre className="mt-3 overflow-x-auto rounded-lg border border-ln bg-bg p-3 text-sm"><code>py -3 agent\nexora_agent.py --origin http://localhost:3000</code></pre>
         <p className="mt-3 text-sm text-mu">Geplande scans en continue verbindingsmonitoring zijn niet beschikbaar in de huidige lokale agentfase; er is daarom geen automatische synchronisatieknop.</p>
-        <p className="mt-2 text-sm"><Link className="text-ac underline" href="/infrastructure/hardware">Bekijk de hardware-inventaris</Link></p>
+        <p className="mt-2 text-sm"><Link className="text-ac underline" href="/infrastructure/environment?hardware=1">Bekijk de hardware-inventaris</Link></p>
       </section>
       {!editor && <p className="text-sm text-mu">Alleen beheerders en engineers kunnen een scan starten of agenttoegang wijzigen.</p>}
     </div>

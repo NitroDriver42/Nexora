@@ -53,7 +53,7 @@ test.describe("weergave per gebruiker", () => {
     await again.waitForURL(/gewisseld=demo/, { timeout: 30_000 });
     for (const mode of ["dark", "light"] as const) {
       await second.addCookies([{ name: "nexora_theme", value: mode, url: new URL(again.url()).origin }]);
-      for (const route of ["/dashboard", "/infrastructure/environment", "/infrastructure/monitoring"]) {
+      for (const route of ["/dashboard", "/infrastructure/environment", "/infrastructure/monitoring", "/topology"]) {
         await again.goto(route);
         await again.getByText("Laden…").waitFor({ state: "hidden" });
         const results = await new AxeBuilder({ page: again }).analyze();

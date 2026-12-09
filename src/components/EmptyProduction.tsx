@@ -10,7 +10,7 @@ export default function EmptyProduction({ role }: { role: Role }) {
   const actions = [
     { href: "/infrastructure/discovery", title: "Apparaat aansluiten", text: "Scan dit Windows-apparaat met de lokale agent en sla de hardware op." },
     { href: "/infrastructure/discovery", title: "Agent registreren", text: "Bekijk geregistreerde agents en zet hun toegang aan of uit." },
-    { href: "/infrastructure/hardware", title: "Handmatig toevoegen", text: "Registreer hardware met serienummer, IP- en MAC-adres, of voeg een IT-component toe." },
+    { href: "/infrastructure/discovery#handmatig", title: "Handmatig toevoegen", text: "Registreer hardware met serienummer, IP- en MAC-adres, of voeg een IT-component toe." },
   ];
   return (
     <section className="card empty-production" aria-labelledby="empty-production-title">

@@ -10,7 +10,7 @@ import { logError } from "@/lib/log";
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const fail = async (error: { message?: string; code?: string } | null) => { if (error) { await logError("db.automation_action_failed", error); await flashError(friendlyDbError(error)); } };
 const refresh = () => {
-  for (const path of ["/automation", "/dashboard", "/components", "/infrastructure", "/infrastructure/environment", "/infrastructure/history"]) {
+  for (const path of ["/automation", "/dashboard", "/infrastructure", "/infrastructure/environment", "/infrastructure/history"]) {
     revalidatePath(path);
   }
 };

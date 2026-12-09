@@ -6,6 +6,8 @@ const external = process.env.E2E_BASE_URL;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
+  // Meerdere specs maken tegelijk een demo-organisatie aan; dat kan de statement-timeout raken (R13).
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {

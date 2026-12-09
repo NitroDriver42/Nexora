@@ -126,3 +126,5 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<a
 E2E_BASE_URL=http://127.0.0.1:3000 NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… npx playwright test e2e/leak.spec.ts
 ```
 Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
+
+`e2e/inventory.spec.ts` (Fase 5) controleert de doorverwijzingen van oude adressen, filters en sortering in de URL, dat Delete en Backspace op de topologie niets verwijderen, groeperen en het tekstoverzicht. Playwright draait met één worker: elke spec maakt een eigen demo-organisatie, en tegelijk aanmaken kan de statement-timeout raken.
