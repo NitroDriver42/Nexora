@@ -76,6 +76,7 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2a_smoke.sql   # P0-reparat
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limiting, health, approve_all fase 2b
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_smoke.sql    # lektest demo-sandbox fase 3
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3b_smoke.sql   # demo-dataset: invarianten, netwerkregels
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase4_smoke.sql    # themavoorkeur, metric_series (toegang, grenzen)
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,

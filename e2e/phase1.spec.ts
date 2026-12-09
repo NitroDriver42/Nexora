@@ -21,21 +21,35 @@ test("security headers zijn aanwezig", async ({ request }) => {
   expect(response.headers()["permissions-policy"]).toContain("camera=()");
 });
 
-test("themawissel Aero/Console en systeemdonker werkt", async ({ page }) => {
-  await page.goto("/login");
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-skin", "aero");
+test.describe("weergave Systeem/Licht/Donker (§12)", () => {
+  const base = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
+  const setMode = (context: import("@playwright/test").BrowserContext, value: string) =>
+    context.addCookies([{ name: "nexora_theme", value, url: base }]);
 
-  await page.evaluate(() => {
-    localStorage.setItem("skin", "console");
-    localStorage.setItem("theme", "dark");
+  test("zonder keuze volgt de pagina het systeem", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "system");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
   });
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-skin", "console");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+
+  test("Licht en Donker staan al in de server-HTML (geen flits) en winnen van het systeem", async ({ page, context, request }) => {
+    const dark = await request.get("/login", { headers: { cookie: "nexora_theme=dark" } });
+    expect(await dark.text()).toMatch(/<html[^>]*class="dark"/);
+    await setMode(context, "light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+  });
+
+  test("een ongeldige waarde in het cookie valt terug op Systeem", async ({ page, context }) => {
+    await setMode(context, "aero");
+    await page.goto("/login");
+    await expect(page.locator("html")).toHaveAttribute("data-mode", "system");
+  });
 });
 
 test("login heeft geen axe-violations", async ({ page }) => {

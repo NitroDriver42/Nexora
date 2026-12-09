@@ -1,73 +1,40 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useState, useTransition } from "react";
+import { setThemeMode } from "@/app/theme-actions";
+import { THEME_LABELS, THEME_MODES, type ThemeMode } from "@/lib/theme";
+import Icon from "@/components/Icon";
 
-type Skin = "aero" | "console";
-type Mode = "light" | "dark" | "auto";
-export const SKINS: { value: Skin; label: string }[] = [{ value: "aero", label: "Aero" }, { value: "console", label: "Console" }];
+const ICONS: Record<ThemeMode, "monitor" | "sun" | "moon"> = { system: "monitor", light: "sun", dark: "moon" };
 
-function subscribeTheme(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener("nexora-theme-change", onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener("nexora-theme-change", onChange);
-  };
+function applyMode(mode: ThemeMode) {
+  const root = document.documentElement;
+  root.setAttribute("data-mode", mode);
+  root.classList.toggle("dark", mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
 }
 
-function getSkinSnapshot(): Skin {
-  try {
-    return window.localStorage.getItem("skin") === "console" ? "console" : "aero";
-  } catch {
-    return "aero";
-  }
-}
+/** Systeem, Licht of Donker. Wisselt direct in de pagina en slaat daarna op (cookie en profiel). */
+export default function ThemeToggle({ initial, compact = false }: { initial: ThemeMode; compact?: boolean }) {
+  const [mode, setMode] = useState<ThemeMode>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
 
-function getModeSnapshot(): Mode {
-  try {
-    const saved = window.localStorage.getItem("theme");
-    return saved === "light" || saved === "dark" ? saved : "auto";
-  } catch {
-    return "auto";
-  }
-}
-
-function getServerSkinSnapshot(): Skin {
-  return "aero";
-}
-
-function getServerModeSnapshot(): Mode {
-  return "auto";
-}
-
-export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const skin = useSyncExternalStore(subscribeTheme, getSkinSnapshot, getServerSkinSnapshot);
-  const mode = useSyncExternalStore(subscribeTheme, getModeSnapshot, getServerModeSnapshot);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-skin", skin);
-  }, [skin]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => document.documentElement.classList.toggle("dark", mode === "dark" || (mode === "auto" && media.matches));
-    apply();
-    if (mode === "auto") {
-      media.addEventListener("change", apply);
-      return () => media.removeEventListener("change", apply);
-    }
-  }, [mode]);
-
-  function write(s: Skin, m: Mode) {
-    try {
-      localStorage.setItem("skin", s);
-      localStorage.setItem("theme", m);
-    } catch {}
-    window.dispatchEvent(new Event("nexora-theme-change"));
+  function choose(next: ThemeMode) {
+    setMode(next);
+    applyMode(next);
+    setError(null);
+    startTransition(async () => {
+      const result = await setThemeMode(next);
+      if (!result.ok) setError(result.error ?? "Opslaan is niet gelukt.");
+    });
   }
 
-  return <div className={compact ? "theme-toggle theme-toggle-compact" : "theme-toggle"}>
-    <div role="radiogroup" aria-label="Uiterlijk"><span className="theme-label">Uiterlijk</span>{SKINS.map((item) => <button key={item.value} type="button" role="radio" aria-checked={skin === item.value} onClick={() => write(item.value, mode)}>{item.label}</button>)}</div>
-    <div role="radiogroup" aria-label="Weergave"><span className="theme-label">Weergave</span>{(["light", "dark", "auto"] as Mode[]).map((item) => <button key={item} type="button" role="radio" aria-checked={mode === item} onClick={() => write(skin, item)}>{item === "light" ? "Licht" : item === "dark" ? "Donker" : "Auto"}</button>)}</div>
+  return <div className={compact ? "segmented segmented-compact" : "segmented-wrap"}>
+    <div role="radiogroup" aria-label="Weergave" className="segmented">
+      {THEME_MODES.map((item) => <button key={item} type="button" role="radio" aria-checked={mode === item} onClick={() => choose(item)} title={compact ? THEME_LABELS[item] : undefined}>
+        <Icon name={ICONS[item]} />{compact ? <span className="sr-only">{THEME_LABELS[item]}</span> : <span>{THEME_LABELS[item]}</span>}
+      </button>)}
+    </div>
+    {error && <p role="alert" className="mt-2 text-xs text-da">{error}</p>}
   </div>;
 }

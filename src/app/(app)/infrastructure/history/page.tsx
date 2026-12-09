@@ -43,7 +43,7 @@ export default async function InfrastructureHistory() {
 
   return (
     <div className="space-y-4">
-      <div className="page-heading"><div><p className="eyebrow">Change log</p><h2>Infrastructure History</h2><p className="text-sm text-mu">Inventarisaties, infrastructuurgebeurtenissen en database-auditregels uit bestaande bronnen.</p></div></div>
+      <div className="page-heading"><div><h2>Geschiedenis</h2><p className="text-sm text-mu">Inventarisaties, infrastructuurgebeurtenissen en database-auditregels uit bestaande bronnen.</p></div></div>
       <section className="card">
         <p className="section-kicker">Inventarisaties</p><h2>Scanhistorie</h2>
         <div className="overflow-x-auto"><table className="w-full min-w-[640px]"><thead><tr><th className="th">Datum</th><th className="th">Apparaat</th><th className="th">Bron</th><th className="th">Software-items</th></tr></thead><tbody>
@@ -52,7 +52,7 @@ export default async function InfrastructureHistory() {
         </tbody></table></div>
       </section>
       <section className="card">
-        <p className="section-kicker">Infrastructure events</p><h2>Gebeurtenissen</h2>
+        <p className="section-kicker">Gebeurtenissen</p><h2>Gebeurtenissen</h2>
         <div className="activity-list">{events.map((event) => <div className="activity-row" key={`event-${event.id}`}>
           <span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} />
           <span><b>{event.message}</b><small>{event.component_id ? names.get(event.component_id) ?? "Apparaat" : "Infrastructuur"} · {event.event_type} · {new Date(event.created_at).toLocaleString("nl-NL")}</small></span>
@@ -61,7 +61,7 @@ export default async function InfrastructureHistory() {
         </div>
       </section>
       <section className="card">
-        <p className="section-kicker">Audit trail</p><h2>Wijzigingen</h2>
+        <p className="section-kicker">Auditlog</p><h2>Wijzigingen</h2>
         {canEdit(role)
           ? <div className="overflow-x-auto"><table className="w-full min-w-[640px]"><thead><tr><th className="th">Datum</th><th className="th">Actie</th><th className="th">Gebruiker</th></tr></thead><tbody>
             {audits.map((row) => <tr key={row.id}><td className="td">{new Date(row.created_at).toLocaleString("nl-NL")}</td><td className="td">{auditLabel(row)}</td><td className="td text-mu">{row.user_id?.slice(0, 8) ?? "systeem"}</td></tr>)}

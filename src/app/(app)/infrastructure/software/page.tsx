@@ -58,7 +58,7 @@ export default async function SoftwareInventory({ searchParams }: { searchParams
 
   return (
     <div className="space-y-4">
-      <div className="page-heading"><div><p className="eyebrow">Software inventory</p><h2>Software-inventaris</h2><p className="text-sm text-mu">Software die daadwerkelijk via de agent is geïnventariseerd; handmatige workloads blijven bij IT Environment.</p></div><span className="tag">{count} installaties</span></div>
+      <div className="page-heading"><div><h2>Software-inventaris</h2><p className="text-sm text-mu">Software die daadwerkelijk via de agent is geïnventariseerd; handmatige workloads staan bij Apparaten.</p></div><span className="tag">{count} installaties</span></div>
       <form className="grid gap-2 rounded-xl border border-ln bg-sf p-3 sm:grid-cols-2 xl:grid-cols-6">
         <input name="q" defaultValue={q} maxLength={100} className="input xl:col-span-2" placeholder="Zoek naam, fabrikant, versie…" aria-label="Zoek software" />
         <input name="publisher" defaultValue={publisher} maxLength={100} className="input" placeholder="Fabrikant" aria-label="Filter fabrikant" />

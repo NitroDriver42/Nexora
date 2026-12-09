@@ -103,7 +103,7 @@ export default async function InfrastructureOverview() {
       </div>
       {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
       <section>
-        <p className="section-kicker">Live inventory snapshot</p>
+        <p className="section-kicker">Momentopname</p>
         <div className="stat-grid">
           <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/hardware" />
           <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
@@ -126,7 +126,7 @@ export default async function InfrastructureOverview() {
         </section>
         <MetricChart title="Recente CPU- en RAM-metingen" unit="%" series={chartSeries} componentNames={componentNames} />
         <section className="card">
-          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Discovery</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Alle agents</Link></div>
+          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Detectie</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Alle agents</Link></div>
           <div className="activity-list">{scans.map((scan) => <Link className="activity-row" href={`/infrastructure/hardware/${scan.component_id}`} key={scan.id}>
             <span className="status-dot" /><span><b>{componentNames[scan.component_id]}</b><small>{dateLabel(scan.scanned_at)} · {scan.software_count} software-items · {scan.source === "agent" ? "Agent" : "Handmatig"}</small></span>
           </Link>)}

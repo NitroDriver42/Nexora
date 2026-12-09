@@ -11,10 +11,10 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <section className="login-panel">
         <div className="login-panel-inner">
           <Brand />
-          <p className="eyebrow mb-2">NEXORA toegang</p>
-          <h1 className="mb-5">Welkom terug</h1>
-          {error && <p role="alert" className="mb-3 rounded-lg bg-das px-3 py-2 text-sm text-da">{error}</p>}
-          {message && <p role="status" className="mb-3 rounded-lg bg-acs px-3 py-2 text-sm text-ac">{message}</p>}
+          <h1 className="mb-1 mt-6">Inloggen</h1>
+          <p className="mb-5 text-sm text-mu">Log in met je werkaccount om je IT-omgeving te beheren.</p>
+          {error && <p role="alert" className="mb-3 rounded-md bg-das px-3 py-2 text-sm text-da">{error}</p>}
+          {message && <p role="status" className="mb-3 rounded-md bg-acs px-3 py-2 text-sm text-ac">{message}</p>}
           <form className="card flex flex-col gap-3">
             <input type="hidden" name="next" value={nextPath} />
             <label className="text-sm text-mu">E-mailadres<input name="email" type="email" required className="input mt-1" autoComplete="email" /></label>

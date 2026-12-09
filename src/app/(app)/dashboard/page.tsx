@@ -1,127 +1,175 @@
 import Link from "next/link";
 import EmptyProduction from "@/components/EmptyProduction";
+import Icon from "@/components/Icon";
+import Status, { ComponentStatus, eventSeverity, prioritySeverity, type Severity } from "@/components/Status";
 import { getContext } from "@/lib/org";
-import { averageLatest, formatMetric, latestValues, periodStart, seriesFor, type Period } from "@/lib/monitoring";
+import { seriesFromRollup, type Period } from "@/lib/monitoring";
+import { loadRollup } from "@/lib/metrics-server";
 import { logError } from "@/lib/log";
-import { CRIT, PRIO_ORDER, TYPES, sourceLabel, tone, type Component, type Finding, type MetricSample, type MonitoringEvent, type Risk, type Workload } from "@/lib/types";
+import { PRIO_ORDER, TYPES, sourceLabel, type MonitoringEvent } from "@/lib/types";
 import MonitoringPanel from "./MonitoringPanel";
 import SubmitButton from "@/components/SubmitButton";
 import { refreshDemoTelemetry } from "../actions";
-const METRIC_ROW_LIMIT = 1000;
 
+type Device = { id: string; name: string; type: string; status: string; is_outdated: boolean; criticality: string; location_id: string | null };
+type Issue = { key: string; severity: Severity; order: number; title: string; detail: string; href: string; componentId: string | null };
 type AuditActivity = { id: number; record_id: string | null; action: string; table_name: string; created_at: string; new_data: Record<string, unknown> | null; old_data: Record<string, unknown> | null };
-const periods = new Set<Period>(["1h", "6h", "24h", "7d", "30d"]);
-const num = (value: number | null, suffix = "") => value == null ? "—" : `${value.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}${suffix}`;
 
-function Stat({ label, value, note, tone: variant = "" }: { label: string; value: string | number; note: string; tone?: string }) {
-  return <div className={`stat-card ${variant}`}><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>;
-}
+const periods = new Set<Period>(["1h", "6h", "24h", "7d", "30d"]);
+const deviceHref = (id: string) => `/infrastructure/environment/${id}`;
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString("nl-NL")} ${n === 1 ? one : many}`;
+const clock = (at: string) => new Date(at).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+const day = (at: string) => new Date(at).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+const isToday = (at: string) => new Date(at).toDateString() === new Date().toDateString();
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ range?: string; component?: string }> }) {
   const { range, component } = await searchParams;
   const period: Period = periods.has(range as Period) ? range as Period : "24h";
-  const { supabase, org, orgId, role, environment } = await getContext();
-  const componentsResult = await supabase.from("components").select("*").eq("org_id", orgId).order("name");
+  const { supabase, orgId, role, environment } = await getContext();
+  const componentsResult = await supabase.from("components").select("id,name,type,status,is_outdated,criticality,location_id").eq("org_id", orgId).order("name");
   // Zonder apparatenlijst is geen enkel getal op deze pagina betrouwbaar: dan de foutpagina (met referentie).
   if (componentsResult.error) {
     await logError("dashboard.components_load_failed", componentsResult.error);
     throw new Error("De apparatenlijst kon niet worden geladen.");
   }
-  const comps = (componentsResult.data ?? []) as Component[];
-  const componentIds = comps.map((item) => item.id);
-  const [findingsResult, risksResult, workloadsResult, eventResult, auditResult, samplesResult] = await Promise.all([
-    componentIds.length ? supabase.from("risk_findings").select("*").eq("org_id", orgId).in("component_id", componentIds) : Promise.resolve({ data: [] }),
-    componentIds.length ? supabase.from("risks").select("id,component_id,title,description,priority,status,recommendation,created_at").eq("org_id", orgId).in("component_id", componentIds).in("status", ["open", "in_progress"]) : Promise.resolve({ data: [] }),
-    componentIds.length ? supabase.from("component_workloads").select("*").eq("org_id", orgId).in("component_id", componentIds) : Promise.resolve({ data: [] }),
-    componentIds.length ? supabase.from("infrastructure_events").select("*").eq("org_id", orgId).in("component_id", componentIds).order("created_at", { ascending: false }).limit(8) : Promise.resolve({ data: [] }),
-    componentIds.length
-      ? supabase.from("audit_log").select("id,record_id,action,table_name,created_at,new_data,old_data").eq("org_id", orgId).in("record_id", componentIds).order("created_at", { ascending: false }).limit(8)
-      : Promise.resolve({ data: [] }),
-    componentIds.length ? (() => {
-      let query = supabase.from("metric_samples").select("*").eq("org_id", orgId).in("component_id", componentIds).gte("recorded_at", periodStart(period)).order("recorded_at", { ascending: false }).limit(METRIC_ROW_LIMIT);
-      if (component && comps.some((item) => item.id === component)) query = query.eq("component_id", component);
-      return query;
-    })() : Promise.resolve({ data: [] }),
+  const comps = (componentsResult.data ?? []) as Device[];
+  const ids = comps.map((item) => item.id);
+  const selectedComponent = component && ids.includes(component) ? component : null;
+  const none = Promise.resolve({ data: [], error: null });
+  const [locationsResult, findingsResult, risksResult, eventResult, auditResult, rollup] = await Promise.all([
+    ids.length ? supabase.from("locations").select("id,name").eq("org_id", orgId).order("name") : none,
+    ids.length ? supabase.from("risk_findings").select("component_id,priority,title").eq("org_id", orgId).in("component_id", ids) : none,
+    ids.length ? supabase.from("risks").select("id,component_id,title,priority,status").eq("org_id", orgId).in("status", ["open", "in_progress"]) : none,
+    ids.length ? supabase.from("infrastructure_events").select("id,component_id,severity,message,source,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(8) : none,
+    ids.length ? supabase.from("audit_log").select("id,record_id,action,table_name,created_at,new_data,old_data").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6) : none,
+    ids.length ? loadRollup(supabase, orgId, ["cpu_percent", "memory_percent", "network_in_mbps", "network_out_mbps"], period, selectedComponent) : Promise.resolve([]),
   ]);
-  // Overige onderdelen mogen ontbreken, maar dan zeggen we dat in plaats van nullen te tonen.
-  const sections = [["bevindingen", findingsResult], ["risico's", risksResult], ["services", workloadsResult], ["signalen", eventResult], ["activiteit", auditResult], ["telemetrie", samplesResult]] as const;
-  const unavailable = sections.filter(([, result]) => "error" in result && result.error).map(([label]) => label);
-  for (const [label, result] of sections) if ("error" in result && result.error) await logError("dashboard.section_load_failed", result.error, { section: label });
-  const truncated = (samplesResult.data?.length ?? 0) >= METRIC_ROW_LIMIT;
-  const selectedComponent = component && comps.some((item) => item.id === component) ? component : "all";
-  const samples = ((samplesResult.data ?? []) as MetricSample[]).slice().reverse();
-  const findings = ((findingsResult.data ?? []) as Finding[]).sort((a, b) => PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority]);
-  const risks = (risksResult.data ?? []) as Risk[];
-  const workloads = (workloadsResult.data ?? []) as Workload[];
-  const events = (eventResult.data ?? []) as MonitoringEvent[];
-  const audits = (auditResult.data ?? []) as AuditActivity[];
+  // Ontbrekende onderdelen benoemen in plaats van nullen tonen.
+  const sections = [["locaties", locationsResult], ["bevindingen", findingsResult], ["risico's", risksResult], ["gebeurtenissen", eventResult], ["activiteit", auditResult]] as const;
+  const unavailable: string[] = sections.filter(([, result]) => result.error).map(([label]) => label);
+  for (const [label, result] of sections) if (result.error) await logError("dashboard.section_load_failed", result.error, { section: label });
+  if (rollup === null) unavailable.push("metingen");
+
   const names = Object.fromEntries(comps.map((item) => [item.id, item.name]));
-  const online = comps.filter((item) => item.status === "active").length;
-  const offline = comps.filter((item) => item.status === "offline").length;
-  const attention = comps.filter((item) => item.status === "maintenance" || item.is_outdated || item.criticality === "critical").length;
-  const cpu = averageLatest(samples, "cpu_percent");
-  const memory = averageLatest(samples, "memory_percent");
-  const storageUsed = averageLatest(samples, "storage_used_percent");
-  const latest = latestValues(samples);
-  const storageTotal = latest.filter((sample) => sample.metric === "storage_total_gb").reduce((sum, sample) => sum + Number(sample.value), 0) || null;
-  const network = latest.filter((sample) => sample.metric === "network_in_mbps" || sample.metric === "network_out_mbps").reduce((sum, sample) => sum + Number(sample.value), 0) || null;
-  const activeConnections = latest.filter((sample) => sample.metric === "active_connections").reduce((sum, sample) => sum + Number(sample.value), 0) || null;
-  const activeServices = workloads.filter((item) => item.status === "running").length;
-  const byType = comps.reduce<Record<string, number>>((all, item) => ({ ...all, [item.type]: (all[item.type] ?? 0) + 1 }), {});
-  const maxType = Math.max(1, ...Object.values(byType));
-  const seriesByDevice = (definitions: { key: string; label: string }[]) => {
-    const palette = ["#1d6fd1", "#c76a00", "#c0392b", "#2f8f5b", "#7a5fb0", "#5d6773"];
-    const ids = [...new Set(samples.map((sample) => sample.component_id))];
-    return ids.flatMap((id, index) => seriesFor(samples.filter((sample) => sample.component_id === id), definitions.map((definition, metricIndex) => ({
-      ...definition, label: selectedComponent === "all" ? `${names[id] ?? "Onbekend"} · ${definition.label}` : definition.label,
-      color: palette[(index * definitions.length + metricIndex) % palette.length],
-    }))));
-  };
-  const charts = {
-    resources: seriesByDevice([{ key: "cpu_percent", label: "CPU" }, { key: "memory_percent", label: "RAM" }]),
-    network: seriesByDevice([{ key: "network_in_mbps", label: "Download" }, { key: "network_out_mbps", label: "Upload" }]),
-    availability: seriesByDevice([{ key: "latency_ms", label: "Latency" }, { key: "packet_loss_percent", label: "Packet loss" }, { key: "uptime_percent", label: "Uptime" }]),
-  };
+  const locations = (locationsResult.data ?? []) as { id: string; name: string }[];
+  const locationName = Object.fromEntries(locations.map((item) => [item.id, item.name]));
+  const byLocation = (locationId: string | null) => locationId ? locationName[locationId] ?? null : null;
+  const count = (status: string) => comps.filter((item) => item.status === status).length;
+  const online = count("active"), offline = count("offline"), maintenance = count("maintenance");
+  const outdated = comps.filter((item) => item.is_outdated).length;
+
+  // Wat aandacht vraagt: offline apparaten, daarna open risico's en bevindingen op ernst.
+  const issues: Issue[] = [
+    ...comps.filter((item) => item.status === "offline").map((item) => ({
+      key: `offline-${item.id}`, severity: "critical" as const, order: 0, title: `${item.name} is offline`,
+      detail: [TYPES[item.type] ?? item.type, byLocation(item.location_id)].filter(Boolean).join(" · "), href: deviceHref(item.id), componentId: item.id,
+    })),
+    ...((risksResult.data ?? []) as { id: string; component_id: string | null; title: string; priority: string }[]).map((risk) => ({
+      key: `risk-${risk.id}`, severity: prioritySeverity(risk.priority), order: 1 + (PRIO_ORDER[risk.priority] ?? 3), title: risk.title,
+      detail: risk.component_id && names[risk.component_id] ? `Risico · ${names[risk.component_id]}` : "Risico", href: "/risks", componentId: risk.component_id,
+    })),
+    ...((findingsResult.data ?? []) as { component_id: string | null; priority: string | null; title: string | null }[]).filter((finding) => finding.title).map((finding, index) => ({
+      key: `finding-${finding.component_id}-${index}`, severity: prioritySeverity(finding.priority ?? "normal"), order: 1 + (PRIO_ORDER[finding.priority ?? "normal"] ?? 3), title: finding.title!,
+      detail: finding.component_id && names[finding.component_id] ? `Bevinding · ${names[finding.component_id]}` : "Bevinding", href: finding.component_id ? deviceHref(finding.component_id) : "/risks", componentId: finding.component_id,
+    })),
+  ].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, "nl"));
+  const critical = issues.filter((issue) => issue.severity === "critical").length;
+  const warnings = issues.filter((issue) => issue.severity === "warning").length;
+
+  // Eén zin bovenaan: wat is er aan de hand?
+  const offlineLocations = [...new Set(comps.filter((item) => item.status === "offline").map((item) => byLocation(item.location_id)).filter(Boolean))];
+  const summary: { severity: Severity; title: string; text: string } = offline > 0
+    ? { severity: "critical", title: `${plural(offline, "apparaat is", "apparaten zijn")} offline`, text: `${offlineLocations.length === 1 ? `Allemaal in ${offlineLocations[0]}. ` : ""}Daarnaast ${plural(Math.max(critical - offline, 0), "ander kritiek punt", "andere kritieke punten")} en ${plural(warnings, "waarschuwing", "waarschuwingen")}.` }
+    : critical + warnings > 0
+      ? { severity: critical ? "critical" : "warning", title: `Geen storingen, wel ${plural(critical + warnings, "punt", "punten")} dat aandacht vraagt`, text: `${plural(critical, "kritiek punt", "kritieke punten")} en ${plural(warnings, "waarschuwing", "waarschuwingen")} bij risico's en bevindingen.` }
+      : { severity: "ok", title: "Alles in orde", text: `Alle ${plural(online, "apparaat is", "apparaten zijn")} online${maintenance ? `; ${maintenance} in onderhoud` : ""}.` };
+
+  const events = (eventResult.data ?? []) as Pick<MonitoringEvent, "id" | "component_id" | "severity" | "message" | "source" | "created_at">[];
+  const audits = (auditResult.data ?? []) as AuditActivity[];
   const auditLabel = (row: AuditActivity) => {
     const data = row.new_data ?? row.old_data ?? {};
     return `${row.action === "INSERT" ? "Toegevoegd" : row.action === "UPDATE" ? "Gewijzigd" : "Verwijderd"}: ${String(data.name ?? data.title ?? row.table_name)}`;
   };
+  const rows = rollup ?? [];
+  const charts = [
+    { title: "CPU en geheugen", unit: "%", note: selectedComponent ? names[selectedComponent] : "gemiddeld over apparaten", series: seriesFromRollup(rows, [{ key: "cpu_percent", label: "CPU", color: "", field: "avg_value" }, { key: "memory_percent", label: "Geheugen", color: "", field: "avg_value" }]) },
+    { title: "Netwerkverkeer", unit: "Mb/s", note: selectedComponent ? names[selectedComponent] : "totaal over apparaten", series: seriesFromRollup(rows, [{ key: "network_in_mbps", label: "Inkomend", color: "", field: "total_value" }, { key: "network_out_mbps", label: "Uitgaand", color: "", field: "total_value" }]) },
+  ];
+  const byType = Object.entries(comps.reduce<Record<string, number>>((all, item) => ({ ...all, [item.type]: (all[item.type] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
+  const maxType = Math.max(1, ...byType.map(([, n]) => n));
+  const when = (at: string) => isToday(at) ? clock(at) : day(at);
+
   return <>
-    {role === "admin" && environment === "demo" && <form action={refreshDemoTelemetry} className="mb-3"><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
-    <div className="page-heading"><div><p className="eyebrow">Operations overview · {environment === "demo" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>{org.name}</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve infrastructuur voor testen en demonstraties." : "Alleen werkelijk aangesloten en geregistreerde productieapparaten."}</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
-    {unavailable.length > 0 && <p role="alert" className="card mt-4 border-wa bg-was text-sm">Niet alle gegevens konden worden geladen ({unavailable.join(", ")}). Deze onderdelen kunnen leeg of onvolledig lijken; vernieuw de pagina of probeer het later opnieuw.</p>}
-    {truncated && <p role="status" className="card mt-4 text-sm">Grafieken tonen de laatste {METRIC_ROW_LIMIT.toLocaleString("nl-NL")} metingen van deze periode; oudere metingen zijn weggelaten. Kies een kortere periode of één apparaat voor het volledige beeld.</p>}
-    {comps.length === 0 && (environment === "production"
-      ? <div className="mt-4"><EmptyProduction role={role} /></div>
-      : <p className="card mt-4 text-sm">Geen fictieve apparaten beschikbaar. Een beheerder kan de demodata verversen.</p>)}
-    <section className="mt-4"><p className="section-kicker">Infrastructuur</p><div className="stat-grid">
-      <Stat label="Geregistreerd" value={comps.length} note="apparaten en systemen" />
-      <Stat label="Online" value={online} note="status actief" tone="healthy" />
-      <Stat label="Offline" value={offline} note="vereist aandacht" tone={offline ? "critical" : ""} />
-      <Stat label="Aandacht" value={attention} note="kritiek, onderhoud of verouderd" tone={attention ? "warning" : ""} />
-      <Stat label="Netwerkbelasting" value={num(network, " Mb/s")} note="som van beschikbare samples" />
-      <Stat label="Gem. CPU" value={formatMetric(cpu)} note="laatste meting per apparaat" />
-      <Stat label="Gem. RAM" value={formatMetric(memory)} note="laatste meting per apparaat" />
-      <Stat label="Opslag" value={storageTotal ? `${num(storageTotal, " GB")} · ${formatMetric(storageUsed)}` : "—"} note="capaciteit en gemiddeld gebruikt" />
-      <Stat label="Actieve services" value={activeServices || "—"} note="handmatig of via integratie als actief" />
-      <Stat label="Netwerkverbindingen" value={num(activeConnections)} note="laatste telemetrie" />
-    </div></section>
-    <MonitoringPanel period={period} selectedComponent={selectedComponent} devices={comps.map(({ id, name }) => ({ id, name }))} componentNames={names} charts={charts} />
-    <div className="mt-4 grid gap-3 xl:grid-cols-[1.15fr_.85fr]">
-      <section className="card"><div className="flex items-center justify-between"><div><p className="section-kicker">Inventaris</p><h2>Apparaten per categorie</h2></div><Link href="/infrastructure/environment" className="text-sm text-ac hover:underline">Alle apparaten</Link></div>
-        {Object.entries(byType).map(([type, count]) => <div key={type} className="distribution-row"><span>{TYPES[type] ?? type}</span><div className="distribution-track"><i style={{ width: `${(count / maxType) * 100}%` }} /></div><b>{count}</b></div>)}
-        {!comps.length && <p className="text-sm text-mu">Nog geen inventarisgegevens.</p>}
-      </section>
-      <section className="card"><div className="flex items-center justify-between"><div><p className="section-kicker">Risico&apos;s</p><h2>Prioriteit</h2></div><Link href="/risks" className="text-sm text-ac hover:underline">Alle risico&apos;s</Link></div>
-        {[...findings, ...risks].slice(0, 5).map((item) => <Link href={item.component_id ? `/infrastructure/environment/${item.component_id}` : "/risks"} key={`${item.component_id}-${item.title}`} className="risk-row"><span className={`tag ${tone(item.priority)}`}>{CRIT[item.priority] ?? item.priority}</span><span>{item.title}</span></Link>)}
-        {!findings.length && !risks.length && <p className="text-sm text-mu">Geen openstaande bevindingen of risico&apos;s.</p>}
-      </section>
-      <section className="card xl:col-span-2"><div className="flex items-center justify-between"><div><p className="section-kicker">Activiteit</p><h2>Recente wijzigingen en signalen</h2></div><Link href="/audit" className="text-sm text-ac hover:underline">Auditlog</Link></div>
-        <div className="activity-list">{events.map((event) => <Link key={event.id} href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/infrastructure/topology"} className="activity-row"><span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} /><span><b>{event.message}</b><small>{sourceLabel(event.source)} · {new Date(event.created_at).toLocaleString("nl-NL")}</small></span></Link>)}
-          {!events.length && audits.map((audit) => <Link key={audit.id} href={audit.table_name === "components" && audit.record_id ? `/infrastructure/environment/${audit.record_id}` : "/audit"} className="activity-row"><span className="status-dot" /><span><b>{auditLabel(audit)}</b><small>{new Date(audit.created_at).toLocaleString("nl-NL")}</small></span></Link>)}
-          {!events.length && !audits.length && <p className="text-sm text-mu">Nog geen activiteiten geregistreerd.</p>}</div>
-      </section>
+    <div className="page-heading">
+      <div><h1>Overzicht</h1><p className="text-sm">{plural(comps.length, "apparaat", "apparaten")}{locations.length ? ` op ${plural(locations.length, "locatie", "locaties")}` : ""}</p></div>
+      {role === "admin" && environment === "demo" && <form action={refreshDemoTelemetry}><SubmitButton className="btn">Demodata verversen</SubmitButton></form>}
     </div>
+    {unavailable.length > 0 && <p role="alert" className="flash mb-4 text-sm">Niet alle gegevens konden worden geladen ({unavailable.join(", ")}). Deze onderdelen kunnen leeg of onvolledig lijken; vernieuw de pagina of probeer het later opnieuw.</p>}
+    {comps.length === 0 ? (environment === "production"
+      ? <EmptyProduction role={role} />
+      : <p className="card text-sm">Geen fictieve apparaten beschikbaar. Een beheerder kan de demodata verversen.</p>) : <div className="space-y-4">
+
+      <section className={`summary is-${summary.severity}`} aria-labelledby="samenvatting">
+        <Status severity={summary.severity} label={null} />
+        <div><h2 id="samenvatting">{summary.title}</h2><p>{summary.text}</p></div>
+        {issues.length > 0 && <a href="#aandacht" className="btn">Bekijk wat aandacht vraagt</a>}
+      </section>
+
+      <div className="stat-grid">
+        <Link href="/infrastructure/environment?status=active" className="stat-card healthy"><span className="stat-label"><Icon name="ok" />Online</span><div className="stat-value">{online}</div><div className="stat-note">van {comps.length}</div></Link>
+        <Link href="/infrastructure/environment?status=offline" className={`stat-card ${offline ? "critical" : ""}`}><span className="stat-label"><Icon name="critical" />Offline</span><div className="stat-value">{offline}</div><div className="stat-note">{offlineLocations.length === 1 ? offlineLocations[0] : offline ? "meerdere locaties" : "geen storing"}</div></Link>
+        <Link href="/infrastructure/environment?status=maintenance" className="stat-card"><span className="stat-label"><Icon name="info" />Onderhoud</span><div className="stat-value">{maintenance}</div><div className="stat-note">status onderhoud</div></Link>
+        <a href="#aandacht" className={`stat-card ${critical + warnings ? "warning" : ""}`}><span className="stat-label"><Icon name="warning" />Aandacht</span><div className="stat-value">{issues.length}</div><div className="stat-note">{critical} kritiek · {warnings} waarschuwing{issues.length - critical - warnings ? ` · ${issues.length - critical - warnings} overig` : ""}</div></a>
+        <Link href="/infrastructure/software" className={`stat-card ${outdated ? "warning" : ""}`}><span className="stat-label"><Icon name="clock" />Verouderd</span><div className="stat-value">{outdated}</div><div className="stat-note">software of firmware</div></Link>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="panel" id="aandacht" aria-labelledby="aandacht-kop">
+          <div className="panel-head"><h2 id="aandacht-kop">Wat aandacht vraagt<span className="count">{issues.length}</span></h2><Link href="/risks">Alle risico&apos;s</Link></div>
+          {issues.length ? <div className="overflow-x-auto"><table className="data-table">
+            <thead><tr><th scope="col">Ernst</th><th scope="col">Melding</th><th scope="col" className="hide-sm">Apparaat</th></tr></thead>
+            <tbody>{issues.slice(0, 8).map((issue) => <tr key={issue.key}>
+              <td><Status severity={issue.severity} /></td>
+              <td><Link href={issue.href}>{issue.title}</Link><span className="sub">{issue.detail}</span></td>
+              <td className="hide-sm">{issue.componentId && names[issue.componentId] ? <Link href={deviceHref(issue.componentId)}>{names[issue.componentId]}</Link> : <span className="text-mu">—</span>}</td>
+            </tr>)}</tbody>
+          </table>{issues.length > 8 && <p className="border-t border-ln px-3 py-2 text-xs text-mu">Nog {issues.length - 8} punten; zie Risico&apos;s en de apparatenlijst.</p>}</div>
+            : <p className="panel-body text-sm text-mu">Niets openstaand.</p>}
+        </section>
+
+        <section className="panel" aria-labelledby="gebeurtenissen-kop">
+          <div className="panel-head"><h2 id="gebeurtenissen-kop">Gebeurtenissen</h2><Link href="/infrastructure/history">Geschiedenis</Link></div>
+          {events.length ? <ul className="feed">{events.map((event) => <li key={event.id}>
+            <time dateTime={event.created_at}>{when(event.created_at)}</time>
+            <span><Status severity={eventSeverity(event.severity)} label={null} /><Link href={event.component_id ? deviceHref(event.component_id) : "/infrastructure/history"}>{event.message}</Link>
+              <small>{event.component_id ? `${names[event.component_id] ?? "Onbekend apparaat"} · ` : ""}{sourceLabel(event.source)}</small></span>
+          </li>)}</ul>
+            : audits.length ? <ul className="feed">{audits.map((audit) => <li key={audit.id}><time dateTime={audit.created_at}>{when(audit.created_at)}</time><span><Link href="/audit">{auditLabel(audit)}</Link></span></li>)}</ul>
+              : <p className="panel-body text-sm text-mu">Nog geen gebeurtenissen.</p>}
+        </section>
+      </div>
+
+      <MonitoringPanel period={period} selectedComponent={selectedComponent ?? "all"} devices={comps.map(({ id, name }) => ({ id, name }))} charts={charts} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section className="panel" aria-labelledby="locaties-kop">
+          <div className="panel-head"><h2 id="locaties-kop">Locaties</h2><Link href="/infrastructure/network">Netwerk</Link></div>
+          {locations.length ? locations.map((location) => {
+            const here = comps.filter((item) => item.location_id === location.id);
+            const parts = (["active", "maintenance", "offline"] as const).map((status) => ({ status, n: here.filter((item) => item.status === status).length, color: status === "active" ? "var(--ok)" : status === "offline" ? "var(--da)" : "var(--inf)" }));
+            const other = here.length - parts.reduce((sum, part) => sum + part.n, 0);
+            return <div key={location.id} className="location-row">
+              <b>{location.name}</b><span className="tabular text-mu">{plural(here.length, "apparaat", "apparaten")}</span>
+              <div className="bar" aria-hidden="true">{parts.map((part) => part.n ? <i key={part.status} style={{ width: `${(part.n / Math.max(here.length, 1)) * 100}%`, background: part.color }} /> : null)}</div>
+              <div className="counts">{parts.filter((part) => part.n).map((part) => <span key={part.status} className="inline-flex items-center gap-1"><ComponentStatus status={part.status} /><span className="tabular">{part.n}</span></span>)}{other > 0 && <span className="text-mu">{other} overig</span>}</div>
+            </div>;
+          }) : <p className="panel-body text-sm text-mu">Nog geen locaties vastgelegd.</p>}
+        </section>
+        <section className="panel" aria-labelledby="typen-kop">
+          <div className="panel-head"><h2 id="typen-kop">Apparaten per type</h2><Link href="/infrastructure/environment">Alle apparaten</Link></div>
+          <div className="px-4 pb-2">{byType.map(([type, n]) => <div key={type} className="distribution-row"><span>{TYPES[type] ?? type}</span><div className="distribution-track" aria-hidden="true"><i style={{ width: `${(n / maxType) * 100}%` }} /></div><b>{n}</b></div>)}</div>
+        </section>
+      </div>
+    </div>}
   </>;
 }
-

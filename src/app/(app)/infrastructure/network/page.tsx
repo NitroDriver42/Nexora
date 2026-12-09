@@ -62,7 +62,7 @@ export default async function NetworkInfrastructure() {
 
   return (
     <div className="space-y-4">
-      <div className="page-heading"><div><p className="eyebrow">Network infrastructure</p><h2>Netwerk</h2><p className="text-sm text-mu">Netwerkcomponenten, interfaces en verbindingen uit de gedeelde infrastructuurinventaris.</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
+      <div className="page-heading"><div><h2>Netwerk</h2><p className="text-sm text-mu">Netwerkcomponenten, interfaces en verbindingen uit de gedeelde infrastructuurinventaris.</p></div><Link href="/infrastructure/topology" className="btn">Open topologie</Link></div>
       <section className="card overflow-x-auto p-0">
         <table className="w-full min-w-[820px]"><thead><tr><th className="th">Apparaat</th><th className="th">Type / status</th><th className="th">IP / MAC</th><th className="th">Fabrikant / model</th><th className="th">Locatie</th></tr></thead>
           <tbody>{devices.map((device) => <tr key={device.id}>
@@ -107,7 +107,7 @@ export default async function NetworkInfrastructure() {
           {!connections.length && <tr><td className="td text-mu" colSpan={5}>Geen verbindingen met netwerkcomponenten geregistreerd.</td></tr>}
         </tbody></table></div>
       </section>
-      <p className="text-sm text-mu">Nieuwe apparaten, netwerkvelden en links beheer je via de gedeelde <Link className="text-ac underline" href="/infrastructure/environment">IT Environment</Link>- en <Link className="text-ac underline" href="/infrastructure/topology">topologie</Link>-functies.</p>
+      <p className="text-sm text-mu">Nieuwe apparaten, netwerkvelden en links beheer je via de gedeelde <Link className="text-ac underline" href="/infrastructure/environment">apparaten</Link>- en <Link className="text-ac underline" href="/infrastructure/topology">topologie</Link>-functies.</p>
     </div>
   );
 }

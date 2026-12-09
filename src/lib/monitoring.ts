@@ -9,7 +9,7 @@ export const PERIODS = [
 ] as const;
 
 export type Period = (typeof PERIODS)[number]["value"];
-export type ChartPoint = { at: string; value: number; componentId: string; source: MetricSample["source"] };
+export type ChartPoint = { at: string; value: number; componentId?: string; source?: MetricSample["source"] };
 export type ChartSeries = { key: string; label: string; color: string; points: ChartPoint[] };
 
 export function byTimeThenId(a: MetricSample, b: MetricSample) {
@@ -49,4 +49,22 @@ export function seriesFor(samples: MetricSample[], definitions: Omit<ChartSeries
 
 export function formatMetric(value: number | null, suffix = "%") {
   return value == null ? "—" : `${value.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}${suffix}`;
+}
+
+/** Tijdvak per periode voor public.metric_series (max. ~180 punten per reeks). */
+export const BUCKETS: Record<Period, string> = { "1h": "10 minutes", "6h": "10 minutes", "24h": "10 minutes", "7d": "4 hours", "30d": "4 hours" };
+
+export type RollupRow = { bucket: string; metric: string; avg_value: number; total_value: number; samples: number };
+
+/**
+ * Zet samengevatte rijen om naar grafiekreeksen. `field` kiest het gemiddelde over apparaten
+ * (bijv. CPU) of het totaal over apparaten (bijv. netwerkverkeer).
+ */
+export function seriesFromRollup(rows: RollupRow[], definitions: { key: string; label: string; color: string; field: "avg_value" | "total_value" }[]): ChartSeries[] {
+  return definitions.map(({ field, ...definition }) => ({
+    ...definition,
+    points: rows.filter((row) => row.metric === definition.key)
+      .sort((a, b) => new Date(a.bucket).getTime() - new Date(b.bucket).getTime())
+      .map((row) => ({ at: row.bucket, value: Number(row[field]) })),
+  }));
 }

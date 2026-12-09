@@ -3,11 +3,10 @@ import InfrastructureTabs from "./InfrastructureTabs";
 export default function InfrastructureLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-4">
-      <header className="page-heading">
+      <header className="page-heading mb-0">
         <div>
-          <p className="eyebrow">Infrastructure management</p>
-          <h1>IT Infrastructure</h1>
-          <p className="lead mb-0">Central management, monitoring and discovery of your complete IT infrastructure.</p>
+          <h1>Infrastructuur</h1>
+          <p className="text-sm">Apparaten, netwerk, software en metingen van je organisatie.</p>
         </div>
       </header>
       <InfrastructureTabs />

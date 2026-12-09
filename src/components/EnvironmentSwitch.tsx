@@ -23,12 +23,12 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
 
   const button = (value: Environment, label: string) => (
     <button type="button" aria-pressed={current === value} disabled={pending} onClick={() => select(value)}
-      className={`env-option rounded px-2 py-1 text-xs ${value === "demo" ? "is-demo" : ""} ${current === value ? "is-current font-bold" : "text-mu"}`}>{label}</button>
+      className={`env-option ${value === "demo" ? "is-demo" : ""} ${current === value ? "is-current" : ""}`}>{label}</button>
   );
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-1 rounded-md border border-ln bg-bg p-1" role="group" aria-label="Omgeving kiezen" aria-busy={pending}>
+      <div className="segmented" role="group" aria-label="Omgeving kiezen" aria-busy={pending}>
         {button("demo", "Demo")}
         {button("production", "Productie")}
       </div>

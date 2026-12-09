@@ -1,6 +1,6 @@
 # Ontwerpbrief NEXORA
 
-Status: concept (Fase 4, stap 1). De richting wordt pas vastgelegd na keuze D2 (ADR 0002).
+Status: vastgesteld (Fase 4, 2026-12-09). Keuze D2: een mix van A, B en C (§12, ADR 0002).
 
 ## 1. Doelgebruikers en taken
 
@@ -124,8 +124,26 @@ Ongeacht de keuze kunnen onderdelen worden gemengd (bijvoorbeeld de banner van B
 - Het "vastlopen" wordt onderzocht: hypothese is blur op veel kaarten plus het opnieuw tekenen van grote grafieken. Dit wordt gemeten vóór en na, met een performance-trace.
 - Tests: elke combinatie van stijl en modus (1 × 3) per kernscherm, als visuele regressie in Playwright, plus axe.
 
-## 11. Nog te beslissen
+## 11. Besluiten
 
-1. **D2**: richting A, B of C (of een benoemde mix).
-2. **Iconen**: eigen inline-set (geen afhankelijkheid) of `lucide-react` (nieuwe afhankelijkheid).
-3. **Themavoorkeur per gebruiker**: een kolom `theme_mode` in het profiel (additieve migratie) is akkoord, of de voorkeur blijft voorlopig alleen in een cookie.
+1. **D2**: mix van A, B en C (§12).
+2. **Iconen**: eigen set in `src/components/Icon.tsx`, geen nieuwe afhankelijkheid.
+3. **Themavoorkeur per gebruiker**: kolom `profiles.theme_mode` plus cookie `nexora_theme` (ADR 0003).
+
+## 12. Gekozen ontwerp
+
+Eis van de gebruiker: een mix van de drie richtingen die niet oogt als een AI-gegenereerd sjabloon. Dat vertaalt zich in wat er **niet** in zit: geen verlopen, glans, blur, gloed, paarse of teal accenten, decoratieve illustraties, emoji, ronde "pil"-knoppen of kaarten met grote schaduwen. Wat er wel in zit, komt uit het werk zelf:
+
+| Onderdeel | Herkomst | Waar |
+|---|---|---|
+| Zijbalk met iconen en groepen, compacte tabellen | A | `src/components/Nav.tsx`, `.data-table` |
+| Statustelling die naar een gefilterde lijst leidt | A, PRTG | `src/app/(app)/dashboard/page.tsx` |
+| Eén zin die de toestand samenvat | B | idem, `.summary` |
+| "Wat aandacht vraagt", op ernst gesorteerd | B, Zabbix | idem |
+| Gebeurtenissenfeed met tijd in monospace | C | `.feed` |
+| Monospace voor IP-adressen en getallen | C | `.mono`, `.stat-value` |
+| Locaties met verdeling online/onderhoud/offline | Meraki | dashboard, `.location-row` |
+
+Tokens (`src/app/globals.css`): koel grafiet (`--bg`, `--sf`, `--sf2`, `--ink`, `--mu`, `--ln`, `--ln2`), één accent (`--ac`), statuskleuren (`--ok`, `--wa`, `--da`, `--unk`, `--inf`) met lichte varianten, demo-oranje (`--demo`), hoeken 4/6/8 px, systeemfont en monospace. Contrast van statuskleuren op het vlak: Licht 5,4-6,1 : 1, Donker 6,9-8,5 : 1 (berekend; axe zonder fouten op 13 routes in beide modi).
+
+Gemeten effect op het "vastlopen" (§10): zie ADR 0010. Schermafbeeldingen van het resultaat zijn bij de fase-rapportage bekeken (dashboard, apparaten, detail, monitoring, topologie, risico's, instellingen; Licht en Donker; 390 px).

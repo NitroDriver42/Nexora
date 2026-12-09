@@ -70,7 +70,7 @@ export default async function HardwarePage({ searchParams }: { searchParams: Pro
       <div className="page-heading">
         <div>
           <p className="eyebrow">Inventarisbeheer</p>
-          <h2>Hardware Inventory</h2>
+          <h2>Hardware</h2>
           <p className="lead mb-0">Beheer fysieke en virtuele apparaten in je organisatie.</p>
         </div>
         <span className="tag">{count ?? 0} apparaten</span>

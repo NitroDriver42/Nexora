@@ -166,9 +166,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 ## Thema en prestatieregels
 
-- `<html>` kiest `data-skin="aero|console"` en een `dark`-klasse. Local storage wordt pas na laden gelezen voor toggles; het bootstrap-script voorkomt flitsen.
-- Aero en Console zijn uitsluitend variabelgedreven. Alle kleuren en hoeken staan in `globals.css`.
-- Achtergrond is één vaste laag. Blur is beperkt tot zijbalk, werkbalk en auth-panel. Geen `:has()`, geen doorlopende achtergrondanimaties.
+- Eén stijl, drie modi (ADR 0003): Systeem (standaard), Licht, Donker. De server zet `data-mode` (en bij Donker `class="dark"`) uit het cookie `nexora_theme`; het initscript regelt alleen Systeem. Keuze opslaan: `setThemeMode` (`src/app/theme-actions.ts`), ook in `profiles.theme_mode`; na inloggen zet `syncThemeCookieFromProfile` het cookie.
+- Alle kleuren, hoeken en lettertypen zijn variabelen in `globals.css` (zie `docs/DESIGN.md`). Geen blur, verlopen of glans.
+- Status altijd via `<Status>`/`<ComponentStatus>` (`src/components/Status.tsx`): icoon plus woord. Iconen alleen uit `src/components/Icon.tsx`.
+- Grafieken: `MetricChart` met hoogstens 2-3 reeksen; geen punt per meting. Dashboards halen samengevatte reeksen via `loadRollup` (`src/lib/metrics-server.ts`, RPC `metric_series`), niet via ruwe `metric_samples`.
 - Ondersteun prefers-reduced-transparency en prefers-reduced-motion. Gebruik `SubmitButton` voor formuliervoortgang.
 
 ## Automatisering en demodata
@@ -227,3 +228,8 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Lege productie**: gebruik `<EmptyProduction role={role} />` (`src/components/EmptyProduction.tsx`); toon nooit nepcijfers.
 - **Wisselen**: `switchDestination` (`src/lib/environment.ts`) bepaalt de bestemming; `SwitchNotice` toont de bevestiging. Demo heeft de oranje indicator.
 - **Lektest**: nieuwe pagina's toevoegen aan `ROUTES` in `e2e/leak.spec.ts`.
+
+## 10e. Fase 4 (2026-12-09): ontwerpsysteem en thema
+- Ontwerp: `docs/DESIGN.md` (gekozen: mix van A/B/C, §12). Nieuwe schermen: `panel`/`panel-head`, `data-table`, `segmented`, `stat-grid`, `feed`; IP-adressen en waarden met `mono`.
+- Migratie `20261212000000_phase4_theme_and_metric_series.sql`: `profiles.theme_mode` en `public.metric_series(org, metrics[], from, bucket, component?)` (security definer, controleert `app.is_member` één keer; max. 1000 tijdvakken, 31 dagen, 4 meetwaarden). Test: `supabase/tests/phase4_smoke.sql`.
+- UI-teksten Nederlands; navigatie in `src/components/Nav.tsx`, tabbladen infrastructuur in `InfrastructureTabs.tsx`.

@@ -1,42 +1,84 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ChartSeries } from "@/lib/monitoring";
 import { sourceLabel } from "@/lib/types";
 
-type Props = { title: string; unit: string; series: ChartSeries[]; componentNames: Record<string, string> };
+type Props = { title: string; unit: string; series: ChartSeries[]; componentNames?: Record<string, string>; note?: string };
 
+const W = 600, H = 180, L = 44, R = 8, T = 10, B = 24;
 const numeric = (value: number) => value.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
+// Langer dan 36 uur: datum; anders dag en tijd, zodat "15:26 … 15:16" niet verwarrend is.
+const time = (at: number, long: boolean) => new Date(at).toLocaleString("nl-NL", long ? { day: "numeric", month: "short" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function MetricChart({ title, unit, series, componentNames }: Props) {
-  const [selected, setSelected] = useState<{ label: string; at: string; value: number; componentId: string; source: string } | null>(null);
-  const points = useMemo(() => series.flatMap((item) => item.points), [series]);
+/**
+ * Lijngrafiek zonder punt per meting: één pad per reeks en één cursor. Een punt per meting
+ * (honderden focusbare SVG-elementen) maakte het dashboard traag (docs/DESIGN.md §10).
+ * Muis of pijltjestoetsen verplaatsen de cursor; de uitlezing staat als tekst onder de grafiek.
+ */
+export default function MetricChart({ title, unit, series, componentNames = {}, note }: Props) {
+  const visible = useMemo(() => series.filter((item) => item.points.length), [series]);
+  const times = useMemo(() => [...new Set(visible.flatMap((item) => item.points.map((point) => new Date(point.at).getTime())))].sort((a, b) => a - b), [visible]);
+  const [cursor, setCursor] = useState<number | null>(null);
+
   const extent = useMemo(() => {
-    if (!points.length) return null;
-    const times = points.map((point) => new Date(point.at).getTime());
-    const values = points.map((point) => point.value);
-    return { minTime: Math.min(...times), maxTime: Math.max(...times), minValue: Math.min(0, ...values), maxValue: Math.max(1, ...values) };
-  }, [points]);
-  const x = (at: string) => !extent || extent.maxTime === extent.minTime ? 28 : 28 + ((new Date(at).getTime() - extent.minTime) / (extent.maxTime - extent.minTime)) * 252;
-  const y = (value: number) => !extent || extent.maxValue === extent.minValue ? 70 : 8 + (1 - (value - extent.minValue) / (extent.maxValue - extent.minValue)) * 62;
-  const stats = (item: ChartSeries) => item.points.length ? { min: Math.min(...item.points.map((p) => p.value)), max: Math.max(...item.points.map((p) => p.value)), avg: item.points.reduce((sum, p) => sum + p.value, 0) / item.points.length } : null;
+    if (!times.length) return null;
+    const values = visible.flatMap((item) => item.points.map((point) => point.value));
+    const max = Math.max(1, ...values);
+    // Ronde bovengrens zodat de as leesbaar blijft.
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    return { minTime: times[0], maxTime: times[times.length - 1], max: Math.ceil(max / step) * step };
+  }, [times, visible]);
 
-  return <section className="monitor-chart card">
-    <div className="mb-3 flex items-start justify-between gap-3"><div><h2>{title}</h2><p className="text-xs text-mu">Klik op een meetpunt voor de bron en tijd.</p></div><span className="text-xs text-mu">{unit}</span></div>
-    {!extent ? <p className="py-8 text-center text-sm text-mu">Geen metingen beschikbaar voor de gekozen periode.</p> : <>
-      <svg viewBox="0 0 300 92" className="h-44 w-full overflow-visible" role="img" aria-label={`${title}, interactieve meetgrafiek`}>
-        {[8, 39, 70].map((line) => <line key={line} x1="28" y1={line} x2="280" y2={line} className="stroke-ln" strokeWidth=".6" />)}
-        <text x="0" y="12" className="fill-mu text-[7px]">{numeric(extent.maxValue)}</text><text x="0" y="73" className="fill-mu text-[7px]">{numeric(extent.minValue)}</text>
-        {series.map((item, seriesIndex) => {
-          const path = item.points.map((point, index) => `${index ? "L" : "M"}${x(point.at)},${y(point.value)}`).join(" ");
-          return <g key={`${item.label}-${item.key}-${seriesIndex}`}><path d={path} fill="none" stroke={item.color} strokeWidth="1.8" vectorEffect="non-scaling-stroke" />
-            {item.points.map((point, pointIndex) => <circle key={`${point.componentId}-${point.at}-${point.value}-${pointIndex}`} cx={x(point.at)} cy={y(point.value)} r="2.6" fill={item.color} className="cursor-pointer focus:outline-none" tabIndex={0}
-              onClick={() => setSelected({ label: item.label, ...point })} onKeyDown={(event) => event.key === "Enter" && setSelected({ label: item.label, ...point })}><title>{`${item.label}: ${numeric(point.value)} ${unit}`}</title></circle>)}
-          </g>;
-        })}
+  if (!extent) return <section className="panel monitor-chart"><div className="panel-head"><h2>{title}</h2><span className="text-xs text-mu">{unit}</span></div><p className="panel-body py-10 text-center text-sm text-mu">Geen metingen in de gekozen periode.</p></section>;
+
+  const span = extent.maxTime - extent.minTime || 1;
+  const x = (at: number) => L + ((at - extent.minTime) / span) * (W - L - R);
+  const y = (value: number) => T + (1 - value / extent.max) * (H - T - B);
+  const long = span > 36 * 3600_000;
+  const at = cursor == null ? null : times[cursor];
+  const pointAt = (item: ChartSeries) => at == null ? undefined : item.points.find((point) => new Date(point.at).getTime() === at);
+
+  const move = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const target = extent.minTime + ((event.clientX - box.left) / box.width * W - L) / (W - L - R) * span;
+    let best = 0;
+    for (let i = 1; i < times.length; i++) if (Math.abs(times[i] - target) < Math.abs(times[best] - target)) best = i;
+    setCursor(best);
+  };
+  const key = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      setCursor((current) => Math.max(0, Math.min(times.length - 1, (current ?? times.length) + (event.key === "ArrowRight" ? 1 : -1))));
+    } else if (event.key === "Home") setCursor(0);
+    else if (event.key === "End") setCursor(times.length - 1);
+    else if (event.key === "Escape") setCursor(null);
+  };
+  const latest = (item: ChartSeries) => item.points[item.points.length - 1];
+
+  return <section className="panel monitor-chart">
+    <div className="panel-head"><h2>{title}</h2><span className="text-xs text-mu">{note ?? unit}</span></div>
+    <div className="panel-body pt-3">
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" tabIndex={0}
+        aria-label={`${title}. ${visible.map((item) => `${item.label}: laatste waarde ${numeric(latest(item).value)} ${unit}`).join("; ")}. Gebruik de pijltjestoetsen om door de tijd te lopen.`}
+        onPointerMove={move} onPointerLeave={() => setCursor(null)} onKeyDown={key} onBlur={() => setCursor(null)}>
+        {[0, .5, 1].map((fraction) => <g key={fraction}><line className="grid" x1={L} x2={W - R} y1={y(extent.max * fraction)} y2={y(extent.max * fraction)} vectorEffect="non-scaling-stroke" />
+          <text className="axis" x={L - 6} y={y(extent.max * fraction) + 4} textAnchor="end">{numeric(extent.max * fraction)}</text></g>)}
+        <text className="axis" x={L} y={H - 6}>{time(extent.minTime, long)}</text>
+        <text className="axis" x={W - R} y={H - 6} textAnchor="end">{time(extent.maxTime, long)}</text>
+        {visible.map((item, index) => <path key={item.key + item.label} className={index % 2 ? "s2" : "s1"} fill="none" strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
+          style={index > 1 ? { stroke: item.color } : undefined}
+          d={item.points.map((point, i) => `${i ? "L" : "M"}${x(new Date(point.at).getTime()).toFixed(1)},${y(point.value).toFixed(1)}`).join("")} />)}
+        {at != null && <line className="cursor" x1={x(at)} x2={x(at)} y1={T} y2={H - B} vectorEffect="non-scaling-stroke" />}
       </svg>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{series.filter((item) => item.points.length).map((item, index) => { const summary = stats(item)!; return <span key={`${item.label}-${item.key}-${index}`}><i className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: item.color }} />{item.label}: gem. {numeric(summary.avg)}, piek {numeric(summary.max)}, min. {numeric(summary.min)}</span>; })}</div>
-      {selected && <p className="mt-3 border-t border-ln pt-3 text-xs"><b>{selected.label}</b>: {numeric(selected.value)} {unit} op {new Date(selected.at).toLocaleString("nl-NL")}, {componentNames[selected.componentId] ?? "onbekend apparaat"} <span className="text-mu">({sourceLabel(selected.source as "manual" | "integration" | "demo")})</span></p>}
-    </>}
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+        <div className="chart-legend">{visible.map((item, index) => <span key={item.key + item.label}><i style={{ background: index > 1 ? item.color : `var(--chart-${index + 1})` }} />{item.label}</span>)}</div>
+        <p className="chart-readout" aria-live="polite">{at == null
+          ? <>Nu: {visible.map((item) => `${item.label} ${numeric(latest(item).value)} ${unit}`).join(" · ")}</>
+          : <>{new Date(at).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}: {visible.map((item) => { const point = pointAt(item); return `${item.label} ${point ? `${numeric(point.value)} ${unit}` : "—"}`; }).join(" · ")}
+            {visible.length === 1 && pointAt(visible[0])?.componentId && <span className="text-mu"> · {componentNames[pointAt(visible[0])!.componentId!] ?? "onbekend apparaat"}{pointAt(visible[0])?.source ? ` (${sourceLabel(pointAt(visible[0])!.source!)})` : ""}</span>}</>}
+        </p>
+      </div>
+    </div>
   </section>;
 }

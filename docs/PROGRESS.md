@@ -8,7 +8,7 @@
 | 2b: overig fundament | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md` |
 | 3: demo als sandbox-organisatie | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0001 |
 | 3b: demo-dataset, lege productie, lektest | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0009, `docs/ERD.md` |
-| 4: ontwerp en thema's | Stap 1 (ontwerpbrief, drie richtingen) op branch `fase-4`; wacht op keuze D2 | `docs/DESIGN.md`, ADR 0002 |
+| 4: ontwerp en thema's | Afgerond op branch `fase-4` (keuze D2: mix A/B/C), wacht op akkoord | `docs/DESIGN.md`, ADR 0002, 0003, 0010 |
 | 5 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -18,4 +18,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Keuze D2 (richting A, B of C), iconenset en themavoorkeur per gebruiker; daarna Fase 4 stap 2: designsysteem, Systeem/Licht/Donker, Aero en dode CSS verwijderen, onderzoek "vastlopen". De contractstap (`is_demo` verwijderen) kan pas als iedere database de Fase 3-migratie heeft gedraaid.
+Na akkoord op Fase 4: merge naar `main`, daarna Fase 5 (zie master prompt). Lokaal eerst `npx supabase migration up --local`. De contractstap (`is_demo` verwijderen) kan pas als iedere database de Fase 3-migratie heeft gedraaid.
