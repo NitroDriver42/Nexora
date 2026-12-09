@@ -20,10 +20,11 @@ select public.add_member_by_email(:'org', 'viewer@test.nl', 'viewer');
 select public.create_demo_organization(:'org');
 
 do $$ begin
-  assert (select count(*) from components) = 11, 'demo moet 11 componenten bevatten';
-  assert (select count(*) from dependencies) = 10, 'demo moet 10 afhankelijkheden bevatten';
-  assert (select count(*) from impact_of((select id from components where name like 'FW-01%'))) = 10, 'uitval firewall raakt 10 componenten';
-  assert (select count(*) from risk_findings) = 7, 'demo moet 7 regelrisicos opleveren';
+  -- Fase 3b: centrale demo-dataset (app.demo_catalog), deterministisch.
+  assert (select count(*) from components) = 94, 'demo moet 94 apparaten bevatten';
+  assert (select count(*) from dependencies) = 61, 'demo moet 61 afhankelijkheden bevatten';
+  assert (select count(*) from impact_of((select id from components where name like 'FW-01%'))) = 55, 'uitval firewall raakt 55 apparaten';
+  assert (select count(*) from risk_findings) = 22, 'demo moet 22 regelrisicos opleveren';
   assert (select count(*) from audit_log) > 0, 'admin moet de auditlog kunnen lezen';
 end $$;
 
@@ -33,7 +34,7 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 set local role authenticated;
 do $$ declare ok boolean := false; begin
   insert into components (org_id, name, type) select id, 'SRV-NIEUW', 'server' from organizations where kind = 'demo';
-  assert (select count(*) from components) = 12, 'engineer moet kunnen toevoegen';
+  assert (select count(*) from components) = 95, 'engineer moet kunnen toevoegen';
   begin perform public.add_member_by_email((select id from organizations where kind = 'production'), 'vreemde@test.nl', 'viewer');
   exception when others then ok := true; end;
   assert ok, 'engineer mag geen leden toevoegen';
@@ -44,12 +45,12 @@ reset role;
 select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
 set local role authenticated;
 do $$ declare ok boolean := false; begin
-  assert (select count(*) from components) = 12, 'viewer moet kunnen lezen';
+  assert (select count(*) from components) = 95, 'viewer moet kunnen lezen';
   begin insert into components (org_id, name, type) select id, 'HACK', 'server' from organizations where kind = 'demo';
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'viewer mag niet toevoegen';
   delete from components where name = 'WS-ADM-01';
-  assert (select count(*) from components) = 12, 'viewer mag niet verwijderen';
+  assert (select count(*) from components) = 95, 'viewer mag niet verwijderen';
   assert (select count(*) from audit_log) = 0, 'viewer mag de auditlog niet zien';
 end $$;
 
