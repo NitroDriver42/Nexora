@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildCsp, THEME_SCRIPT_HASH } from "@/lib/csp";
-import { themeInitScript } from "@/lib/theme";
+import { parseThemeMode, themeInitScript } from "@/lib/theme";
 
 describe("thema-initscript", () => {
   it("staat met zijn sha256-hash in de CSP, anders blokkeert de browser het script", () => {
@@ -9,9 +9,19 @@ describe("thema-initscript", () => {
     expect(THEME_SCRIPT_HASH).toBe(`sha256-${hash}`);
   });
 
-  it("leest localStorage alleen binnen try/catch en volgt het systeemthema", () => {
-    expect(themeInitScript).toMatch(/try\{[^}]*localStorage\.getItem\("skin"\)/);
+  it("leest de modus uit data-mode (door de server gezet) en volgt het systeemthema", () => {
+    expect(themeInitScript).toContain('getAttribute("data-mode")');
     expect(themeInitScript).toContain('addEventListener("change"');
+    expect(themeInitScript).not.toContain("localStorage");
+    expect(themeInitScript).not.toContain("skin");
+  });
+});
+
+describe("parseThemeMode", () => {
+  it("accepteert alleen light en dark; al het andere is Systeem", () => {
+    expect(parseThemeMode("light")).toBe("light");
+    expect(parseThemeMode("dark")).toBe("dark");
+    for (const value of ["system", "aero", "auto", "", undefined, null, "DARK"]) expect(parseThemeMode(value)).toBe("system");
   });
 });
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## Fase 4, stap 2 (2026-12-09): ontwerpsysteem, thema en "vastlopen"
+Migratie `supabase/migrations/20261212000000_phase4_theme_and_metric_series.sql` (ADR 0002, 0003, 0010).
+- **Uiterlijk**: één stijl (mix van richting A, B en C) met tokens in `src/app/globals.css`; Aero, Console en Frutiger verwijderd. Zijbalk met iconen, compacte tabellen, status met icoon en woord, monospace voor IP-adressen en getallen.
+- **Weergave**: Systeem (standaard), Licht en Donker; per gebruiker bewaard (`profiles.theme_mode`) en zonder flits door de server gerenderd.
+- **Dashboard**: samenvatting in één zin, statustelling, "Wat aandacht vraagt", gebeurtenissenfeed, locaties, twee grafieken met elk hoogstens twee reeksen.
+- **Vastlopen opgelost**: grafieken gebruiken samengevatte reeksen (`metric_series`) in plaats van 1000 losse punten; pagina 4× kleiner, verversen blokkeert de browser niet meer merkbaar.
+- **Nederlands**: navigatie, tabbladen en koppen ("IT Infrastructure", "Topology", "Risk & Insights" e.d.) vertaald.
+- **Tests**: `supabase/tests/phase4_smoke.sql`, `e2e/theme.spec.ts` (keuze per gebruiker, axe in Licht en Donker), bijgewerkte themetests.
+
+## Fase 4, stap 1 (2026-12-09): ontwerpbrief en drie richtingen
+- `docs/DESIGN.md`: doelgebruikers, analyse van de huidige UI, tonaliteit, hiërarchie, dichtheid, statussysteem, iconen, thema-aanpak.
+- `docs/design/`: generator en schermafbeeldingen van drie richtingen (dashboard, tabel, detail). Alleen documentatie; de applicatie is niet gewijzigd.
+
 ## Fase 3b (2026-12-09): demo-dataset, netwerkmodel, lege productie en lektest
 Migratie `supabase/migrations/20261211000000_phase3b_demo_dataset.sql` (ADR 0009).
 - **Netwerkmodel**: tabellen `locations` en `networks` (subnet, VLAN, gateway, DNS) met RLS en samengestelde FK's. Apparaten krijgen locatie, netwerk, afdeling, aanschafdatum en garantie. De database controleert dat het IP in het netwerk ligt en dat het netwerk bij de locatie van het apparaat hoort.

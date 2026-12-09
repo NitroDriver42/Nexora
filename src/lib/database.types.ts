@@ -957,17 +957,20 @@ export type Database = {
           created_at: string;
           full_name: string | null;
           id: string;
+          theme_mode: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           full_name?: string | null;
           id: string;
+          theme_mode?: string;
         };
         Update: {
           created_at?: string;
           full_name?: string | null;
           id?: string;
+          theme_mode?: string;
         };
         Relationships: [];
       };
@@ -1229,6 +1232,22 @@ export type Database = {
         Returns: {
           component_id: string;
           depth: number;
+        }[];
+      };
+      metric_series: {
+        Args: {
+          p_bucket: string;
+          p_component?: string;
+          p_from: string;
+          p_metrics: string[];
+          p_org: string;
+        };
+        Returns: {
+          avg_value: number;
+          bucket: string;
+          metric: string;
+          samples: number;
+          total_value: number;
         }[];
       };
       reject_task: { Args: { p_task: string }; Returns: undefined };

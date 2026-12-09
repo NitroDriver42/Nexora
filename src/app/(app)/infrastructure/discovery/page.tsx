@@ -43,7 +43,7 @@ export default async function DiscoveryPage() {
       {editor && <HardwareScanner onSave={saveDetectedHardware} />}
       <section className="card">
         <div className="page-heading">
-          <div><p className="section-kicker">Agentregister</p><h2>Discovery &amp; Agents</h2><p className="text-sm text-mu">Toegang is geregistreerd; de lokale agent is niet permanent verbonden.</p></div>
+          <div><p className="section-kicker">Agentregister</p><h2>Detectie en agents</h2><p className="text-sm text-mu">Toegang is geregistreerd; de lokale agent is niet permanent verbonden.</p></div>
           <span className="tag">{agents.length} agents</span>
         </div>
         <div className="mt-3 overflow-x-auto">

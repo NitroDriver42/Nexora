@@ -2,11 +2,12 @@ import { getContext } from "@/lib/org";
 import { updateOrg } from "../actions";
 import ThemeToggle from "@/components/ThemeToggle";
 import Link from "next/link";
+import { currentThemeMode } from "@/lib/theme-server";
 import SubmitButton from "@/components/SubmitButton";
 
 
 export default async function Settings() {
-  const { org, role } = await getContext();
+  const [{ org, role }, mode] = await Promise.all([getContext(), currentThemeMode()]);
   const admin = role === "admin";
   const s = (org.settings as Record<string, unknown> | null) ?? {};
   const dis = !admin;
@@ -44,7 +45,7 @@ export default async function Settings() {
           <input id="cert" type="number" name="cert" min={1} defaultValue={asNum("cert_warn_days", 30)} disabled={dis} className="input mt-1" />
           {admin && <SubmitButton className="btn-primary self-start">Opslaan</SubmitButton>}
         </form>
-        <section className="card text-sm"><h2>Uiterlijk en weergave</h2><ThemeToggle /></section>
+        <section className="card text-sm"><h2>Weergave</h2><p className="mb-3 mt-1 text-mu">Systeem volgt de instelling van je computer. Je keuze wordt in je profiel bewaard en geldt op elk apparaat waarop je inlogt.</p><ThemeToggle initial={mode} /></section>
         <section className="card text-sm">
           <h2>Leden</h2>
           <p className="lead">Leden en toegangsrechten worden centraal beheerd.</p>

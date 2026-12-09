@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient, type AppSupabaseClient } from "@/lib/supabase/server";
 import { authRateLimitKeys, clientIp, safeNext, waitMessage } from "@/lib/security";
 import { logError } from "@/lib/log";
+import { syncThemeCookieFromProfile } from "@/app/theme-actions";
 
 const back = (kind: "error" | "message", text: string, next?: string): never => {
   const extra = next && next !== "/dashboard" ? `&next=${encodeURIComponent(next)}` : "";
@@ -28,8 +29,9 @@ export async function signIn(fd: FormData) {
   const next = safeNext(fd.get("next"));
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) back("error", "Vul een geldig e-mailadres en wachtwoord van minimaal 8 tekens in.", next);
   await guard(supabase, "login", email, next);
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) back("error", "Inloggen mislukt: controleer e-mailadres en wachtwoord.", next);
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return back("error", "Inloggen mislukt: controleer e-mailadres en wachtwoord.", next);
+  await syncThemeCookieFromProfile(data.user.id);
   redirect(next);
 }
 

@@ -4,29 +4,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const SECTIONS = [
-  ["/infrastructure", "Overview"],
+  ["/infrastructure", "Overzicht"],
+  ["/infrastructure/environment", "Apparaten"],
   ["/infrastructure/hardware", "Hardware"],
-  ["/infrastructure/discovery", "Discovery & Agents"],
   ["/infrastructure/software", "Software"],
-  ["/infrastructure/environment", "IT Environment"],
-  ["/infrastructure/network", "Network"],
-  ["/infrastructure/topology", "Topology"],
+  ["/infrastructure/network", "Netwerk"],
+  ["/infrastructure/topology", "Topologie"],
   ["/infrastructure/monitoring", "Monitoring"],
-  ["/infrastructure/history", "History"],
+  ["/infrastructure/discovery", "Detectie en agents"],
+  ["/infrastructure/history", "Geschiedenis"],
 ] as const;
 
 export default function InfrastructureTabs() {
   const pathname = usePathname();
   return (
-    <nav className="hardware-tabs" aria-label="IT Infrastructure">
+    <nav className="hardware-tabs" aria-label="Onderdelen van infrastructuur">
       {SECTIONS.map(([href, label]) => {
         const active = pathname === href || (href !== "/infrastructure" && pathname.startsWith(`${href}/`));
-        return (
-          <Link href={href} key={href} aria-current={active ? "page" : undefined}
-            className={active ? "bg-acs font-bold text-ac" : undefined}>
-            {label}
-          </Link>
-        );
+        return <Link href={href} key={href} aria-current={active ? "page" : undefined}>{label}</Link>;
       })}
     </nav>
   );

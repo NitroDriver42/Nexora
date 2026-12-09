@@ -19,7 +19,7 @@ export default async function Risks() {
     .filter((risk) => risk.component_id === null || visibleIds.has(risk.component_id));
   return (
     <>
-      <h1>Risk &amp; Insights</h1>
+      <h1>Risico&apos;s</h1>
       <p className="lead">Regelrisico’s verdwijnen vanzelf zodra je de gegevens aanpast. Handmatige risico’s volg je zelf op.</p>
       {canEdit(role) && (
         <form action={addRisk} className="card mb-4 flex flex-wrap gap-2">

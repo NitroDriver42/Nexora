@@ -22,7 +22,7 @@ export default async function Page() {
   }));
   const editable = canEdit(role);
   return <>
-    <div className="page-heading"><div><p className="eyebrow">Infrastructure map · {environment === "demo" ? "Demo-omgeving" : "Productieomgeving"}</p><h1>Topologie</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve fysieke en logische infrastructuur." : comps.length ? "Werkelijke productie-infrastructuur." : "Werkelijke productie-infrastructuur, nog zonder aangesloten apparaten."}</p></div></div>
+    <div className="page-heading"><div><h1>Topologie</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve fysieke en logische infrastructuur." : comps.length ? "Werkelijke productie-infrastructuur." : "Werkelijke productie-infrastructuur, nog zonder aangesloten apparaten."}</p></div></div>
     {environment === "production" && !comps.length && <EmptyProduction role={role} />}
     {editable && <TopologyInventoryForm devices={comps.map(({ id, name, type }) => ({ id, name, type }))} />}
     <Topology components={items} deps={(dependenciesResult.data ?? []) as Dep[]} connections={(connectionsResult.data ?? []) as TopologyConnection[]} editable={editable} />

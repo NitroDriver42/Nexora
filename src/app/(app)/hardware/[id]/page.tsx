@@ -88,7 +88,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
 
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/infrastructure/hardware" className="text-ac hover:underline">← Hardware Inventory</Link></p>
+      <p className="mb-2 text-sm"><Link href="/infrastructure/hardware" className="text-ac hover:underline">← Hardware</Link></p>
       <div className="page-heading">
         <div><p className="eyebrow">{categoryLabel}</p><h1>{component.name}</h1>
           <p className="lead mb-0">{[component.vendor, component.model, component.hostname].filter(Boolean).join(" · ") || "Geen extra identificatiegegevens"}</p>

@@ -20,5 +20,9 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Fictieve gebruikers per rol in de demo (§6.3) | 3b | Accounts zijn echte Auth-gebruikers; ontwerpkeuze nodig |
 | Topologie met 90+ apparaten is druk (werkplekken, draadloze lijnen) | 3b (screenshot) | Fase 5: groeperen per locatie/netwerk, filters |
 | Apparatenlijst prefetcht elke zichtbare detaillink (tientallen RSC-verzoeken) | 3b (browsercontrole) | Fase 5: `prefetch={false}` of paginering bij server-side tabellen |
-| Horizontale overloop op 390 px (dashboard, kop) | 3b (screenshot, bestond al) | Fase 4 (§11.2 responsief vanaf 390 px) |
+| ~~Horizontale overloop op 390 px (dashboard, kop)~~ | 3b | Opgelost in Fase 4 (schermafbeelding mobiel) |
 | Lektest voor de AI-route met gegevens (vraagt een OpenAI-sleutel of een nep-API) | 3b | Zonder sleutel laadt de route geen gegevens; code filtert op `orgId` |
+| Risico's, hardware, automatisering, toegang en auditlog nog als kaartlijst in plaats van tabel met `<Status>` | 4 | Volgende fase die deze schermen raakt |
+| Grafiekas op 390 px is klein (SVG schaalt mee) | 4 (schermafbeelding mobiel) | Aparte mobiele weergave of as-labels verbergen |
+| Visuele regressie (schermafbeelding-vergelijking) in CI | 4 | Vraagt referentiebeelden per OS-renderer; nu handmatig bekeken |
+| Detailpagina apparaat: formulier en relaties naar de indeling uit de mockups (tabbladen, gegevenslijst) | 4 | Fase 5 |
