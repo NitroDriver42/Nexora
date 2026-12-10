@@ -48,8 +48,9 @@ In de productiebuild (Next 15.5.29) bleef de client-router na een server-actie m
 
 Gemeten met Playwright tegen `next start`:
 - Hoe vaak het hing:
-  - wijzigen van een alertregel: 0 van 6 tot 4 van 5 keer goed;
-  - "Regel toevoegen" (gewone formulieractie): 0 van 4 goed;
+  - wijzigen van een alertregel met `revalidatePath`: 2 van 5 en 2 van 3 keer goed;
+  - hetzelfde in testvarianten zonder `revalidatePath`, met `router.refresh()` of navigeren: 0 van 6 goed per variant;
+  - "Regel toevoegen" (gewone formulieractie, in uitgeklede testvarianten van de pagina): 0 van 4 goed;
   - het bestaande organisatieformulier op Instellingen: 1 van 3 keer vast.
 - Wat het niet was:
   - `.bind` en `searchParams`;
@@ -65,7 +66,7 @@ Gemeten met Playwright tegen `next start`:
 Dit is waarschijnlijk dezelfde oorzaak als R11 ("apparaat toevoegen" uit Fase 3). Een upgrade naar Next 16 kan het oplossen, maar vraagt een eigen akkoord (R7, BACKLOG).
 
 ## Gevolgen
-- Na een actie op de alertpagina's en bij Meldingen op Instellingen herlaadt de pagina (± een halve seconde). Fouten tonen zonder herladen, en de invoer blijft staan.
+- Na een actie op de alertpagina's en bij Meldingen op Instellingen herlaadt de pagina volledig (de extra laadtijd is niet gemeten). Fouten tonen zonder herladen, en de invoer blijft staan.
 - Alerts hangen af van pg_cron (R21): een melding komt hoogstens ongeveer een minuut na de meting.
 - `app.purge_alerting` ruimt dagelijks op: verzonden, mislukte en overgeslagen outbox-rijen na 30 dagen, opgeloste alerts en statusgeschiedenis na 400 dagen. Rijen met status `pending` blijven staan tot er een verzender is. De rate limit begrenst ze op 20 per ontvanger per uur (R23).
 - Terugdraaien staat onderaan de migratie `20261214000000_phase6b_alerts_maintenance_outbox.sql`.
