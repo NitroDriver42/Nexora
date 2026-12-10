@@ -18,14 +18,16 @@ export function buildCsp(nonce: string, development: boolean): string {
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, `'${THEME_SCRIPT_HASH}'`];
   // React Refresh in `next dev` gebruikt eval; in productie nooit.
   if (development) scriptSrc.push("'unsafe-eval'");
+  const connectSrc = ["'self'", "https://*.supabase.co", "wss://*.supabase.co"];
+  // Alleen voor hot reload en een lokale Supabase tijdens het ontwikkelen.
+  if (development) connectSrc.push("http://127.0.0.1:*", "http://localhost:*", "ws://127.0.0.1:*", "ws://localhost:*");
   return [
     "default-src 'self'",
     `script-src ${scriptSrc.join(" ")}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.supabase.co",
     "font-src 'self' data:",
-    // Loopback is nodig voor de lokale Windows-agent (docs/WINDOWS_AGENT.md).
-    "connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:* https://*.supabase.co wss://*.supabase.co",
+    `connect-src ${connectSrc.join(" ")}`,
     "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'self'",

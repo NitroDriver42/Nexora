@@ -5,13 +5,14 @@ import { HARDWARE_CATEGORIES, type HardwareCategory } from "@/lib/hardware";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
+  initialCategory?: HardwareCategory;
 };
 
 const NETWORK_CATEGORIES: HardwareCategory[] = ["network_switch", "router", "firewall", "nas", "access_point", "printer"];
 const COMPUTE_CATEGORIES: HardwareCategory[] = ["laptop", "desktop", "server", "virtual_machine"];
 
-export default function HardwareCreateForm({ action }: Props) {
-  const [category, setCategory] = useState<HardwareCategory>("laptop");
+export default function HardwareCreateForm({ action, initialCategory = "laptop" }: Props) {
+  const [category, setCategory] = useState<HardwareCategory>(initialCategory);
   const isNetwork = NETWORK_CATEGORIES.includes(category);
   const isCompute = COMPUTE_CATEGORIES.includes(category);
 

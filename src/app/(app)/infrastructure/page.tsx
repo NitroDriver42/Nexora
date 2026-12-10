@@ -2,7 +2,7 @@ import Link from "next/link";
 import MetricChart from "@/components/MetricChart";
 import { getContext } from "@/lib/org";
 import { seriesFor } from "@/lib/monitoring";
-import { HARDWARE_CATEGORIES } from "@/lib/hardware";
+import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import EmptyProduction from "@/components/EmptyProduction";
 import { STATUS, TYPES, type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
 
@@ -31,14 +31,15 @@ export default async function InfrastructureOverview() {
   const componentIds = components.map((item) => item.id);
 
   const categories = HARDWARE_CATEGORIES.map((item) => item.value);
-  const [hardwareResults, softwareResult, agentResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
+  const [hardwareResults, softwareResult, agentResult, watchedResult, onlineResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
     Promise.all(categories.map((category) => supabase.from("hardware_inventory")
       .select("id", { count: "exact", head: true })
       .eq("org_id", orgId).eq("category", category))),
     supabase.from("software_inventory").select("id", { count: "exact", head: true })
       .eq("org_id", orgId),
-    supabase.from("hardware_agents").select("id", { count: "exact", head: true })
-      .eq("org_id", orgId).eq("enabled", true),
+    supabase.rpc("agent_overview", { p_org: orgId }),
+    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId),
+    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId).eq("state", "online"),
     componentIds.length
       ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
           .eq("org_id", orgId).in("component_id", componentIds).order("scanned_at", { ascending: false }).limit(8)
@@ -61,6 +62,8 @@ export default async function InfrastructureOverview() {
   for (const result of hardwareResults) if (result.error) throw new Error(result.error.message);
   if (softwareResult.error) throw new Error(softwareResult.error.message);
   if (agentResult.error) throw new Error(agentResult.error.message);
+  if (watchedResult.error) throw new Error(watchedResult.error.message);
+  if (onlineResult.error) throw new Error(onlineResult.error.message);
   if (scansResult.error) throw new Error(scansResult.error.message);
   if (eventsResult.error) throw new Error(eventsResult.error.message);
   if (samplesResult.error) throw new Error(samplesResult.error.message);
@@ -107,12 +110,12 @@ export default async function InfrastructureOverview() {
         <div className="stat-grid">
           <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/environment?hardware=1" />
           <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
-          <Stat label="Actief gemarkeerd" value={active} note="Statusveld; geen live-heartbeat" href="/infrastructure/environment" />
+          <Stat label="Actief gemarkeerd" value={active} note="Volgens de inventaris" href="/infrastructure/environment" />
           <Stat label="Offline gemarkeerd" value={offline} note="Expliciet als offline geregistreerd" href="/infrastructure/environment" />
-          <Stat label="Live-status" value="Niet beschikbaar" note="Geen continue heartbeat van de lokale agent" href="/infrastructure/monitoring" />
+          <Stat label="Nu online" value={onlineResult.count ?? 0} note={`Van ${watchedResult.count ?? 0} apparaten die zich melden`} href="/infrastructure/monitoring" />
           <Stat label="Software-installaties" value={softwareResult.count ?? 0} note="Geregistreerde software-installaties" href="/infrastructure/software" />
-          <Stat label="Actieve agents" value={agentResult.count ?? 0} note="Toegang toegestaan; agent is niet continu verbonden" href="/infrastructure/discovery" />
-          <Stat label="Waarschuwingsgebeurtenissen" value={warningCount} note="In de meest recente gebeurtenissen" href="/infrastructure/history" />
+          <Stat label="Aangesloten apparaten" value={agentResult.data?.length ?? 0} note="Met een eigen sleutel" href="/infrastructure/discovery" />
+          <Stat label="Waarschuwingen" value={warningCount} note="In de meest recente gebeurtenissen" href="/infrastructure/history" />
           <Stat label="Netwerkverbindingen" value={connectionResult.count ?? 0} note="Fysieke en logische verbindingen" href="/infrastructure/network" />
         </div>
       </section>
@@ -126,9 +129,9 @@ export default async function InfrastructureOverview() {
         </section>
         <MetricChart title="Recente CPU- en RAM-metingen" unit="%" series={chartSeries} componentNames={componentNames} />
         <section className="card">
-          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Detectie</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Alle agents</Link></div>
+          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Detectie</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Aangesloten apparaten</Link></div>
           <div className="activity-list">{scans.map((scan) => <Link className="activity-row" href={`/infrastructure/environment/${scan.component_id}`} key={scan.id}>
-            <span className="status-dot" /><span><b>{componentNames[scan.component_id]}</b><small>{dateLabel(scan.scanned_at)} · {scan.software_count} software-items · {scan.source === "agent" ? "Agent" : "Handmatig"}</small></span>
+            <span className="status-dot" /><span><b>{componentNames[scan.component_id]}</b><small>{dateLabel(scan.scanned_at)} · {scan.software_count} software-items · {inventorySource(scan.source)}</small></span>
           </Link>)}
             {!scans.length && <p className="text-sm text-mu">Er zijn nog geen inventarisaties opgeslagen.</p>}
           </div>

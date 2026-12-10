@@ -1,7 +1,7 @@
 "use server";
 
 // Client-acties: geven een resultaat terug en gooien niet. Een geheim komt precies één keer terug.
-import { revalidatePath } from "next/cache";
+// Geen revalidatePath: dat liet de client-router hangen (R11, ADR 0013). De formulieren herladen zelf.
 import { z } from "zod";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
@@ -9,8 +9,6 @@ import { friendlyDbError, isUuid } from "@/lib/validate";
 import type { ActionResult } from "@/app/(app)/actions";
 
 export type SecretResult = ActionResult & { token?: string; expiresAt?: string | null };
-
-const PATH = "/integrations";
 
 async function adminContext() {
   try {
@@ -42,7 +40,6 @@ export async function createIntegrationKey(name: string, validDays: string): Pro
     p_org: ctx.orgId, p_name: parsed.data.name, p_valid_days: parsed.data.validDays === "" ? undefined : parsed.data.validDays,
   });
   if (error) return failed(error);
-  revalidatePath(PATH);
   const result = data as { id: string; token: string; expires_at: string | null };
   return { ok: true, id: result.id, token: result.token, expiresAt: result.expires_at };
 }
@@ -56,7 +53,6 @@ export async function createEnrollmentToken(componentId: string, minutes: number
   if (!MINUTES.has(minutes)) return { ok: false, error: "Kies een geldigheid." };
   const { data, error } = await ctx.supabase.rpc("create_enrollment_token", { p_org: ctx.orgId, p_component: componentId, p_valid_minutes: minutes });
   if (error) return failed(error);
-  revalidatePath(PATH);
   const result = data as { id: string; token: string; expires_at: string };
   return { ok: true, id: result.id, token: result.token, expiresAt: result.expires_at };
 }
@@ -74,6 +70,5 @@ export async function revoke(kind: Revocable, id: string): Promise<ActionResult>
   if (!Object.hasOwn(REVOKE, kind) || !isUuid(id)) return { ok: false, error: "Het gekozen id is ongeldig." };
   const { error } = await ctx.supabase.rpc(REVOKE[kind], { p_org: ctx.orgId, p_id: id });
   if (error) return failed(error);
-  revalidatePath(PATH);
   return { ok: true };
 }
