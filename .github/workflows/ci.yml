@@ -26,7 +26,7 @@ jobs:
       - run: supabase start
       - run: supabase db reset
       - run: |
-          for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql supabase/tests/phase2a_smoke.sql supabase/tests/phase2b_smoke.sql supabase/tests/phase3_smoke.sql supabase/tests/phase3b_smoke.sql supabase/tests/phase4_smoke.sql supabase/tests/phase6a_smoke.sql supabase/tests/phase6b_smoke.sql; do
+          for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql supabase/tests/phase2a_smoke.sql supabase/tests/phase2b_smoke.sql supabase/tests/phase3_smoke.sql supabase/tests/phase3b_smoke.sql supabase/tests/phase4_smoke.sql supabase/tests/phase6a_smoke.sql supabase/tests/phase6b_smoke.sql supabase/tests/phase7a_smoke.sql; do
             docker exec -i supabase_db_nexora psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
           done
       # De TypeScript-types moeten overeenkomen met het schema na alle migraties.
@@ -38,3 +38,11 @@ jobs:
           supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+
+  # Windows-agent: zelfde script als lokaal, in de officiële Go-image. De tests die Windows zelf nodig hebben
+  # (agent-tests.exe) worden hier alleen gebouwd; draaien gebeurt op een Windows-pc (docs/TESTEN.md).
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh agent/build.sh
