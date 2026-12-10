@@ -1,87 +1,105 @@
 import Link from "next/link";
-import HardwareScanner from "../../hardware/HardwareScanner";
 import HardwareCreateForm from "../../hardware/HardwareCreateForm";
+import Status from "@/components/Status";
+import { agentAccepts, connectMethods, parseCategory, signalText, type MethodKey } from "@/lib/connect";
+import { HARDWARE_CATEGORIES } from "@/lib/hardware";
+import { monitoringView, relativeTime } from "@/lib/monitoring-status";
 import { getContext } from "@/lib/org";
+import { requestOrigin } from "@/lib/origin";
+import { deviceHref } from "@/lib/routes";
 import { canEdit } from "@/lib/types";
-import { createManualHardware, saveDetectedHardware, deactivateHardwareAgent, activateHardwareAgent } from "../../hardware/actions";
+import { createManualHardware } from "../../hardware/actions";
 
-type Agent = {
-  id: string;
-  component_id: string;
-  version: string;
-  enabled: boolean;
-  last_seen_at: string;
-};
+const when = (iso: string | null) => iso
+  ? <time dateTime={iso} title={new Date(iso).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(iso)}</time>
+  : <span className="text-mu">Nog niet</span>;
 
-type HardwareScan = { component_id: string; last_scanned_at: string | null };
-type Device = { id: string; name: string; os_or_version: string | null };
-
-function dateLabel(value: string | null): string {
-  return value ? new Date(value).toLocaleString("nl-NL") : "Nog niet geïnventariseerd";
-}
-
-export default async function DiscoveryPage() {
-  const { supabase, orgId, role } = await getContext();
-  const [agentsResult, scansResult] = await Promise.all([
-    supabase.from("hardware_agents").select("id, component_id, version, enabled, last_seen_at")
-      .eq("org_id", orgId).order("last_seen_at", { ascending: false }),
-    supabase.from("hardware_inventory").select("component_id, last_scanned_at").eq("org_id", orgId).eq("source", "agent"),
+export default async function ConnectPage({ searchParams }: { searchParams: Promise<{ categorie?: string | string[] }> }) {
+  const category = parseCategory((await searchParams).categorie);
+  const { supabase, orgId, role, environment } = await getContext();
+  const [agentsResult, signalsResult] = await Promise.all([
+    supabase.rpc("agent_overview", { p_org: orgId }),
+    supabase.rpc("device_identity_signals", { p_org: orgId }),
   ]);
   if (agentsResult.error) throw new Error(agentsResult.error.message);
-  if (scansResult.error) throw new Error(scansResult.error.message);
-  const agents = (agentsResult.data ?? []) as Agent[];
-  const componentIds = [...new Set(agents.map((agent) => agent.component_id))];
-  const devicesResult = componentIds.length
-    ? await supabase.from("components").select("id, name, os_or_version").eq("org_id", orgId).in("id", componentIds)
-    : { data: [], error: null };
-  if (devicesResult.error) throw new Error(devicesResult.error.message);
-  const devices = new Map(((devicesResult.data ?? []) as Device[]).map((device) => [device.id, device]));
-  const scans = new Map(((scansResult.data ?? []) as HardwareScan[]).map((scan) => [scan.component_id, scan.last_scanned_at]));
+  if (signalsResult.error) throw new Error(signalsResult.error.message);
+  const agents = agentsResult.data ?? [];
+  const signals = signalsResult.data ?? [];
   const editor = canEdit(role);
+  const production = environment === "production";
+  const origin = await requestOrigin();
+
+  const tokenLink = role === "admin"
+    ? <Link href="/integrations" className="text-ac underline">Maak een token bij Integraties</Link>
+    : <>Vraag een beheerder om een token</>;
+  const steps: Partial<Record<MethodKey, React.ReactNode>> = {
+    agent: <ol className="mt-2 list-decimal space-y-1 pl-5">
+      <li>Staat het apparaat nog niet in de inventaris? {editor ? <a href="#handmatig" className="text-ac underline">Registreer het eerst</a> : "Laat het eerst registreren"}; een naam is genoeg, de agent vult de rest aan.</li>
+      <li>{tokenLink}. Het token geldt voor één apparaat en werkt één keer.</li>
+      <li>Zet <span className="mono">nexora-agent.exe</span> op de computer en start in PowerShell, als administrator:
+        <pre className="mono mt-1 overflow-x-auto rounded-[var(--r-sm)] border border-ln bg-sf2 p-2 text-xs" tabIndex={0} aria-label="Installatieopdracht">{`.\\nexora-agent.exe install --server ${origin}`}</pre>
+        {!agentAccepts(origin) && <span className="text-da">De agent weigert dit adres: hij verstuurt gegevens alleen via https. Open NEXORA via het https-adres.</span>}
+      </li>
+    </ol>,
+    api: <p className="mt-2">{role === "admin" ? <Link href="/integrations" className="text-ac underline">Maak een API-sleutel bij Integraties</Link> : "Vraag een beheerder om een API-sleutel"}. Het formaat staat in <span className="mono">docs/INTEGRATIE.md</span>.</p>,
+    manual: editor ? <p className="mt-2"><a href="#handmatig" className="text-ac underline">Naar het formulier</a></p> : undefined,
+  };
 
   return (
     <div className="space-y-4">
-      {editor && <div className="grid items-start gap-4 xl:grid-cols-2"><HardwareScanner onSave={saveDetectedHardware} /><div id="handmatig"><HardwareCreateForm action={createManualHardware} /></div></div>}
-      <section className="card">
-        <div className="page-heading">
-          <div><p className="section-kicker">Agentregister</p><h2>Detectie en agents</h2><p className="text-sm text-mu">Toegang is geregistreerd; de lokale agent is niet permanent verbonden.</p></div>
-          <span className="tag">{agents.length} agents</span>
+      <section className="panel" aria-labelledby="aansluiten">
+        <div className="panel-head"><h2 id="aansluiten" className="text-sm font-semibold">Apparaat aansluiten</h2></div>
+        <div className="panel-body text-sm">
+          <p id="soort" className="font-medium">Wat voor apparaat is het?</p>
+          <nav aria-labelledby="soort" className="mt-2 flex flex-wrap gap-x-4 gap-y-2 border-b border-ln pb-3">
+            {HARDWARE_CATEGORIES.map((item) => <Link key={item.value} href={`/infrastructure/discovery?categorie=${item.value}`} scroll={false} aria-current={item.value === category ? "true" : undefined}
+              className={item.value === category ? "border-b-2 border-ac font-semibold" : "text-mu hover:text-ink"}>{item.label}</Link>)}
+          </nav>
+          {!production && <p className="mt-3 text-mu">In de demo-omgeving worden geen echte apparaten aangesloten. Schakel naar Productie om dit uit te voeren.</p>}
+          <dl className="divide-y divide-ln">
+            {connectMethods(category).map((method) => <div key={method.key} className="grid grid-cols-[minmax(0,1fr)] gap-1 py-3 md:grid-cols-[14rem_minmax(0,1fr)]">
+              <dt className={method.available ? "font-semibold" : "font-semibold text-mu"}>{method.title}</dt>
+              <dd><p className="text-mu">{method.text}</p>{method.available && production && steps[method.key]}</dd>
+            </div>)}
+          </dl>
         </div>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[760px]"><thead><tr>
-            <th className="th">Apparaat</th><th className="th">Besturingssysteem</th><th className="th">Versie</th>
-            <th className="th">Toegang</th><th className="th">Laatste synchronisatie</th><th className="th">Laatste inventarisatie</th>
-            {editor && <th className="th">Actie</th>}
-          </tr></thead><tbody>
+      </section>
+
+      {signals.length > 0 && <section className="panel" aria-labelledby="dubbel">
+        <div className="panel-head"><h2 id="dubbel" className="text-sm font-semibold">Mogelijk dubbel of verwisseld ({signals.length})</h2></div>
+        <p className="px-4 py-3 text-sm text-mu">NEXORA voegt niets samen en verplaatst geen gegevens. Beoordeel zelf of het om hetzelfde apparaat gaat.</p>
+        <div className="overflow-x-auto"><table className="data-table">
+          <thead><tr><th scope="col">Signaal</th><th scope="col">Waarde</th><th scope="col">Apparaten</th></tr></thead>
+          <tbody>{signals.map((signal) => <tr key={`${signal.kind}-${signal.value}-${signal.component_ids[0]}`}>
+            <td>{signalText(signal.kind).label}<span className="sub">{signalText(signal.kind).advice}</span></td>
+            <td className="mono text-xs">{signal.value}</td>
+            <td>{signal.component_ids.map((id, index) => <Link key={id} href={deviceHref(id)} className="mr-3 inline-block whitespace-nowrap">{signal.component_names[index]}</Link>)}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </section>}
+
+      <section className="panel" aria-labelledby="agents">
+        <div className="panel-head"><h2 id="agents" className="text-sm font-semibold">Aangesloten apparaten ({agents.length})</h2>{role === "admin" && production && <Link href="/integrations">Sleutels beheren</Link>}</div>
+        <div className="overflow-x-auto"><table className="data-table">
+          <thead><tr><th scope="col">Apparaat</th><th scope="col">Status</th><th scope="col">Agentversie</th><th scope="col">Aangesloten</th><th scope="col">Laatste contact</th><th scope="col">Laatste inventaris</th></tr></thead>
+          <tbody>
             {agents.map((agent) => {
-              const device = devices.get(agent.component_id);
-              return <tr key={agent.id}>
-                <td className="td"><Link className="font-bold text-ac hover:underline" href={`/infrastructure/environment/${agent.component_id}`}>{device?.name ?? "Onbekend apparaat"}</Link></td>
-                <td className="td">{device?.os_or_version ?? "Niet geregistreerd"}</td>
-                <td className="td">{agent.version}</td>
-                <td className="td"><span className={`tag ${agent.enabled ? "" : "tag-da"}`}>{agent.enabled ? "Ingeschakeld" : "Uitgeschakeld"}</span><span className="mt-1 block text-xs text-mu">Geen live-status beschikbaar</span></td>
-                <td className="td">{dateLabel(agent.last_seen_at)}</td>
-                <td className="td">{dateLabel(scans.get(agent.component_id) ?? null)}</td>
-                {editor && <td className="td">
-                  <form action={agent.enabled ? deactivateHardwareAgent : activateHardwareAgent}>
-                    <input type="hidden" name="agent_id" value={agent.id} />
-                    <button className={agent.enabled ? "btn text-da" : "btn"}>{agent.enabled ? "Deactiveren" : "Activeren"}</button>
-                  </form>
-                </td>}
+              const view = monitoringView(agent.component_status, agent.last_used_at ? { state: agent.monitoring_state ?? "unknown", last_seen_at: agent.last_used_at, interval_s: 60, state_since: agent.last_used_at } : null);
+              return <tr key={agent.component_id}>
+                <th scope="row" className="font-medium"><Link href={deviceHref(agent.component_id)}>{agent.component_name}</Link></th>
+                <td>{agent.last_used_at ? <Status severity={view.severity} label={view.label} /> : <Status severity="unknown" label="Wacht op eerste contact" />}</td>
+                <td>{agent.agent_version ?? <span className="text-mu">Onbekend</span>}</td>
+                <td>{new Date(agent.connected_at).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Amsterdam" })}</td>
+                <td>{when(agent.last_used_at)}</td><td>{when(agent.last_inventory_at)}</td>
               </tr>;
             })}
-            {!agents.length && <tr><td className="td text-mu" colSpan={editor ? 7 : 6}>Er zijn nog geen lokale agents geregistreerd.</td></tr>}
-          </tbody></table>
-        </div>
+            {!agents.length && <tr><td colSpan={6} className="text-mu">Nog geen apparaten met een eigen sleutel.</td></tr>}
+          </tbody>
+        </table></div>
       </section>
-      <section className="card">
-        <p className="section-kicker">Installatie en synchronisatie</p><h2>Lokale agent</h2>
-        <p className="mt-2 text-sm text-mu">Start de read-only Windows-agent op dezelfde pc als NEXORA. Een synchronisatie wordt alleen gestart wanneer een bevoegde gebruiker een scan uitvoert en de gegevens bevestigt.</p>
-        <pre className="mt-3 overflow-x-auto rounded-lg border border-ln bg-bg p-3 text-sm"><code>py -3 agent\nexora_agent.py --origin http://localhost:3000</code></pre>
-        <p className="mt-3 text-sm text-mu">Geplande scans en continue verbindingsmonitoring zijn niet beschikbaar in de huidige lokale agentfase; er is daarom geen automatische synchronisatieknop.</p>
-        <p className="mt-2 text-sm"><Link className="text-ac underline" href="/infrastructure/environment?hardware=1">Bekijk de hardware-inventaris</Link></p>
-      </section>
-      {!editor && <p className="text-sm text-mu">Alleen beheerders en engineers kunnen een scan starten of agenttoegang wijzigen.</p>}
+
+      {editor ? <div id="handmatig"><HardwareCreateForm key={category} action={createManualHardware} initialCategory={category} /></div>
+        : <p className="text-sm text-mu">Alleen beheerders en engineers kunnen apparaten registreren.</p>}
     </div>
   );
 }

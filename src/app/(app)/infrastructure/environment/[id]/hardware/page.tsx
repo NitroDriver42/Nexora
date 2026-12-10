@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContext } from "@/lib/org";
-import { HARDWARE_CATEGORIES } from "@/lib/hardware";
-import { canEdit } from "@/lib/types";
-import { activateHardwareAgent, deactivateHardwareAgent, updateManualHardware } from "@/app/(app)/hardware/actions";
+import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
+import { canEdit, STATUS } from "@/lib/types";
+import { updateManualHardware } from "@/app/(app)/hardware/actions";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -45,14 +45,14 @@ function SpecList({ entries }: { entries: [string, string][] }) {
 
 export default async function HardwareDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, orgId, role } = await getContext();
+  const { supabase, orgId, role, environment } = await getContext();
   const { data: hardware, error: hardwareError } = await supabase.from("hardware_inventory")
-    .select("id, component_id, agent_id, category, source, inventory, last_scanned_at, updated_at")
+    .select("id, component_id, category, source, inventory, last_scanned_at, updated_at")
     .eq("org_id", orgId).eq("component_id", id).maybeSingle();
   if (hardwareError) throw new Error(hardwareError.message);
   if (!hardware) return <section className="card text-sm">
     <h3 className="font-semibold">Nog geen hardwaregegevens</h3>
-    <p className="mt-1 text-mu">Voor dit apparaat zijn geen processor-, geheugen- of schijfgegevens vastgelegd. Die komen binnen via de lokale agent of een handmatige registratie.</p>
+    <p className="mt-1 text-mu">Voor dit apparaat zijn geen processor-, geheugen- of schijfgegevens vastgelegd. Die komen binnen via de Windows-agent, de API of een handmatige registratie.</p>
     {canEdit(role) && <p className="mt-3"><Link className="btn" href="/infrastructure/discovery#handmatig">Hardware registreren</Link></p>}
   </section>;
 
@@ -63,10 +63,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
       .eq("org_id", orgId).eq("component_id", id).order("name"),
     supabase.from("inventory_scans").select("id, source, software_count, warnings, scanned_at")
       .eq("org_id", orgId).eq("component_id", id).order("scanned_at", { ascending: false }).limit(25),
-    hardware.agent_id
-      ? supabase.from("hardware_agents").select("id, agent_uid, version, enabled, last_seen_at")
-          .eq("org_id", orgId).eq("id", hardware.agent_id).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
+    supabase.rpc("agent_overview", { p_org: orgId }).eq("component_id", id).maybeSingle(),
   ]);
   if (componentResult.error) throw new Error(componentResult.error.message);
   if (softwareResult.error) throw new Error(softwareResult.error.message);
@@ -92,7 +89,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
     <>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-mu">{[categoryLabel, component.vendor, component.model].filter(Boolean).join(" · ")}</span>
-        <span className="tag">{hardware.source === "agent" ? (agent?.enabled ? "Agent toegang actief" : "Agent uitgeschakeld") : hardware.source === "demo" ? "Fictief demo-apparaat" : "Handmatig geregistreerd"}</span>
+        <span className="tag">Bron: {inventorySource(hardware.source)}</span>
       </div>
 
       <nav className="hardware-tabs mt-4" aria-label="Hardwaredetails">
@@ -126,11 +123,11 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </form>
       </section>}
 
-      <div className="mt-4 grid gap-3 xl:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <section id="overzicht" className="card">
           <p className="section-kicker">Overzicht</p><h3 className="font-semibold">Apparaatstatus</h3>
           <SpecList entries={[
-            ["Status", component.status],
+            ["Status", STATUS[component.status] ?? component.status],
             ["Laatst bijgewerkt", formatDate(hardware.last_scanned_at ?? hardware.updated_at)],
             ["Besturingssysteem", [system.operatingSystem, system.osVersion, system.osBuild].filter(Boolean).map(text).join(" ")],
             ["Systeemarchitectuur", text(system.architecture)],
@@ -253,7 +250,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
             <th className="th">Datum</th><th className="th">Bron</th><th className="th">Software-items</th><th className="th">Waarschuwingen</th>
           </tr></thead><tbody>
             {scans.map((scan) => <tr key={scan.id}>
-              <td className="td">{formatDate(scan.scanned_at)}</td><td className="td">{scan.source === "agent" ? "Agent" : "Handmatig"}</td>
+              <td className="td">{formatDate(scan.scanned_at)}</td><td className="td">{inventorySource(scan.source)}</td>
               <td className="td">{scan.software_count}</td><td className="td">{Array.isArray(scan.warnings) ? scan.warnings.join(" ") || "Geen" : "Geen"}</td>
             </tr>)}
             {!scans.length && <tr><td className="td text-mu" colSpan={4}>Nog geen inventarisaties geregistreerd.</td></tr>}
@@ -261,19 +258,13 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         </section>
 
         <section id="agent" className="card xl:col-span-2">
-          <p className="section-kicker">Lokale agent</p><h3 className="font-semibold">Agentstatus</h3>
-          {agent ? <>
-            <SpecList entries={[
-              ["Status", agent.enabled ? "Toegang actief (agent bereikbaar wanneer lokaal gestart)" : "Toegang ingetrokken"],
-              ["Agent-ID", agent.agent_uid],
-              ["Versie", agent.version],
-              ["Laatste synchronisatie", formatDate(agent.last_seen_at)],
-            ]} />
-            {canEditHardware && <form action={agent.enabled ? deactivateHardwareAgent : activateHardwareAgent} className="mt-3">
-              <input type="hidden" name="agent_id" value={agent.id} />
-              <button className={agent.enabled ? "btn text-da" : "btn"}>{agent.enabled ? "Agenttoegang intrekken" : "Agenttoegang herstellen"}</button>
-            </form>}
-          </> : <p className="text-sm text-mu">Dit apparaat is handmatig geregistreerd en heeft geen lokale agent.</p>}
+          <p className="section-kicker">Koppeling</p><h3 className="font-semibold">Agent</h3>
+          {agent ? <SpecList entries={[
+            ["Versie", agent.agent_version ?? "Onbekend"],
+            ["Aangesloten", formatDate(agent.connected_at)],
+            ["Laatste contact", agent.last_used_at ? formatDate(agent.last_used_at) : "Nog niet"],
+          ]} /> : <p className="text-sm text-mu">Dit apparaat heeft geen eigen sleutel en stuurt zelf niets.{hardware.source === "agent" ? " De gegevens hierboven zijn eerder door een agent gelezen." : ""}</p>}
+          {environment === "production" && role === "admin" && <p className="mt-3"><Link className="btn" href={agent ? "/integrations" : `/integrations?apparaat=${id}`}>{agent ? "Sleutel beheren" : "Agent aansluiten"}</Link></p>}
         </section>
       </div>
     </>

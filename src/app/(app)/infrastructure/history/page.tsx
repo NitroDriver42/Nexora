@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getContext } from "@/lib/org";
+import { inventorySource } from "@/lib/hardware";
 import { canEdit, type AuditRow, type MonitoringEvent } from "@/lib/types";
 
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
@@ -47,7 +48,7 @@ export default async function InfrastructureHistory() {
       <section className="card">
         <p className="section-kicker">Inventarisaties</p><h2>Scanhistorie</h2>
         <div className="overflow-x-auto"><table className="w-full min-w-[640px]"><thead><tr><th className="th">Datum</th><th className="th">Apparaat</th><th className="th">Bron</th><th className="th">Software-items</th></tr></thead><tbody>
-          {scans.map((scan) => <tr key={scan.id}><td className="td">{new Date(scan.scanned_at).toLocaleString("nl-NL")}</td><td className="td"><Link className="text-ac hover:underline" href={`/infrastructure/environment/${scan.component_id}`}>{names.get(scan.component_id) ?? "Apparaat"}</Link></td><td className="td">{scan.source === "agent" ? "Lokale agent" : "Handmatig"}</td><td className="td">{scan.software_count}</td></tr>)}
+          {scans.map((scan) => <tr key={scan.id}><td className="td">{new Date(scan.scanned_at).toLocaleString("nl-NL")}</td><td className="td"><Link className="text-ac hover:underline" href={`/infrastructure/environment/${scan.component_id}`}>{names.get(scan.component_id) ?? "Apparaat"}</Link></td><td className="td">{inventorySource(scan.source)}</td><td className="td">{scan.software_count}</td></tr>)}
           {!scans.length && <tr><td className="td text-mu" colSpan={4}>Geen inventarisaties geregistreerd.</td></tr>}
         </tbody></table></div>
       </section>

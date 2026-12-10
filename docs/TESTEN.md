@@ -17,14 +17,9 @@ een stuk toe aan dit script.
 ```bash
 npm test && npm run typecheck
 ```
-Dekt pure logica: `src/lib/graph.ts`, hardwarepayloads, thema/CSP, omgeving, `safeNext`/limietsleutels (`src/lib/security.ts`), logging en de toegestane waarden. Voeg hier alleen pure logica toe.
+Dekt pure logica: `src/lib/graph.ts`, ingest- en hardwarepayloads, aansluitmethoden, thema/CSP, omgeving, `safeNext`/limietsleutels (`src/lib/security.ts`), logging en de toegestane waarden. Voeg hier alleen pure logica toe.
 
-Voor de lokale Windows-agent (zonder hardwaregegevens te printen):
-```powershell
-py -3 -m unittest discover -s agent -p test_nexora_agent.py
-```
-
-De agent kan alleen op Windows een echte scan doen. Voer die handmatig uit volgens `docs/WINDOWS_AGENT.md`; verzin geen scanresultaten om een hardware-import te simuleren.
+De Windows-agent heeft eigen tests, zie "Windows-agent (Fase 7a)" hieronder.
 
 ## Laag 3: handmatig scenario met drie rollen
 Gebruik drie browserprofielen (of een gewoon en twee privévensters) met drie accounts.
@@ -63,8 +58,6 @@ Let op: laatste twee zijn hallucinatietests. Verzint de assistent iets, dan moet
 
 ## Hardware-inventaris
 Na `supabase db reset`, voer ook `supabase/tests/hardware_inventory_smoke.sql` uit met dezelfde psql-verbinding als hierboven. De test controleert organisatiegebonden rechten, read-only toegang voor viewers, hergebruik van agent-ID's, vervanging van de software-inventaris en scanregistratie.
-
-Voer voor een echte Windows-scan de handmatige stappen in `docs/WINDOWS_AGENT.md` uit. Controleer dat de preview echte waarden bevat, bevestig pas na toestemming en verifieer de hardwaredetailpagina. Een geslaagde unit- of SQL-test is geen bewijs dat een fysieke Windows-scan op ieder apparaat werkt.
 
 ## SQL-laag demodata
 
@@ -152,3 +145,15 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - `tests/ingest.test.ts`: Zod-contract, Bearer-header, HTTP-vertaling, bodylimiet.
 - `e2e/ingest.spec.ts`: token maken in de app, `/api/v1/enroll`, `/api/v1/ingest`, status op de apparaatpagina, intrekken, demo weigert.
 - Handmatig tegen een draaiende app: zie de curl-voorbeelden in `docs/INTEGRATIE.md`.
+
+## Windows-agent (Fase 7a)
+- `sh agent/build.sh`: gofmt, vet en de tests van `agent/core` (wachtrij, volgorde, backoff, Retry-After, ingetrokken sleutel, klokverschil, redirects, payloadgrenzen) in Docker; ook in CI.
+- `agent/dist/agent-tests.exe` op een Windows-pc: DPAPI, metingen, het echte inventarisscript en maprechten. De tests tonen geen gegevens van de computer.
+- `supabase/tests/phase7a_smoke.sql`: grenzen van `inventory.hardware`, niets overschrijven, signalen, rechten per rol, afmelden.
+- `e2e/agent.spec.ts`: een nagebootste agent van token tot alert en afmelden, met axe in Licht en Donker.
+- Met de hand, als administrator (niet geautomatiseerd):
+  1. `install`, en controleer dat het apparaat Online wordt en de service NEXORA Agent draait;
+  2. herstart de pc, en controleer dat het apparaat vanzelf weer Online wordt;
+  3. open `C:\Program Files\NEXORA Agent\data` als gewone gebruiker: dat moet worden geweigerd;
+  4. zet het netwerk enkele minuten uit: daarna moeten de metingen zijn aangevuld;
+  5. `uninstall`, en controleer dat service en map weg zijn en de sleutel bij Integraties is ingetrokken.

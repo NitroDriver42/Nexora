@@ -12,7 +12,9 @@
 | 5: één IT-omgeving en topologie | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0011 |
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
-| 7 t/m 11 | Niet gestart | |
+| 7a: Windows-agent | Klaar voor beoordeling (2026-12-10, branch `fase-7`) | ADR 0014, `docs/WINDOWS_AGENT.md` |
+| 7b: collector, netwerkdetectie, SNMP | Niet gestart | ADR 0004 |
+| 8 t/m 11 | Niet gestart | |
 
 ## Open vragen
 - CI-uitslag op GitHub controleren (lokaal geen `gh`).
@@ -21,4 +23,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Lokaal `npx supabase migration up --local` draaien. Daarna, na akkoord, Fase 7 (agent en detectie).
+Lokaal `npx supabase migration up --local` draaien. De agent op een Windows-pc installeren volgens `docs/WINDOWS_AGENT.md` (nog niet getest als service). Daarna, na akkoord, Fase 7b (collector).
