@@ -11,7 +11,7 @@
 | 4: ontwerp en thema's | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/DESIGN.md`, ADR 0002, 0003, 0010 |
 | 5: één IT-omgeving en topologie | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0011 |
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
-| 6b: alerting, onderhoudsvensters, outbox | Afgerond op branch `fase-6b`, wacht op akkoord | ADR 0013, `docs/CHANGELOG.md` |
+| 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
 | 7 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -21,4 +21,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Na akkoord op 6b: merge naar `main`. Lokaal eerst `npx supabase migration up --local`. Daarna Fase 7 (agent en detectie).
+Lokaal `npx supabase migration up --local` draaien. Daarna, na akkoord, Fase 7 (agent en detectie).
