@@ -17,14 +17,9 @@ een stuk toe aan dit script.
 ```bash
 npm test && npm run typecheck
 ```
-Dekt pure logica: `src/lib/graph.ts`, hardwarepayloads, thema/CSP, omgeving, `safeNext`/limietsleutels (`src/lib/security.ts`), logging en de toegestane waarden. Voeg hier alleen pure logica toe.
+Dekt pure logica: `src/lib/graph.ts`, ingest- en hardwarepayloads, aansluitmethoden, thema/CSP, omgeving, `safeNext`/limietsleutels (`src/lib/security.ts`), logging en de toegestane waarden. Voeg hier alleen pure logica toe.
 
-Voor de lokale Windows-agent (zonder hardwaregegevens te printen):
-```powershell
-py -3 -m unittest discover -s agent -p test_nexora_agent.py
-```
-
-De agent kan alleen op Windows een echte scan doen. Voer die handmatig uit volgens `docs/WINDOWS_AGENT.md`; verzin geen scanresultaten om een hardware-import te simuleren.
+De Windows-agent heeft eigen tests, zie "Windows-agent (Fase 7a)" hieronder.
 
 ## Laag 3: handmatig scenario met drie rollen
 Gebruik drie browserprofielen (of een gewoon en twee privévensters) met drie accounts.
@@ -63,8 +58,6 @@ Let op: laatste twee zijn hallucinatietests. Verzint de assistent iets, dan moet
 
 ## Hardware-inventaris
 Na `supabase db reset`, voer ook `supabase/tests/hardware_inventory_smoke.sql` uit met dezelfde psql-verbinding als hierboven. De test controleert organisatiegebonden rechten, read-only toegang voor viewers, hergebruik van agent-ID's, vervanging van de software-inventaris en scanregistratie.
-
-Voer voor een echte Windows-scan de handmatige stappen in `docs/WINDOWS_AGENT.md` uit. Controleer dat de preview echte waarden bevat, bevestig pas na toestemming en verifieer de hardwaredetailpagina. Een geslaagde unit- of SQL-test is geen bewijs dat een fysieke Windows-scan op ieder apparaat werkt.
 
 ## SQL-laag demodata
 
@@ -129,8 +122,38 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 
 `e2e/inventory.spec.ts` (Fase 5) controleert de doorverwijzingen van oude adressen, filters en sortering in de URL, dat Delete en Backspace op de topologie niets verwijderen, groeperen en het tekstoverzicht. Playwright draait met één worker: elke spec maakt een eigen demo-organisatie, en tegelijk aanmaken kan de statement-timeout raken.
 
+## Alerts, onderhoud en meldingen (Fase 6b)
+- `supabase/tests/phase6b_smoke.sql`:
+  - standaardregels;
+  - openen, dedupe en heropenen;
+  - "geen data, geen besluit";
+  - onderdrukken door onderhoud en door een offline bovenliggend apparaat;
+  - snooze en bevestigen met activiteit;
+  - onderhoud dagelijks en wekelijks, ook rond middernacht en zomertijd;
+  - beschikbaarheid zonder onderhoud;
+  - outbox: idempotentie, rate limit, stille uren, retries;
+  - geen voorkeuren en geen outbox in de demo;
+  - rechten per rol.
+
+  Twee mutaties zijn gecontroleerd: het test faalt als `is_production_org` altijd waar is, of als `down_ancestor` niets teruggeeft.
+- `tests/alerts.test.ts`: toestand, filters in de URL, roosterteksten, invoercontrole.
+- `e2e/alerts.spec.ts`: van een alert via pg_cron (wacht tot 150 s) tot bevestigen, snoozen, onderhoud, een regel wijzigen en verwijderen, voorkeuren, en "de demo zet niets in de outbox".
+- Let op bij handmatig testen: na een actie herlaadt de pagina (ADR 0013). Blijft een knop op "Bezig…" staan, dan is dat R11.
+
 ## Ingest-API (Fase 6a)
 - `supabase/tests/phase6a_smoke.sql`: sleutels alleen als hash en niet leesbaar, viewer en demo geweigerd, organisatiegrens (sleutel en apparaatsleutel), dubbelzinnige hostname 409, gedeeltelijke acceptatie van metingen, idempotentie, eenmalig enrollment, vervangen en intrekken, statusafleiding met hysterese en onderhoud, pg_cron-job aanwezig.
 - `tests/ingest.test.ts`: Zod-contract, Bearer-header, HTTP-vertaling, bodylimiet.
 - `e2e/ingest.spec.ts`: token maken in de app, `/api/v1/enroll`, `/api/v1/ingest`, status op de apparaatpagina, intrekken, demo weigert.
 - Handmatig tegen een draaiende app: zie de curl-voorbeelden in `docs/INTEGRATIE.md`.
+
+## Windows-agent (Fase 7a)
+- `sh agent/build.sh`: gofmt, vet en de tests van `agent/core` (wachtrij, volgorde, backoff, Retry-After, ingetrokken sleutel, klokverschil, redirects, payloadgrenzen) in Docker; ook in CI.
+- `agent/dist/agent-tests.exe` op een Windows-pc: DPAPI, metingen, het echte inventarisscript en maprechten. De tests tonen geen gegevens van de computer.
+- `supabase/tests/phase7a_smoke.sql`: grenzen van `inventory.hardware`, niets overschrijven, signalen, rechten per rol, afmelden.
+- `e2e/agent.spec.ts`: een nagebootste agent van token tot alert en afmelden, met axe in Licht en Donker.
+- Met de hand, als administrator (niet geautomatiseerd):
+  1. `install`, en controleer dat het apparaat Online wordt en de service NEXORA Agent draait;
+  2. herstart de pc, en controleer dat het apparaat vanzelf weer Online wordt;
+  3. open `C:\Program Files\NEXORA Agent\data` als gewone gebruiker: dat moet worden geweigerd;
+  4. zet het netwerk enkele minuten uit: daarna moeten de metingen zijn aangevuld;
+  5. `uninstall`, en controleer dat service en map weg zijn en de sleutel bij Integraties is ingetrokken.

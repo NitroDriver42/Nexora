@@ -82,6 +82,251 @@ export type Database = {
           },
         ];
       };
+      alert_activity: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          alert_id: string;
+          created_at: string;
+          id: number;
+          note: string | null;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          alert_id: string;
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          alert_id?: string;
+          created_at?: string;
+          id?: never;
+          note?: string | null;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alert_activity_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alert_activity_alert_id_org_id_fkey";
+            columns: ["alert_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "alert_activity_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      alert_rules: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          default_key: string | null;
+          duration_minutes: number;
+          enabled: boolean;
+          id: string;
+          name: string;
+          org_id: string;
+          rule_type: string;
+          scope_component_type:
+            Database["public"]["Enums"]["component_type"] | null;
+          scope_location_id: string | null;
+          scope_type: string;
+          severity: string;
+          threshold: number | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          default_key?: string | null;
+          duration_minutes?: number;
+          enabled?: boolean;
+          id?: string;
+          name: string;
+          org_id: string;
+          rule_type: string;
+          scope_component_type?:
+            Database["public"]["Enums"]["component_type"] | null;
+          scope_location_id?: string | null;
+          scope_type?: string;
+          severity?: string;
+          threshold?: number | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          default_key?: string | null;
+          duration_minutes?: number;
+          enabled?: boolean;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          rule_type?: string;
+          scope_component_type?:
+            Database["public"]["Enums"]["component_type"] | null;
+          scope_location_id?: string | null;
+          scope_type?: string;
+          severity?: string;
+          threshold?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alert_rules_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alert_rules_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alert_rules_scope_location_id_org_id_fkey";
+            columns: ["scope_location_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      alerts: {
+        Row: {
+          acknowledged_at: string | null;
+          acknowledged_by: string | null;
+          component_id: string;
+          detail: string | null;
+          id: string;
+          notified_at: string | null;
+          occurrences: number;
+          opened_at: string;
+          org_id: string;
+          resolution: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          rule_id: string | null;
+          rule_type: string;
+          severity: string;
+          snoozed_until: string | null;
+          status: string;
+          suppressed_by: string | null;
+          suppressed_reason: string | null;
+          title: string;
+          updated_at: string;
+          value: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          component_id: string;
+          detail?: string | null;
+          id?: string;
+          notified_at?: string | null;
+          occurrences?: number;
+          opened_at?: string;
+          org_id: string;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          rule_id?: string | null;
+          rule_type: string;
+          severity: string;
+          snoozed_until?: string | null;
+          status?: string;
+          suppressed_by?: string | null;
+          suppressed_reason?: string | null;
+          title: string;
+          updated_at?: string;
+          value?: number | null;
+        };
+        Update: {
+          acknowledged_at?: string | null;
+          acknowledged_by?: string | null;
+          component_id?: string;
+          detail?: string | null;
+          id?: string;
+          notified_at?: string | null;
+          occurrences?: number;
+          opened_at?: string;
+          org_id?: string;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          rule_id?: string | null;
+          rule_type?: string;
+          severity?: string;
+          snoozed_until?: string | null;
+          status?: string;
+          suppressed_by?: string | null;
+          suppressed_reason?: string | null;
+          title?: string;
+          updated_at?: string;
+          value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alerts_acknowledged_by_fkey";
+            columns: ["acknowledged_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alerts_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "alerts_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alerts_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alerts_rule_id_org_id_fkey";
+            columns: ["rule_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "alert_rules";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -957,6 +1202,99 @@ export type Database = {
           },
         ];
       };
+      maintenance_windows: {
+        Row: {
+          component_id: string | null;
+          component_type: Database["public"]["Enums"]["component_type"] | null;
+          created_at: string;
+          created_by: string | null;
+          duration_minutes: number | null;
+          ends_at: string | null;
+          id: string;
+          location_id: string | null;
+          name: string;
+          note: string | null;
+          org_id: string;
+          recurrence: string;
+          scope_type: string;
+          start_time: string | null;
+          starts_at: string;
+          timezone: string;
+          updated_at: string;
+          weekdays: number[] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id?: string | null;
+          component_type?: Database["public"]["Enums"]["component_type"] | null;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number | null;
+          ends_at?: string | null;
+          id?: string;
+          location_id?: string | null;
+          name: string;
+          note?: string | null;
+          org_id: string;
+          recurrence: string;
+          scope_type: string;
+          start_time?: string | null;
+          starts_at: string;
+          timezone?: string;
+          updated_at?: string;
+          weekdays?: number[] | null;
+        };
+        Update: {
+          component_id?: string | null;
+          component_type?: Database["public"]["Enums"]["component_type"] | null;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number | null;
+          ends_at?: string | null;
+          id?: string;
+          location_id?: string | null;
+          name?: string;
+          note?: string | null;
+          org_id?: string;
+          recurrence?: string;
+          scope_type?: string;
+          start_time?: string | null;
+          starts_at?: string;
+          timezone?: string;
+          updated_at?: string;
+          weekdays?: number[] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "maintenance_windows_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "maintenance_windows_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "maintenance_windows_location_id_org_id_fkey";
+            columns: ["location_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "maintenance_windows_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       memberships: {
         Row: {
           created_at: string;
@@ -1036,6 +1374,49 @@ export type Database = {
           },
           {
             foreignKeyName: "metric_samples_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      monitoring_state_history: {
+        Row: {
+          component_id: string;
+          ended_at: string | null;
+          id: number;
+          org_id: string;
+          started_at: string;
+          state: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          ended_at?: string | null;
+          id?: never;
+          org_id: string;
+          started_at: string;
+          state: string;
+        };
+        Update: {
+          component_id?: string;
+          ended_at?: string | null;
+          id?: never;
+          org_id?: string;
+          started_at?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "monitoring_state_history_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "monitoring_state_history_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -1152,6 +1533,175 @@ export type Database = {
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_outbox: {
+        Row: {
+          alert_id: string;
+          attempts: number;
+          channel: string;
+          created_at: string;
+          event: string;
+          id: string;
+          idempotency_key: string;
+          last_error: string | null;
+          locked_at: string | null;
+          max_attempts: number;
+          not_before: string;
+          org_id: string;
+          payload: NonNullable<Json>;
+          sent_at: string | null;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alert_id: string;
+          attempts?: number;
+          channel: string;
+          created_at?: string;
+          event: string;
+          id?: string;
+          idempotency_key: string;
+          last_error?: string | null;
+          locked_at?: string | null;
+          max_attempts?: number;
+          not_before?: string;
+          org_id: string;
+          payload: NonNullable<Json>;
+          sent_at?: string | null;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          alert_id?: string;
+          attempts?: number;
+          channel?: string;
+          created_at?: string;
+          event?: string;
+          id?: string;
+          idempotency_key?: string;
+          last_error?: string | null;
+          locked_at?: string | null;
+          max_attempts?: number;
+          not_before?: string;
+          org_id?: string;
+          payload?: NonNullable<Json>;
+          sent_at?: string | null;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_alert_id_org_id_fkey";
+            columns: ["alert_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "alerts";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "notification_outbox_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_outbox_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_policies: {
+        Row: {
+          enabled: boolean;
+          min_severity: string;
+          org_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled?: boolean;
+          min_severity?: string;
+          org_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          enabled?: boolean;
+          min_severity?: string;
+          org_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_policies_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_policies_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          channel: string;
+          enabled: boolean;
+          min_severity: string;
+          org_id: string;
+          quiet_end: string | null;
+          quiet_start: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel?: string;
+          enabled?: boolean;
+          min_severity?: string;
+          org_id: string;
+          quiet_end?: string | null;
+          quiet_start?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          channel?: string;
+          enabled?: boolean;
+          min_severity?: string;
+          org_id?: string;
+          quiet_end?: string | null;
+          quiet_start?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1434,6 +1984,10 @@ export type Database = {
       };
     };
     Functions: {
+      acknowledge_alert: {
+        Args: { p_alert: string; p_note?: string; p_org: string };
+        Returns: undefined;
+      };
       activate_hardware_agent: {
         Args: { p_agent_id: string; p_org_id: string };
         Returns: string;
@@ -1446,8 +2000,33 @@ export type Database = {
         };
         Returns: undefined;
       };
+      agent_overview: {
+        Args: { p_org: string };
+        Returns: {
+          agent_version: string;
+          component_id: string;
+          component_name: string;
+          component_status: string;
+          connected_at: string;
+          last_inventory_at: string;
+          last_used_at: string;
+          monitoring_state: string;
+        }[];
+      };
       approve_all_tasks: { Args: { p_org: string }; Returns: number };
       approve_task: { Args: { p_task: string }; Returns: undefined };
+      availability: {
+        Args: { p_from: string; p_org: string; p_to: string };
+        Returns: {
+          availability: number;
+          component_id: string;
+          maintenance_s: number;
+          measured_from: string;
+          offline_s: number;
+          online_s: number;
+          unknown_s: number;
+        }[];
+      };
       check_auth_rate_limit: {
         Args: { p_account_key: string; p_action: string; p_ip_key: string };
         Returns: number;
@@ -1477,6 +2056,15 @@ export type Database = {
         Args: { p_agent_id: string; p_org_id: string };
         Returns: string;
       };
+      device_identity_signals: {
+        Args: { p_org: string };
+        Returns: {
+          component_ids: string[];
+          component_names: string[];
+          kind: string;
+          value: string;
+        }[];
+      };
       enroll_device: {
         Args: { p_info: Json; p_ip_key: string; p_token: string };
         Returns: Json;
@@ -1492,6 +2080,14 @@ export type Database = {
       ingest: {
         Args: { p_ip_key: string; p_payload: Json; p_token: string };
         Returns: Json;
+      };
+      maintenance_schedule: {
+        Args: { p_org: string };
+        Returns: {
+          active_until: string;
+          id: string;
+          next_start: string;
+        }[];
       };
       metric_series: {
         Args: {
@@ -1510,6 +2106,10 @@ export type Database = {
         }[];
       };
       reject_task: { Args: { p_task: string }; Returns: undefined };
+      resolve_alert: {
+        Args: { p_alert: string; p_note?: string; p_org: string };
+        Returns: undefined;
+      };
       revoke_device_credential: {
         Args: { p_id: string; p_org: string };
         Returns: undefined;
@@ -1537,6 +2137,14 @@ export type Database = {
       seed_demo_environment: { Args: { p_org: string }; Returns: undefined };
       seed_demo_telemetry: { Args: { p_org: string }; Returns: undefined };
       simulate_discovery: { Args: { p_org: string }; Returns: undefined };
+      snooze_alert: {
+        Args: { p_alert: string; p_minutes: number; p_org: string };
+        Returns: undefined;
+      };
+      unenroll_device: {
+        Args: { p_ip_key: string; p_token: string };
+        Returns: Json;
+      };
       update_manual_hardware: {
         Args: {
           p_category: string;

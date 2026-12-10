@@ -6,9 +6,13 @@ import { seriesFromRollup, type Period } from "@/lib/monitoring";
 import { loadRollup } from "@/lib/metrics-server";
 import { logError } from "@/lib/log";
 import { sourceLabel, type Component, type MonitoringEvent } from "@/lib/types";
+import { deviceHref } from "@/lib/routes";
+import { formatAvailability, formatDateTime, formatSeconds } from "@/lib/alerts";
 
 const PERIODS = new Set<Period>(["1h", "6h", "24h", "7d", "30d"]);
 const METRICS_A = ["cpu_percent", "memory_percent", "network_in_mbps", "network_out_mbps"];
+const PERIOD_MS: Record<Period, number> = { "1h": 3_600_000, "6h": 21_600_000, "24h": 86_400_000, "7d": 604_800_000, "30d": 2_592_000_000 };
+type Availability = { component_id: string; online_s: number; offline_s: number; unknown_s: number; maintenance_s: number; measured_from: string; availability: number | null };
 const METRICS_B = ["latency_ms", "packet_loss_percent", "uptime_percent", "storage_used_percent"];
 
 export default async function InfrastructureMonitoring({ searchParams }: { searchParams: Promise<{ range?: string; component?: string }> }) {
@@ -24,13 +28,19 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
   const ids = components.map((item) => item.id);
   const selected = component && ids.includes(component) ? component : null;
   const names = Object.fromEntries(components.map((item) => [item.id, item.name]));
-  const [rollupA, rollupB, eventsResult] = await Promise.all([
+  const to = new Date();
+  const [rollupA, rollupB, eventsResult, availabilityResult] = await Promise.all([
     ids.length ? loadRollup(supabase, orgId, METRICS_A, period, selected) : Promise.resolve([]),
     ids.length ? loadRollup(supabase, orgId, METRICS_B, period, selected) : Promise.resolve([]),
     ids.length ? supabase.from("infrastructure_events").select("id,component_id,severity,message,source,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [], error: null }),
+    ids.length ? supabase.rpc("availability", { p_org: orgId, p_from: new Date(to.getTime() - PERIOD_MS[period]).toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [], error: null }),
   ]);
+  if (availabilityResult.error) await logError("monitoring.availability_failed", availabilityResult.error);
+  const availability = ((availabilityResult.data ?? []) as Availability[])
+    .filter((row) => !selected || row.component_id === selected)
+    .sort((a, b) => (a.availability ?? 101) - (b.availability ?? 101) || (names[a.component_id] ?? "").localeCompare(names[b.component_id] ?? "", "nl"));
   if (eventsResult.error) await logError("monitoring.events_load_failed", eventsResult.error);
-  const failed = rollupA === null || rollupB === null || !!eventsResult.error;
+  const failed = rollupA === null || rollupB === null || !!eventsResult.error || !!availabilityResult.error;
   const rows = [...(rollupA ?? []), ...(rollupB ?? [])];
   const scope = selected ? names[selected] : "alle apparaten";
   const charts = [
@@ -48,6 +58,19 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
       <p className="text-sm text-mu">Alleen opgeslagen metingen en expliciet geregistreerde status. Een geregistreerd apparaat zonder recente meting heeft status onbekend.</p>
       {failed && <p role="alert" className="flash text-sm">Niet alle metingen of gebeurtenissen konden worden geladen. Vernieuw de pagina of probeer het later opnieuw.</p>}
       <MonitoringPanel period={period} selectedComponent={selected ?? "all"} devices={components} charts={charts} columns={2} />
+      <section className="panel" aria-labelledby="mon-availability">
+        <div className="panel-head"><h2 id="mon-availability">Gemeten beschikbaarheid<span className="count">{availability.length}</span></h2><span className="text-xs text-mu">{scope} · onderhoud telt niet mee</span></div>
+        {availability.length ? <div className="overflow-x-auto"><table className="data-table min-w-[640px]">
+          <thead><tr><th scope="col">Apparaat</th><th scope="col">Beschikbaar</th><th scope="col">Offline</th><th scope="col">Onderhoud</th><th scope="col">Onbekend</th><th scope="col">Gemeten vanaf</th></tr></thead>
+          <tbody>{availability.slice(0, 25).map((row) => <tr key={row.component_id}>
+            <td><Link href={deviceHref(row.component_id)}>{names[row.component_id] ?? "Onbekend apparaat"}</Link></td>
+            <td className={row.availability != null && row.availability < 99 ? "font-semibold" : ""}>{formatAvailability(row.availability)}</td>
+            <td>{formatSeconds(row.offline_s)}</td><td>{formatSeconds(row.maintenance_s)}</td><td>{formatSeconds(row.unknown_s)}</td>
+            <td>{formatDateTime(row.measured_from)}</td>
+          </tr>)}</tbody>
+        </table>{availability.length > 25 && <p className="border-t border-ln px-3 py-2 text-xs text-mu">De 25 laagste van {availability.length} gemeten apparaten.</p>}</div>
+          : <p className="panel-body text-sm text-mu">Nog geen gemeten beschikbaarheid in deze periode. Die wordt berekend uit heartbeats van de agent of de ingest-API, niet uit handmatige status of demodata.</p>}
+      </section>
       <section className="panel" aria-labelledby="mon-events">
         <div className="panel-head"><h2 id="mon-events">Gebeurtenissen<span className="count">{events.length}</span></h2><Link href="/infrastructure/history">Geschiedenis</Link></div>
         {events.length ? <ul className="feed">{events.map((event) => <li key={event.id}>

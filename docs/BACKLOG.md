@@ -29,8 +29,20 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Hardwaretab: kaarten (`card`, `th`/`td`) naar `panel`/`data-table` | 5 | Visueel; werkt en is toegankelijk |
 | Topologie: groepen als echte kaders (subflows) en lijnen bundelen bij veel werkplekken | 5 (schermafbeelding) | Groeperen in kolommen werkt; kaders vragen een eigen node-type |
 | Topologie: impactweergave ook voor fysieke verbindingen (nu alleen software-afhankelijkheden) | 5 | Vraagt een regel welke fysieke verbinding een storing doorgeeft |
-| Ondertekende verzoeken (HMAC, tijdstempel) of mTLS voor apparaatsleutels | 6a (§8.2) | Met de agent in Fase 7 (R18) |
-| Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Fase 7: ontdubbeling en samenvoegvoorstellen |
+| Ondertekende verzoeken (HMAC, tijdstempel) of mTLS voor apparaatsleutels | 6a / 7a (§8.2, "zou moeten") | Vraagt een tweede geheim of certificaten per apparaat: ontwerpkeuze nodig (R18) |
+| Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Besloten in 7a: alleen een token per apparaat (ADR 0014). Kandidaten komen met de collector in 7b |
 | Monitoringstatus in de inventarislijst en op het dashboard | 6a | Fase 8 (monitoring-UI), samen met R20 |
 | Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
 | Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |
+| Verzender voor de outbox (e-mail) en webhooks met HMAC-ondertekening | 6b | Fase 8; externe dienst en kosten: akkoord nodig |
+| Hangen van de client-router na server-acties (R11) bij de oorzaak oplossen (Next 16, of een minimale reproductie melden) en de overige formulieren ombouwen | 6b | Afhankelijkheid of brede wijziging: eigen werkpakket |
+| Beschikbaarheid voor demo-apparaten (nu "Niet gemeten": de demo heeft geen heartbeats) | 6b | Na de live simulator voor demo-heartbeats |
+| "Certificaatwaarschuwing (dagen)" in Instellingen overlapt met de drempel van de regel "Certificaat verloopt" | 6b | Samenvoegen vraagt een keuze welke van de twee blijft |
+| Alerts per apparaat filteren via de URL (nu alleen zoeken op naam) | 6b | Klein gebruiksgemak |
+| Agent ondertekenen, MSI, winget en ondertekende automatische updates | 7a (§8.2, ADR 0004) | Certificaat kost geld; akkoord nodig (R25, R26) |
+| Contractstap: `hardware_agents`, `save_agent_hardware` en `(de)activate_hardware_agent` verwijderen | 7a | Eerst moet 7a overal draaien; `hardware_inventory_smoke.sql` gaat dan mee |
+| Dubbele apparaten samenvoegen vanuit het signaal, en een signaal verbergen dat geen probleem is | 7a (§8.5) | Keuze van de gebruiker: voorlopig alleen signaleren |
+| Agent: proxy-instellingen van Windows gebruiken | 7a | Nu alleen `HTTPS_PROXY` in de omgeving van de service |
+| Agent downloaden vanuit NEXORA | 7a | Pas zinvol met een ondertekend bestand |
+| Meerdere tokens tegelijk maken voor een uitrol | 7a | Nu één token per apparaat met de hand |
+| Windows-tests van de agent in CI (Windows-runner) | 7a | Virtuele runners missen hardwaregegevens; nu met de hand op een pc |

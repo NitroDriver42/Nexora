@@ -45,15 +45,14 @@ worden grafieken en telemetriestatistieken bewust als niet beschikbaar weergegev
 kan samples met `source = 'integration'` schrijven; via de interface ingevoerde workloads blijven
 zichtbaar als handmatig geregistreerd.
 
-## Hardware-inventaris (fase 1)
+## Apparaten aansluiten
 
-Hardwarebeheer gebruikt de bestaande componenten plus aparte hardware-, software-, agent- en scanrecords.
+Een Windows-computer meldt zich met de NEXORA-agent: elke minuut status en belasting, elke dag hardware en
+software. Bouw de agent met `sh agent/build.sh` (vraagt Docker, geen Go) en volg
+[`docs/WINDOWS_AGENT.md`](docs/WINDOWS_AGENT.md). Andere systemen leveren gegevens via de API, zie
+[`docs/INTEGRATIE.md`](docs/INTEGRATIE.md). Wat er wordt verzameld staat in [`docs/PRIVACY.md`](docs/PRIVACY.md).
 Pas nieuwe migraties op een bestaande lokale database veilig toe met `supabase migration up --local`.
 `supabase db reset` bouwt de lokale database opnieuw op en verwijdert bestaande lokale gegevens.
-Voor een echte Windows-scan op dezelfde pc als NEXORA: pas de migraties toe, start `npm run dev`, voer
-`py -3 agent\nexora_agent.py --origin http://localhost:3000` uit en open **Hardwarebeheer**.
-De scan wordt eerst getoond; opslag gebeurt pas na expliciete bevestiging. Zie
-[`docs/WINDOWS_AGENT.md`](docs/WINDOWS_AGENT.md) voor de gegevenslijst en beveiligingsgrenzen.
 
 De hoofdnavigatie groepeert hardware, agents, software, IT Environment, netwerk, topologie, monitoring
 en historie onder **IT Infrastructure**. Bestaande `/hardware`, `/components` en `/topology`-URL's

@@ -38,7 +38,7 @@ Vereiste runtime volgens de project-README: Node.js 22 of hoger. Supabase CLI en
 | `supabase/tests/` | SQL-smoketests voor database en RLS |
 | `tests/` | TypeScript-unit-tests |
 | `docs/TESTEN.md` | Teststrategie en handmatige controles |
-| `agent/nexora_agent.py` | Read-only lokale Windows-inventarisagent |
+| `agent/` | Windows-agent in Go (`core/` is platformonafhankelijk); bouwen met `sh agent/build.sh` |
 | `docs/WINDOWS_AGENT.md` | Installatie, beveiliging en grenzen van de Windows-agent |
 
 ## 4. Hoe de applicatie werkt
@@ -73,22 +73,19 @@ Let op: de huidige implementatie kiest het eerste lidmaatschap op basis van `cre
 - Het dashboard hoort ontbrekende meetgegevens als niet beschikbaar te tonen, niet als nulmetingen.
 - Risico's en bevindingen worden in de database bijgehouden. Controleer bij wijzigingen de bijbehorende migraties, queries en RLS-policies.
 
-### Hardware-inventaris (fase 1)
-- Hardware wordt als component in `components` geregistreerd; gedetailleerde specificaties staan in `hardware_inventory`.
-- Agentregistraties staan in `hardware_agents`, software in `software_inventory` en succesvolle scanmomenten in `inventory_scans`.
-- De lokale Windows-agent bindt alleen aan loopback en wordt vanuit de browser opgevraagd; de gebruiker controleert en bevestigt de scan voordat een serveractie opslaat.
-- De agent heeft geen Supabase-key of eigen cloud-token. De ingelogde gebruiker, server-side rolcontrole en beveiligde database-RPC's autoriseren opslag; de agent-ID is alleen een stabiele correlatiesleutel.
-- Nieuwe inventarisatietabellen hebben RLS voor organisatieleden; schrijftoegang loopt uitsluitend via beperkte security-definer-RPC's die de rol `admin`/`engineer` zelf controleren.
-- Raadpleeg `docs/WINDOWS_AGENT.md` voor de volledige installatiestappen en de expliciete privacygrenzen.
-- Deze fase heeft geen achtergrond- of geplande scans, monitoring, agentcontact wanneer de browser gesloten is, of ondersteuning voor gehoste app-origins/Linux/macOS.
+### Hardware-inventaris
+- Hardware wordt als component in `components` geregistreerd; gedetailleerde specificaties staan in `hardware_inventory`, software in `software_inventory` en scanmomenten in `inventory_scans`.
+- Gegevens komen binnen via de Windows-agent of de ingest-API (10g, 10i) of via het handmatige formulier (`create_manual_hardware`, `update_manual_hardware`).
+- `hardware_agents`, `save_agent_hardware` en `(de)activate_hardware_agent` horen bij de verwijderde Python-agent en worden niet meer gebruikt; ze verdwijnen in een contractstap.
+- Inventarisatietabellen hebben RLS voor organisatieleden; schrijven loopt uitsluitend via security-definer-functies die de rol of het token controleren.
 
 ### IT Infrastructure-omgeving
 - De hoofdnavigatie heeft één ingang: `/infrastructure`. `src/app/(app)/infrastructure/layout.tsx` en `InfrastructureTabs.tsx` bieden de gedeelde kop en tabnavigatie.
-- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (agentregister, lokale scan en handmatige hardwareregistratie), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
+- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (Apparaat aansluiten: methode per soort apparaat, aangesloten apparaten, mogelijke dubbelen en handmatige registratie), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
 - Een apparaat bestaat één keer in `components`; `hardware_inventory` is een uitbreiding (ADR 0011). Oude routes (`/components`, `/hardware`, `/infrastructure/hardware`, `/infrastructure/topology`) verwijzen permanent door via `next.config.mjs`. Gebruik voor nieuwe links `src/lib/routes.ts` (`INVENTORY`, `deviceHref`, `deviceHardwareHref`, `TOPOLOGY`).
-- Het overzicht gebruikt echte organisatiegegevens en sluit `is_demo = true` uit. Het toont componentstatussen als opgeslagen statusvelden en presenteert die niet als live-connectiviteit. De lokale Windows-agent heeft geen heartbeat of geplande synchronisatie; agentstatus is daarom alleen ingeschakeld/uitgeschakeld met een laatste succesvolle synchronisatie.
+- Het overzicht gebruikt echte organisatiegegevens en sluit `is_demo = true` uit. Het toont componentstatussen als opgeslagen statusvelden en presenteert die niet als live-connectiviteit. Wat live is, komt uit `monitoring_states`.
 - Software in `/infrastructure/software` komt uit `software_inventory`; handmatig geregistreerde services/workloads blijven zichtbaar bij IT Environment en worden niet als agentsoftware voorgesteld. Herhaalde agentscans vervangen de software-inventaris voor hetzelfde apparaat.
-- Agentacties staan in `src/app/(app)/hardware/actions.ts` en zijn rolgecontroleerd; database-RPC's controleren ook `admin`/`engineer`. De agent kan vanuit Discovery in- en uitgeschakeld worden; deze statuswijzigingen worden als infrastructuurevents opgeslagen.
+- Handmatige hardwareacties staan in `src/app/(app)/hardware/actions.ts` en zijn rolgecontroleerd; database-RPC's controleren ook `admin`/`engineer`. Sleutels van apparaten beheer je op `/integrations`.
 - Network, Monitoring en History gebruiken `components`, `hardware_inventory`, `topology_connections`, `metric_samples`, `infrastructure_events`, `inventory_scans` en `audit_log`. Ontbrekende metingen worden niet als nul getoond; de auditsectie blijft beperkt tot admin/engineer.
 
 ### AI-assistent
@@ -161,6 +158,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 - Formulieracties gebruiken `flashError()` voor Nederlandse gebruikersmeldingen. Technische databasefouten worden alleen met `console.error` gelogd.
 - Client-aangeroepen acties retourneren `ActionResult = { ok, error?, id? }` en gooien geen fouten.
+- Nieuwe formulieren: gebruik `src/components/ActionForm.tsx` (`ActionForm`, `ActionButton`, `RowAction`) met een actie die `ActionResult` geeft. Na succes laadt de pagina opnieuw. Gebruik geen `revalidatePath` of `router.refresh()` om de pagina bij te werken: dat liet de client-router in de productiebuild hangen (R11, ADR 0013).
 - Elke update/delete heeft naast RLS een `.eq("org_id", orgId)`-filter.
 - IDs, IP/MAC/CIDR, rollen, statussen en andere vaste waarden worden server-side gecontroleerd.
 
@@ -190,7 +188,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - De AI-assistent werkt alleen wanneer `OPENAI_API_KEY` is ingesteld.
 - De app heeft een Supabase-project nodig; zonder geldige URL/key kan authenticatie en datatoegang niet werken.
 - De echte werking van RLS vereist een draaiende PostgreSQL/Supabase-omgeving; TypeScript-tests zijn daarvoor niet voldoende.
-- De lokale hardwareagent is in fase 1 alleen bedoeld voor NEXORA op localhost; een publieke Next.js-origin is bewust niet toegestaan als agent-origin.
+- De Windows-agent is nog niet ondertekend en heeft geen automatische updates (ADR 0014).
 - De organisatiecontext: zie 10c (productie-organisatie = eerste lidmaatschap; demo via cookie).
 - Voeg rate limiting toe aan de AI-route voordat deze breed aan externe gebruikers wordt aangeboden.
 - Houd foutafhandeling van Supabase-queries en externe API-calls expliciet; toon geen interne secrets of gevoelige foutdetails aan eindgebruikers.
@@ -246,3 +244,27 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Geheimen: `nxk_` (organisatie), `nxe_` (enrollment), `nxd_` (apparaat). Alleen `sha256` in de database; lees nooit `secret_hash` (kolomrechten weigeren dat). Beheer via `create_integration_key`, `create_enrollment_token`, `revoke_*` (alleen admin, alleen productie). UI: `/integrations`.
 - Monitoringtoestand: `public.monitoring_states` (lezen voor leden, schrijven alleen door functies). pg_cron-job `nexora_evaluate_monitoring` draait elke minuut `app.evaluate_monitoring(p_now)`; tests roepen die met een eigen tijdstip aan. Weergave: `monitoringView()` in `src/lib/monitoring-status.ts`.
 - Schrijf heartbeats nooit naar `components`: die tabel heeft een audit-trigger.
+
+## 10h. Fase 6b (2026-12-09): alerts, onderhoud en meldingen
+- Schema: `alert_rules`, `alerts`, `alert_activity`, `maintenance_windows`, `monitoring_state_history`, `notification_policies`, `notification_preferences` en `notification_outbox`. Migratie `20261214000000_phase6b_alerts_maintenance_outbox.sql`, ADR 0013.
+- pg_cron-jobs:
+  - `nexora_evaluate_alerts` draait elke minuut `app.evaluate_alerts(p_now)`; tests roepen die met een eigen tijdstip aan;
+  - `nexora_purge_alerting` draait dagelijks.
+- Alerts wijzigen alleen via de RPC's `acknowledge_alert`, `snooze_alert` en `resolve_alert`. Leden hebben geen schrijfrecht op `alerts` en `alert_activity`.
+- Onderhoud: één bron, `app.in_maintenance(org, component, now)`, ook voor de monitoringstatus. Tijdzone vast Europe/Amsterdam.
+- Beschikbaarheid: `public.availability(p_org, p_from, p_to)` (security invoker, hoogstens 400 dagen).
+- Outbox:
+  - alleen productie (trigger);
+  - de payload bevat `user_id` en alertgegevens, geen e-mailadres;
+  - de verzender (Fase 8) gebruikt `app.claim_outbox` en `app.complete_outbox`; beide zijn niet aan gebruikers gegeven.
+- UI: `src/app/(app)/alerts/*`, met teksten en invoercontrole in `src/lib/alerts.ts`. Acties staan in `alerts/actions.ts` en geven allemaal `ActionResult`.
+
+## 10i. Fase 7a (2026-12-10): Windows-agent
+- Agent: `agent/` (Go, module `nexora/agent`). `core/` bevat payload, wachtrij, client en lus en wordt in Linux getest; `*_windows.go` bevat metingen, PowerShell-inventaris (`collect.ps1`), DPAPI en de service. Enige afhankelijkheid: `golang.org/x/sys`. Versienummer: `core.Version`.
+- Geen simulatiestand in de exe. Een nagebootste agent staat alleen in `e2e/agent.spec.ts`.
+- Migratie `20261215000000_phase7a_agent.sql`: `public.ingest` is opnieuw gedefinieerd en neemt ook `inventory.hardware` en `agent.version` aan. Wijzig je `ingest`, begin dan bij deze versie en niet bij die van 6a.
+- `app.save_reported_hardware` vult alleen lege velden van `components` aan en bewaart handmatige notities, firmwareversie en beheer-IP.
+- Nieuwe RPC's: `agent_overview` (alle leden, zonder sleutelgegevens), `device_identity_signals` (alleen signaleren, voegt nooit samen) en `unenroll_device` (route `POST /api/v1/unenroll`).
+- Aansluitmethoden en signaalteksten: `src/lib/connect.ts`. Herkomst tonen: `inventorySource()` in `src/lib/hardware.ts`.
+- De CSP staat in productie geen verbindingen naar localhost meer toe (`src/lib/csp.ts`).
+- Formulieren die een geheim tonen kunnen niet meteen herladen; gebruik het patroon `useSecret` in `integrations/SecretForms.tsx`.

@@ -30,10 +30,23 @@ describe("ingest-contract", () => {
     ["interval te kort", { ...valid, heartbeat: { interval_s: 5 } }],
     ["meting zonder getal", { ...valid, metrics: [{ name: "cpu_percent", value: "hoog" }] }],
     ["tijd zonder zone", { ...valid, metrics: [{ name: "cpu_percent", value: 1, at: "2026-01-01 12:00" }] }],
+    ["onbekende hardwarecategorie", { ...valid, inventory: { hardware: { category: "raket" } } }],
+    ["te veel schijven", { ...valid, inventory: { hardware: { storage: Array.from({ length: 129 }, () => ({})) } } }],
+    ["negatieve capaciteit", { ...valid, inventory: { hardware: { memory: { totalBytes: -1 } } } }],
     ["ongeldig MAC-adres", { ...valid, device: { macs: ["zz:11"] } }],
     ["te veel metingen", { ...valid, metrics: Array.from({ length: MAX_METRICS + 1 }, () => ({ name: "cpu_percent", value: 1 })) }],
   ])("weigert %s", (_, payload) => {
     expect(ingestSchema.safeParse(payload).success).toBe(false);
+  });
+
+  it("neemt hardware over, met lege velden, en laat niet-gevraagde velden vallen", () => {
+    const parsed = ingestSchema.parse({ ...valid, agent: { version: "1.0.0" }, inventory: { hardware: {
+      category: "laptop", system: { hostname: "LT-01", serialNumber: null, loggedOnUser: "j.jansen" },
+      network: [{ macAddress: "00:11:22:33:44:55", ipAddresses: ["10.0.0.4"], connected: null }], browserHistory: [],
+    } } });
+    expect(parsed.agent?.version).toBe("1.0.0");
+    expect(parsed.inventory?.hardware?.system).toEqual({ hostname: "LT-01", serialNumber: null });
+    expect(parsed.inventory?.hardware).not.toHaveProperty("browserHistory");
   });
 
   it("beschrijft fouten met pad, zonder de ingestuurde waarde", () => {

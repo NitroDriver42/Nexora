@@ -36,5 +36,8 @@ describe("buildCsp", () => {
 
   it("staat eval alleen in ontwikkeling toe", () => {
     expect(buildCsp("n", true)).toContain("'unsafe-eval'");
+    // Een pagina in productie mag geen programma's op de computer van de gebruiker aanspreken.
+    expect(buildCsp("n", false)).not.toMatch(/localhost|127\.0\.0\.1/);
+    expect(buildCsp("n", true)).toContain("ws://localhost:*");
   });
 });

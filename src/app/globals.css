@@ -79,7 +79,7 @@
 .panel-head a:hover { text-decoration:underline; }
 .panel-body { padding:1rem; }
 .count { color:var(--mu); font-weight:400; margin-left:.35rem; font-variant-numeric:tabular-nums; }
-.data-table { width:100%; border-collapse:collapse; font-size:.8125rem; }
+.data-table { position:relative; width:100%; border-collapse:collapse; font-size:.8125rem; }
 .data-table th { padding:.5rem .75rem; text-align:left; color:var(--mu); font-size:.75rem; font-weight:500; white-space:nowrap; border-bottom:1px solid var(--ln); }
 .data-table td { padding:.5rem .75rem; border-top:1px solid var(--ln); vertical-align:middle; }
 .data-table tbody tr:hover { background:var(--sf2); }
@@ -184,6 +184,7 @@ a.stat-card:hover { background:var(--sf2); }
 .activity-list { margin-top:.4rem; }.activity-row { display:flex; align-items:flex-start; gap:.6rem; border-top:1px solid var(--ln); padding:.6rem 0; font-size:.8125rem; }.activity-row:hover b { color:var(--ac); }.activity-row small { display:block; color:var(--mu); margin-top:.12rem; }.status-dot { width:.5rem; height:.5rem; flex:none; margin-top:.35rem; border-radius:999px; background:var(--unk); }.status-dot.is-warning { background:var(--wa); }.status-dot.is-critical { background:var(--da); }
 .period-button { border:1px solid transparent; border-radius:var(--r-sm); color:var(--mu); font-size:.8125rem; padding:.25rem .5rem; }.period-button:hover { color:var(--ink); }.period-button.is-active { border-color:var(--ln2); background:var(--sf); color:var(--ink); font-weight:600; }
 .form-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.65rem; }.form-grid label { min-width:0; }
+.form-group { border:1px solid var(--ln); border-radius:var(--r-md); padding:.75rem; }.form-group > legend { padding:0 .25rem; }
 .topology-create { padding:1rem; }.topology-create fieldset { border-top:1px solid var(--ln); padding-top:1rem; }.topology-create legend { padding:0 .25rem 0 0; }.connection-draft, .workload-draft { display:grid; grid-template-columns:1.4fr .8fr .9fr repeat(5, minmax(92px, 1fr)) auto; gap:.4rem; align-items:center; border:1px solid var(--ln); border-radius:var(--r-md); background:var(--bg); padding:.55rem; }.workload-draft { grid-template-columns:.9fr 1.2fr .7fr .8fr 1.3fr auto; }
 .topology-toolbar { margin-bottom:.6rem; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf); padding:.5rem .75rem; }.topology-legend { display:flex; flex-wrap:wrap; gap:.65rem; margin-left:auto; color:var(--mu); font-size:.75rem; }.topology-legend span { display:inline-flex; align-items:center; gap:.3rem; }.legend-line { width:1.2rem; border-top:2px solid; }.legend-line.physical { border-color:var(--ac); }.legend-line.logical { border-color:var(--wa); border-top-style:dashed; }.legend-line.dependency { border-color:var(--mu); }
 .topology-canvas { height:620px; overflow:hidden; }.topology-inspector h2 { margin:0; }
@@ -229,7 +230,7 @@ a.stat-card:hover { background:var(--sf2); }
   .topology-canvas { height:520px; }
 }
 @media (max-width:860px) {
-  .shell { grid-template-columns:1fr; grid-template-rows:auto auto 1fr; }
+  .shell { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto 1fr; }
   .sidebar { grid-row:2; grid-column:1; position:static; height:auto; flex-direction:row; align-items:center; gap:.25rem; overflow-x:auto; border-right:0; border-bottom:1px solid var(--ln); padding:.35rem .5rem; }
   .sidebar-brand, .nav-heading { display:none; }
   .nav-group { flex-direction:row; }

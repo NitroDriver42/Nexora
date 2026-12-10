@@ -1,5 +1,50 @@
 # Changelog
 
+## Fase 7a (2026-12-10): Windows-agent en Apparaat aansluiten
+Migratie `supabase/migrations/20261215000000_phase7a_agent.sql` (ADR 0014).
+- **Nieuwe Windows-agent** (`agent/`, Go): draait als service, meldt elke minuut status en belasting en elke dag hardware en software. Bij een storing bewaart hij metingen tot 24 uur en stuurt ze later zonder dubbelen na. Bouwen: `sh agent/build.sh`.
+- **Apparaat aansluiten** vervangt "Detectie en agents": kies het soort apparaat en zie welke methode past. Netwerkapparatuur uitlezen staat er als nog niet beschikbaar bij.
+- **Mogelijk dubbel of verwisseld**: signalen bij hetzelfde serienummer, dezelfde systeem-UUID, hetzelfde MAC-adres of dezelfde computernaam, en bij een computernaam die niet klopt. NEXORA voegt niets samen.
+- **Ingest-API**: neemt hardware (`inventory.hardware`) en `agent.version` aan; nieuw is `POST /api/v1/unenroll`.
+- **Overzicht**: "Nu online" en "Aangesloten apparaten" tonen gemeten waarden in plaats van "Niet beschikbaar".
+- **Verwijderd**: de Python-agent, de knop "Detecteer mijn laptop" en agenttoegang aan- en uitzetten. Eerder gelezen hardwaregegevens blijven staan.
+- **Opgelost**:
+  - op Integraties bleef de knop na het maken van een token vaak op "Bezig…" staan (R11);
+  - op smalle schermen liepen pagina's met brede tabellen buiten beeld, onder andere de inventaris en Alerts;
+  - de hardwarepagina toonde de status als "active".
+- **Beveiliging**: in productie mag de browser geen verbinding met localhost meer maken (R5).
+- **Tests**: `supabase/tests/phase7a_smoke.sql`, `tests/connect.test.ts`, Go-tests in `agent/`, `e2e/agent.spec.ts`; een agent-job in CI.
+
+## Fase 6b (2026-12-09): alerts, onderhoud, beschikbaarheid en meldingen-outbox
+Migratie `supabase/migrations/20261214000000_phase6b_alerts_maintenance_outbox.sql` (ADR 0013).
+- **Nieuwe pagina Alerts** onder Opvolging, met drie tabbladen:
+  - Alerts: zoeken, filteren op toestand en ernst, snel bevestigen;
+  - Regels;
+  - Onderhoud.
+
+  Op het dashboard staat een tegel met actieve alerts, en op de apparaatpagina een link naar de alerts van dat apparaat.
+- **Alertregels**: zeven vaste typen met instelbare ernst, drempel, minimale duur en scope (alle apparaten, type of locatie). Elke organisatie krijgt ze als standaardregels. Alleen beheerders wijzigen regels.
+- **Levenscyclus**: open, bevestigd (met notitie), gesnoozed (1 uur tot 1 week), onderdrukt en opgelost (met notitie, of automatisch zodra het probleem weg is). Per regel en apparaat is er één actieve alert. Een probleem dat binnen een uur terugkomt, opent dezelfde alert opnieuw. De geschiedenis toont wie wat deed, en "NEXORA" voor automatische stappen.
+- **Onderdrukking**: tijdens onderhoud, of als een bovenliggend apparaat offline is, gaat er geen melding uit. De alert blijft zichtbaar met de reden.
+- **Onderhoudsvensters**: eenmalig, elke dag of elke week, voor een apparaat, type of locatie, in Nederlandse tijd. De monitoringstatus (6a) gebruikt dezelfde vensters.
+- **Gemeten beschikbaarheid** op Infrastructuur > Monitoring:
+  - per apparaat;
+  - onderhoud telt niet mee;
+  - "onbekend" staat apart;
+  - zonder heartbeats staat er "Niet gemeten".
+- **Meldingen**:
+  - een eigen voorkeur per gebruiker (e-mail aan/uit, vanaf ernst, stille uren) en een beleid per organisatie, op Instellingen;
+  - meldingen komen in een outbox met idempotentie, een limiet van 20 per uur en retries met backoff;
+  - er wordt nog niets verzonden (Fase 8);
+  - de demo maakt nooit meldingen.
+- **Acties herladen de pagina**: knoppen en formulieren op de alertpagina's en bij Meldingen geven een fout bij het formulier en laden na succes de pagina opnieuw. Reden: in de productiebuild bleef de client-router na een server-actie geregeld hangen (ADR 0013, R11).
+- **Kleine verbetering**: `flashError` haalt een oude foutmelding uit de URL voordat er een nieuwe bij komt (`src/lib/flash.ts`).
+- **Tests**:
+  - `supabase/tests/phase6b_smoke.sql`, ook in CI;
+  - `tests/alerts.test.ts`;
+  - `e2e/alerts.spec.ts`: van een cron-alert tot bevestigen, snoozen, onderdrukken door onderhoud, een regel wijzigen en verwijderen, voorkeuren opslaan en "demo verstuurt niets";
+  - lektest en axe met de nieuwe routes.
+
 ## Fase 6a (2026-12-09): ingest-API, sleutels en monitoringstatus
 Migratie `supabase/migrations/20261213000000_phase6a_ingest_and_status.sql` (ADR 0012).
 - **Apparaat aansluiten**: een beheerder maakt op de nieuwe pagina Integraties een eenmalig token voor een apparaat. Het apparaat ruilt dat via `POST /api/v1/enroll` in voor een eigen sleutel. Opnieuw aansluiten vervangt de oude sleutel; intrekken werkt direct.

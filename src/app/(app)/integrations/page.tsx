@@ -1,7 +1,7 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import Status from "@/components/Status";
 import { getContext } from "@/lib/org";
+import { requestOrigin } from "@/lib/origin";
 import { relativeTime } from "@/lib/monitoring-status";
 import { deviceHref } from "@/lib/routes";
 import { EnrollmentForm, IntegrationKeyForm, RevokeButton } from "./SecretForms";
@@ -15,14 +15,14 @@ function KeyState({ revokedAt, expiresAt }: { revokedAt: string | null; expiresA
   return <Status severity="ok" label="Actief" />;
 }
 
-export default async function Integrations() {
+export default async function Integrations({ searchParams }: { searchParams: Promise<{ apparaat?: string | string[] }> }) {
+  const { apparaat } = await searchParams;
   const { supabase, orgId, role, environment } = await getContext();
   const intro = <div className="page-heading"><div><h1>Integraties</h1><p className="lead mb-0">Apparaten en systemen die zelf gegevens aan NEXORA leveren, en de sleutels waarmee dat gebeurt.</p></div></div>;
   if (environment !== "production") return <>{intro}<section className="panel panel-body text-sm">In de demo-omgeving komen geen echte gegevens binnen en worden geen sleutels gemaakt. Schakel naar Productie om apparaten aan te sluiten.</section></>;
   if (role !== "admin") return <>{intro}<section className="panel panel-body text-sm">Alleen beheerders zien en beheren sleutels en apparaatkoppelingen.</section></>;
 
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "nexora.example"}`;
+  const origin = await requestOrigin();
   const [devices, credentials, tokens, keys] = await Promise.all([
     supabase.from("components").select("id,name").eq("org_id", orgId).order("name").limit(2000),
     supabase.from("device_credentials").select("id,component_id,prefix,agent_version,created_at,last_used_at,revoked_at,revoked_reason,components!device_credentials_component_id_org_id_fkey(name)")
@@ -43,7 +43,7 @@ export default async function Integrations() {
         <div className="panel-head"><h2 id="aansluiten" className="text-sm font-semibold">Apparaat aansluiten</h2></div>
         <div className="panel-body space-y-3">
           <p className="text-sm text-mu">Maak een eenmalig token voor een apparaat uit de inventaris. Het apparaat ruilt het in voor een eigen sleutel en stuurt daarna heartbeats, metingen en inventaris. Opnieuw aansluiten vervangt de vorige sleutel.</p>
-          <EnrollmentForm devices={devices.data ?? []} origin={origin} />
+          <EnrollmentForm devices={devices.data ?? []} origin={origin} selected={(devices.data ?? []).find((d) => d.id === apparaat)?.id} />
           {(tokens.data ?? []).length > 0 && <div>
             <h3 className="mt-2 text-xs font-medium text-mu">Openstaande tokens</h3>
             <ul className="mt-1 divide-y divide-ln border-y border-ln text-sm">{(tokens.data ?? []).map((t) =>

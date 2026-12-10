@@ -1,21 +1,25 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-export async function flashError(message: string): Promise<never> {
+/** Pad van de pagina waar het formulier vandaan kwam (alleen dezelfde host), zonder een oude foutmelding. */
+async function refererPath(fallback: string) {
   const h = await headers();
   const referer = h.get("referer");
   const host = h.get("host");
-  let target = "/dashboard";
-  if (referer) {
-    try {
-      const url = new URL(referer);
-      if (!host || url.host === host) {
-        target = `${url.pathname}${url.search}`;
-      }
-    } catch {
-      target = "/dashboard";
-    }
+  if (!referer) return fallback;
+  try {
+    const url = new URL(referer);
+    if (host && url.host !== host) return fallback;
+    url.searchParams.delete("fout");
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return fallback;
   }
+}
+
+export async function flashError(message: string): Promise<never> {
+  const target = await refererPath("/dashboard");
   const separator = target.includes("?") ? "&" : "?";
   redirect(`${target}${separator}fout=${encodeURIComponent(message.slice(0, 240))}`);
 }
+
