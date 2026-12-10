@@ -36,16 +36,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const ids = comps.map((item) => item.id);
   const selectedComponent = component && ids.includes(component) ? component : null;
   const none = Promise.resolve({ data: [], error: null });
-  const [locationsResult, findingsResult, risksResult, eventResult, auditResult, rollup] = await Promise.all([
+  const [locationsResult, findingsResult, risksResult, eventResult, auditResult, rollup, alertsResult] = await Promise.all([
     ids.length ? supabase.from("locations").select("id,name").eq("org_id", orgId).order("name") : none,
     ids.length ? supabase.from("risk_findings").select("component_id,priority,title").eq("org_id", orgId).in("component_id", ids) : none,
     ids.length ? supabase.from("risks").select("id,component_id,title,priority,status").eq("org_id", orgId).in("status", ["open", "in_progress"]) : none,
     ids.length ? supabase.from("infrastructure_events").select("id,component_id,severity,message,source,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(8) : none,
     ids.length ? supabase.from("audit_log").select("id,record_id,action,table_name,created_at,new_data,old_data").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6) : none,
     ids.length ? loadRollup(supabase, orgId, ["cpu_percent", "memory_percent", "network_in_mbps", "network_out_mbps"], period, selectedComponent) : Promise.resolve([]),
+    ids.length ? supabase.from("alerts").select("severity").eq("org_id", orgId).neq("status", "resolved").is("suppressed_reason", null).limit(1000) : none,
   ]);
   // Ontbrekende onderdelen benoemen in plaats van nullen tonen.
-  const sections = [["locaties", locationsResult], ["bevindingen", findingsResult], ["risico's", risksResult], ["gebeurtenissen", eventResult], ["activiteit", auditResult]] as const;
+  const sections = [["locaties", locationsResult], ["bevindingen", findingsResult], ["risico's", risksResult], ["gebeurtenissen", eventResult], ["activiteit", auditResult], ["alerts", alertsResult]] as const;
   const unavailable: string[] = sections.filter(([, result]) => result.error).map(([label]) => label);
   for (const [label, result] of sections) if (result.error) await logError("dashboard.section_load_failed", result.error, { section: label });
   if (rollup === null) unavailable.push("metingen");
@@ -57,6 +58,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const count = (status: string) => comps.filter((item) => item.status === status).length;
   const online = count("active"), offline = count("offline"), maintenance = count("maintenance");
   const outdated = comps.filter((item) => item.is_outdated).length;
+  const activeAlerts = (alertsResult.data ?? []) as { severity: string }[];
+  const criticalAlerts = activeAlerts.filter((alert) => alert.severity === "critical").length;
 
   // Wat aandacht vraagt: offline apparaten, daarna open risico's en bevindingen op ernst.
   const issues: Issue[] = [
@@ -119,6 +122,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Link href="/infrastructure/environment?status=active" className="stat-card healthy"><span className="stat-label"><Icon name="ok" />Online</span><div className="stat-value">{online}</div><div className="stat-note">van {comps.length}</div></Link>
         <Link href="/infrastructure/environment?status=offline" className={`stat-card ${offline ? "critical" : ""}`}><span className="stat-label"><Icon name="critical" />Offline</span><div className="stat-value">{offline}</div><div className="stat-note">{offlineLocations.length === 1 ? offlineLocations[0] : offline ? "meerdere locaties" : "geen storing"}</div></Link>
         <Link href="/infrastructure/environment?status=maintenance" className="stat-card"><span className="stat-label"><Icon name="info" />Onderhoud</span><div className="stat-value">{maintenance}</div><div className="stat-note">status onderhoud</div></Link>
+        <Link href="/alerts" className={`stat-card ${criticalAlerts ? "critical" : activeAlerts.length ? "warning" : ""}`}><span className="stat-label"><Icon name="bell" />Alerts</span><div className="stat-value">{activeAlerts.length}</div><div className="stat-note">{activeAlerts.length ? `${criticalAlerts} kritiek · ${activeAlerts.length - criticalAlerts} waarschuwing` : "geen actieve alerts"}</div></Link>
         <a href="#aandacht" className={`stat-card ${critical + warnings ? "warning" : ""}`}><span className="stat-label"><Icon name="warning" />Aandacht</span><div className="stat-value">{issues.length}</div><div className="stat-note">{critical} kritiek · {warnings} waarschuwing{issues.length - critical - warnings ? ` · ${issues.length - critical - warnings} overig` : ""}</div></a>
         <Link href="/infrastructure/software" className={`stat-card ${outdated ? "warning" : ""}`}><span className="stat-label"><Icon name="clock" />Verouderd</span><div className="stat-value">{outdated}</div><div className="stat-note">software of firmware</div></Link>
       </div>

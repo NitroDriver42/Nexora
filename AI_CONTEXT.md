@@ -161,6 +161,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 - Formulieracties gebruiken `flashError()` voor Nederlandse gebruikersmeldingen. Technische databasefouten worden alleen met `console.error` gelogd.
 - Client-aangeroepen acties retourneren `ActionResult = { ok, error?, id? }` en gooien geen fouten.
+- Nieuwe formulieren: gebruik `src/components/ActionForm.tsx` (`ActionForm`, `ActionButton`, `RowAction`) met een actie die `ActionResult` geeft. Na succes laadt de pagina opnieuw. Gebruik geen `revalidatePath` of `router.refresh()` om de pagina bij te werken: dat liet de client-router in de productiebuild hangen (R11, ADR 0013).
 - Elke update/delete heeft naast RLS een `.eq("org_id", orgId)`-filter.
 - IDs, IP/MAC/CIDR, rollen, statussen en andere vaste waarden worden server-side gecontroleerd.
 
@@ -246,3 +247,17 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Geheimen: `nxk_` (organisatie), `nxe_` (enrollment), `nxd_` (apparaat). Alleen `sha256` in de database; lees nooit `secret_hash` (kolomrechten weigeren dat). Beheer via `create_integration_key`, `create_enrollment_token`, `revoke_*` (alleen admin, alleen productie). UI: `/integrations`.
 - Monitoringtoestand: `public.monitoring_states` (lezen voor leden, schrijven alleen door functies). pg_cron-job `nexora_evaluate_monitoring` draait elke minuut `app.evaluate_monitoring(p_now)`; tests roepen die met een eigen tijdstip aan. Weergave: `monitoringView()` in `src/lib/monitoring-status.ts`.
 - Schrijf heartbeats nooit naar `components`: die tabel heeft een audit-trigger.
+
+## 10h. Fase 6b (2026-12-09): alerts, onderhoud en meldingen
+- Schema: `alert_rules`, `alerts`, `alert_activity`, `maintenance_windows`, `monitoring_state_history`, `notification_policies`, `notification_preferences` en `notification_outbox`. Migratie `20261214000000_phase6b_alerts_maintenance_outbox.sql`, ADR 0013.
+- pg_cron-jobs:
+  - `nexora_evaluate_alerts` draait elke minuut `app.evaluate_alerts(p_now)`; tests roepen die met een eigen tijdstip aan;
+  - `nexora_purge_alerting` draait dagelijks.
+- Alerts wijzigen alleen via de RPC's `acknowledge_alert`, `snooze_alert` en `resolve_alert`. Leden hebben geen schrijfrecht op `alerts` en `alert_activity`.
+- Onderhoud: één bron, `app.in_maintenance(org, component, now)`, ook voor de monitoringstatus. Tijdzone vast Europe/Amsterdam.
+- Beschikbaarheid: `public.availability(p_org, p_from, p_to)` (security invoker, hoogstens 400 dagen).
+- Outbox:
+  - alleen productie (trigger);
+  - de payload bevat `user_id` en alertgegevens, geen e-mailadres;
+  - de verzender (Fase 8) gebruikt `app.claim_outbox` en `app.complete_outbox`; beide zijn niet aan gebruikers gegeven.
+- UI: `src/app/(app)/alerts/*`, met teksten en invoercontrole in `src/lib/alerts.ts`. Acties staan in `alerts/actions.ts` en geven allemaal `ActionResult`.

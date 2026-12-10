@@ -34,3 +34,8 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Monitoringstatus in de inventarislijst en op het dashboard | 6a | Fase 8 (monitoring-UI), samen met R20 |
 | Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
 | Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |
+| Verzender voor de outbox (e-mail) en webhooks met HMAC-ondertekening | 6b | Fase 8; externe dienst en kosten: akkoord nodig |
+| Hangen van de client-router na server-acties (R11) bij de oorzaak oplossen (Next 16, of een minimale reproductie melden) en de overige formulieren ombouwen | 6b | Afhankelijkheid of brede wijziging: eigen werkpakket |
+| Beschikbaarheid voor demo-apparaten (nu "Niet gemeten": de demo heeft geen heartbeats) | 6b | Na de live simulator voor demo-heartbeats |
+| "Certificaatwaarschuwing (dagen)" in Instellingen overlapt met de drempel van de regel "Certificaat verloopt" | 6b | Samenvoegen vraagt een keuze welke van de twee blijft |
+| Alerts per apparaat filteren via de URL (nu alleen zoeken op naam) | 6b | Klein gebruiksgemak |
