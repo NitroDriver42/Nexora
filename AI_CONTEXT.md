@@ -19,7 +19,7 @@ De interface en foutmeldingen zijn hoofdzakelijk Nederlandstalig.
 - Vitest voor unit tests
 - OpenAI Chat Completions API voor de optionele AI-assistent
 
-Vereiste runtime volgens de project-README: Node.js 20 of hoger. Supabase CLI en Docker zijn nodig voor de lokale databaseworkflow.
+Vereiste runtime volgens de project-README: Node.js 22 of hoger. Supabase CLI en Docker zijn nodig voor de lokale databaseworkflow.
 
 ## 3. Belangrijkste mappen en bestanden
 

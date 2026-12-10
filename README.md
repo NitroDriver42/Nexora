@@ -4,7 +4,7 @@ Next.js 15 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, RLS)
 
 ## Starten (lokaal)
 
-Vereist: Node 20+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
+Vereist: Node 22+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
 
 ```bash
 npm install
