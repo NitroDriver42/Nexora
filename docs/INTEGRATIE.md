@@ -4,7 +4,7 @@ Twee manieren, beide via HTTPS met een sleutel in de header `Authorization: Bear
 
 | Manier | Sleutel | Voor | Waar maken |
 |---|---|---|---|
-| Apparaat aansluiten | `nxe_…` (eenmalig), daarna `nxd_…` | Eén apparaat dat zelf rapporteert (agent, script) | Integraties › Apparaat aansluiten |
+| Apparaat aansluiten | `nxe_…` (eenmalig), daarna `nxd_…` | Eén apparaat dat zelf rapporteert. Voor Windows is er de [NEXORA-agent](WINDOWS_AGENT.md); hieronder staat hoe een eigen script het doet | Integraties › Apparaat aansluiten |
 | API-sleutel | `nxk_…` | Een systeem dat voor meerdere apparaten levert | Integraties › API-sleutels |
 
 Alleen beheerders maken sleutels. In de demo-omgeving worden geen sleutels gemaakt en weigert de API gegevens (403).
@@ -41,6 +41,8 @@ curl -X POST https://<jouw-nexora>/api/v1/ingest \
 - **`metrics`**: hoogstens 500 per verzoek. Toegestane namen: `cpu_percent`, `memory_percent`, `storage_used_percent`, `storage_total_gb`, `network_in_mbps`, `network_out_mbps`, `latency_ms`, `packet_loss_percent`, `uptime_percent`, `temperature_c`, `active_connections`. Tijdstippen mogen tot 24 uur terug en 5 minuten vooruit liggen (klokafwijking). Afgewezen metingen staan in `rejections`; de rest wordt wel opgeslagen.
 - **`heartbeat.interval_s`** (10-3600) bepaalt de status: online tot 2× het interval zonder bericht, daarna onbekend, na 5× offline. Een nieuwe status geldt na twee opeenvolgende controles (elke minuut).
 - **`inventory.software`** vervangt de volledige softwarelijst van het apparaat (hoogstens 5000 regels).
+- **`inventory.hardware`** (optioneel) bevat `category`, `system`, `processor`, `memory`, `storage`, `volumes`, `network`, `gpu` en `warnings`; alle velden staan in `openapi.yaml`. Lege velden van het apparaat (hostname, MAC, fabrikant, model) worden aangevuld, ingevulde velden blijven staan. Onbekende categorieën geven 400.
+- **`agent.version`** (optioneel) is de versie van het programma dat verstuurt; zichtbaar bij Integraties.
 - Onbekende velden worden genegeerd.
 
 ### Antwoorden
@@ -59,5 +61,11 @@ Limieten: 120 verzoeken per minuut per sleutel, 3000 per minuut per organisatie,
 
 ## 3. Intrekken
 Integraties › Intrekken. Een ingetrokken sleutel wordt bij het volgende verzoek geweigerd (401).
+
+Een apparaat kan zichzelf ook afmelden. De sleutel is daarna direct ongeldig; de gegevens blijven in NEXORA staan.
+```bash
+curl -X POST https://<jouw-nexora>/api/v1/unenroll -H "Authorization: Bearer nxd_…"
+# 200 {"revoked":true}
+```
 
 Welke gegevens worden opgeslagen en waarom: zie [`PRIVACY.md`](PRIVACY.md).

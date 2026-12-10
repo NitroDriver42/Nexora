@@ -24,7 +24,7 @@ erDiagram
   components ||--o| hardware_inventory : "hardware"
   components ||--o{ software_inventory : "software"
   components ||--o{ inventory_scans : "scans"
-  components ||--o{ hardware_agents : "lokale agent"
+  components ||--o{ hardware_agents : "oude Python-agent, niet meer gebruikt"
   hardware_agents ||--o{ hardware_inventory : ""
   hardware_agents ||--o{ inventory_scans : ""
   organizations ||--o{ automation_rules : ""
@@ -40,8 +40,9 @@ erDiagram
 | Demo is een eigen organisatie; lidmaatschap alleen in productie, rol geldt in beide | `organizations.kind`/`parent_id`, `app.membership_org`, trigger `memberships_production_only` |
 | `org_id`, `kind` en `parent_id` zijn na aanmaak onveranderlijk | triggers `org_id_locked`, `organizations_kind_locked` |
 | Netwerk hoort bij de locatie van het apparaat; IP ligt in het netwerk; gateway ligt in het netwerk | trigger `components_network_check`, check `networks_gateway_in_cidr` |
-| Demofuncties alleen in demo, agentscans alleen in productie | `app.assert_demo_org`, `app.assert_production_org` |
+| Demofuncties alleen in demo, aansluiten en ingest alleen in productie | `app.assert_demo_org`, `app.assert_production_org` |
 | Hardware- en software-inventaris alleen via RPC's (geen schrijfpolicy) | RLS op `hardware_inventory`, `software_inventory` |
+| Een melding van een apparaat overschrijft geen ingevulde hostname, MAC, fabrikant of model | `app.save_reported_hardware` |
 
 `risk_findings` is een view (regelrisico's afgeleid van `components` en `dependencies`).
 `components.is_demo` is afgeleid van de organisatie en verdwijnt in de contractstap (zie `docs/BACKLOG.md`).

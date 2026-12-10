@@ -1,5 +1,20 @@
 # Changelog
 
+## Fase 7a (2026-12-10): Windows-agent en Apparaat aansluiten
+Migratie `supabase/migrations/20261215000000_phase7a_agent.sql` (ADR 0014).
+- **Nieuwe Windows-agent** (`agent/`, Go): draait als service, meldt elke minuut status en belasting en elke dag hardware en software. Bij een storing bewaart hij metingen tot 24 uur en stuurt ze later zonder dubbelen na. Bouwen: `sh agent/build.sh`.
+- **Apparaat aansluiten** vervangt "Detectie en agents": kies het soort apparaat en zie welke methode past. Netwerkapparatuur uitlezen staat er als nog niet beschikbaar bij.
+- **Mogelijk dubbel of verwisseld**: signalen bij hetzelfde serienummer, dezelfde systeem-UUID, hetzelfde MAC-adres of dezelfde computernaam, en bij een computernaam die niet klopt. NEXORA voegt niets samen.
+- **Ingest-API**: neemt hardware (`inventory.hardware`) en `agent.version` aan; nieuw is `POST /api/v1/unenroll`.
+- **Overzicht**: "Nu online" en "Aangesloten apparaten" tonen gemeten waarden in plaats van "Niet beschikbaar".
+- **Verwijderd**: de Python-agent, de knop "Detecteer mijn laptop" en agenttoegang aan- en uitzetten. Eerder gelezen hardwaregegevens blijven staan.
+- **Opgelost**:
+  - op Integraties bleef de knop na het maken van een token vaak op "Bezig…" staan (R11);
+  - op smalle schermen liepen pagina's met brede tabellen buiten beeld, onder andere de inventaris en Alerts;
+  - de hardwarepagina toonde de status als "active".
+- **Beveiliging**: in productie mag de browser geen verbinding met localhost meer maken (R5).
+- **Tests**: `supabase/tests/phase7a_smoke.sql`, `tests/connect.test.ts`, Go-tests in `agent/`, `e2e/agent.spec.ts`; een agent-job in CI.
+
 ## Fase 6b (2026-12-09): alerts, onderhoud, beschikbaarheid en meldingen-outbox
 Migratie `supabase/migrations/20261214000000_phase6b_alerts_maintenance_outbox.sql` (ADR 0013).
 - **Nieuwe pagina Alerts** onder Opvolging, met drie tabbladen:

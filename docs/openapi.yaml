@@ -71,6 +71,18 @@ paths:
         "413": { $ref: "#/components/responses/Fout" }
         "415": { $ref: "#/components/responses/Fout" }
         "429": { $ref: "#/components/responses/TeVeel" }
+  /unenroll:
+    post:
+      summary: Een apparaat trekt zijn eigen sleutel in (alleen nxd_)
+      security: [{ sleutel: [] }]
+      responses:
+        "200":
+          description: Afgemeld; de sleutel is ongeldig
+          content:
+            application/json:
+              schema: { type: object, properties: { revoked: { const: true } } }
+        "401": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
 components:
   securitySchemes:
     sleutel:
@@ -102,6 +114,10 @@ components:
         schema: { const: "1" }
         sequence: { type: integer, minimum: 0, description: "Idempotentie: per sleutel één keer verwerkt" }
         sent_at: { type: string, format: date-time }
+        agent:
+          type: object
+          required: [version]
+          properties: { version: { type: string, minLength: 1, maxLength: 40 } }
         device:
           type: object
           description: Alleen gebruikt bij een organisatiesleutel (nxk_)
@@ -149,3 +165,90 @@ components:
                   name: { type: string, maxLength: 300 }
                   version: { type: string, maxLength: 100 }
                   vendor: { type: string, maxLength: 200 }
+            hardware: { $ref: "#/components/schemas/Hardware" }
+    Getal: { type: [number, "null"], minimum: 0, maximum: 1.0e+15 }
+    Hardware:
+      type: object
+      description: Alle velden zijn optioneel; teksten mogen null zijn
+      properties:
+        category: { type: string, enum: [laptop, desktop, server, virtual_machine, network_switch, router, firewall, nas, access_point, printer, other] }
+        system:
+          type: object
+          properties:
+            hostname: { type: [string, "null"], maxLength: 120 }
+            manufacturer: { type: [string, "null"], maxLength: 200 }
+            model: { type: [string, "null"], maxLength: 200 }
+            serialNumber: { type: [string, "null"], maxLength: 200 }
+            uuid: { type: [string, "null"], maxLength: 100 }
+            biosVersion: { type: [string, "null"], maxLength: 200 }
+            biosManufacturer: { type: [string, "null"], maxLength: 200 }
+            baseboardManufacturer: { type: [string, "null"], maxLength: 200 }
+            baseboardModel: { type: [string, "null"], maxLength: 200 }
+            operatingSystem: { type: [string, "null"], maxLength: 200 }
+            osVersion: { type: [string, "null"], maxLength: 100 }
+            osBuild: { type: [string, "null"], maxLength: 100 }
+            installDate: { type: [string, "null"], maxLength: 40 }
+            architecture: { type: [string, "null"], maxLength: 80 }
+        processor:
+          type: object
+          properties:
+            manufacturer: { type: [string, "null"], maxLength: 200 }
+            model: { type: [string, "null"], maxLength: 300 }
+            physicalCores: { $ref: "#/components/schemas/Getal" }
+            logicalProcessors: { $ref: "#/components/schemas/Getal" }
+            maxClockMhz: { $ref: "#/components/schemas/Getal" }
+            architecture: { type: [string, "null"], maxLength: 80 }
+        memory:
+          type: object
+          properties:
+            totalBytes: { $ref: "#/components/schemas/Getal" }
+            availableBytes: { $ref: "#/components/schemas/Getal" }
+            type: { type: [string, "null"], maxLength: 100 }
+            speedMhz: { $ref: "#/components/schemas/Getal" }
+            slotsUsed: { $ref: "#/components/schemas/Getal" }
+            slotsTotal: { $ref: "#/components/schemas/Getal" }
+        storage:
+          type: array
+          maxItems: 128
+          items:
+            type: object
+            properties:
+              manufacturer: { type: [string, "null"], maxLength: 200 }
+              model: { type: [string, "null"], maxLength: 300 }
+              mediaType: { type: [string, "null"], maxLength: 80 }
+              sizeBytes: { $ref: "#/components/schemas/Getal" }
+        volumes:
+          type: array
+          maxItems: 256
+          items:
+            type: object
+            properties:
+              driveLetter: { type: [string, "null"], maxLength: 20 }
+              label: { type: [string, "null"], maxLength: 200 }
+              fileSystem: { type: [string, "null"], maxLength: 80 }
+              totalBytes: { $ref: "#/components/schemas/Getal" }
+              freeBytes: { $ref: "#/components/schemas/Getal" }
+        network:
+          type: array
+          maxItems: 64
+          items:
+            type: object
+            properties:
+              name: { type: [string, "null"], maxLength: 200 }
+              description: { type: [string, "null"], maxLength: 300 }
+              adapterType: { type: [string, "null"], maxLength: 100 }
+              macAddress: { type: [string, "null"], maxLength: 40 }
+              ipAddresses: { type: array, maxItems: 32, items: { type: string, maxLength: 64 } }
+              connected: { type: [boolean, "null"] }
+              speedBps: { $ref: "#/components/schemas/Getal" }
+        gpu:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            properties:
+              name: { type: [string, "null"], maxLength: 300 }
+              manufacturer: { type: [string, "null"], maxLength: 200 }
+              videoMemoryBytes: { $ref: "#/components/schemas/Getal" }
+              driverVersion: { type: [string, "null"], maxLength: 120 }
+        warnings: { type: array, maxItems: 50, items: { type: string, maxLength: 300 } }
