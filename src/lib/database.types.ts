@@ -2000,6 +2000,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      agent_overview: {
+        Args: { p_org: string };
+        Returns: {
+          agent_version: string;
+          component_id: string;
+          component_name: string;
+          component_status: string;
+          connected_at: string;
+          last_inventory_at: string;
+          last_used_at: string;
+          monitoring_state: string;
+        }[];
+      };
       approve_all_tasks: { Args: { p_org: string }; Returns: number };
       approve_task: { Args: { p_task: string }; Returns: undefined };
       availability: {
@@ -2042,6 +2055,15 @@ export type Database = {
       deactivate_hardware_agent: {
         Args: { p_agent_id: string; p_org_id: string };
         Returns: string;
+      };
+      device_identity_signals: {
+        Args: { p_org: string };
+        Returns: {
+          component_ids: string[];
+          component_names: string[];
+          kind: string;
+          value: string;
+        }[];
       };
       enroll_device: {
         Args: { p_info: Json; p_ip_key: string; p_token: string };
@@ -2118,6 +2140,10 @@ export type Database = {
       snooze_alert: {
         Args: { p_alert: string; p_minutes: number; p_org: string };
         Returns: undefined;
+      };
+      unenroll_device: {
+        Args: { p_ip_key: string; p_token: string };
+        Returns: Json;
       };
       update_manual_hardware: {
         Args: {

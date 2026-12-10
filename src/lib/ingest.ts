@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { HARDWARE_CATEGORIES, type HardwareCategory } from "@/lib/hardware";
 
 /**
  * Contract van de publieke API (master prompt §8.6, docs/INTEGRATIE.md, docs/openapi.yaml).
@@ -12,8 +13,34 @@ export const MAX_SOFTWARE = 5000;
 const isoTime = z.iso.datetime({ offset: true });
 const mac = z.string().regex(/^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$/, "ongeldig MAC-adres");
 
+const text = (max: number) => z.string().trim().max(max).nullish();
+const amount = z.number().min(0).max(1e15).nullish();
+
+/** Hardware zoals de Windows-agent die meldt. Alles is optioneel: niet elk apparaat geeft elk veld prijs. */
+export const hardwareSchema = z.object({
+  category: z.enum(HARDWARE_CATEGORIES.map((item) => item.value) as [HardwareCategory, ...HardwareCategory[]]).optional(),
+  system: z.object({
+    hostname: text(120), manufacturer: text(200), model: text(200), serialNumber: text(200), uuid: text(100),
+    biosVersion: text(200), biosManufacturer: text(200), baseboardManufacturer: text(200), baseboardModel: text(200),
+    operatingSystem: text(200), osVersion: text(100), osBuild: text(100), installDate: text(40), architecture: text(80),
+  }).optional(),
+  processor: z.object({
+    manufacturer: text(200), model: text(300), physicalCores: amount, logicalProcessors: amount, maxClockMhz: amount, architecture: text(80),
+  }).optional(),
+  memory: z.object({ totalBytes: amount, availableBytes: amount, type: text(100), speedMhz: amount, slotsUsed: amount, slotsTotal: amount }).optional(),
+  storage: z.array(z.object({ manufacturer: text(200), model: text(300), mediaType: text(80), sizeBytes: amount })).max(128).optional(),
+  volumes: z.array(z.object({ driveLetter: text(20), label: text(200), fileSystem: text(80), totalBytes: amount, freeBytes: amount })).max(256).optional(),
+  network: z.array(z.object({
+    name: text(200), description: text(300), adapterType: text(100), macAddress: text(40),
+    ipAddresses: z.array(z.string().max(64)).max(32).optional(), connected: z.boolean().nullish(), speedBps: amount,
+  })).max(64).optional(),
+  gpu: z.array(z.object({ name: text(300), manufacturer: text(200), videoMemoryBytes: amount, driverVersion: text(120) })).max(32).optional(),
+  warnings: z.array(z.string().max(300)).max(50).optional(),
+});
+
 export const ingestSchema = z.object({
   schema: z.literal("1"),
+  agent: z.object({ version: z.string().trim().min(1).max(40) }).optional(),
   device: z.object({
     component_id: z.uuid().optional(),
     agent_id: z.uuid().optional(),
@@ -41,6 +68,7 @@ export const ingestSchema = z.object({
       version: z.string().max(100).optional(),
       vendor: z.string().max(200).optional(),
     })).max(MAX_SOFTWARE).optional(),
+    hardware: hardwareSchema.optional(),
   }).optional(),
 });
 export type IngestPayload = z.infer<typeof ingestSchema>;
