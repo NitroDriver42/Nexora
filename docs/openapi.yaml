@@ -83,6 +83,95 @@ paths:
               schema: { type: object, properties: { revoked: { const: true } } }
         "401": { $ref: "#/components/responses/Fout" }
         "429": { $ref: "#/components/responses/TeVeel" }
+  /collector/config:
+    post:
+      summary: Wat mag en moet de collector nu scannen (alleen nxd_)
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                agent_version: { type: string, maxLength: 40 }
+                subnets: { type: array, maxItems: 64, items: { type: string }, description: Op de computer toegestaan }
+                snmp_subnets: { type: array, maxItems: 64, items: { type: string }, description: Subnetten met een SNMP-aanmelding; nooit de aanmelding zelf }
+      responses:
+        "200":
+          description: Configuratie; collector=false als dit apparaat geen (actieve) collector is
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collector: { type: boolean }
+                  scopes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        cidr: { type: string }
+                        rate_per_second: { type: integer, minimum: 1, maximum: 100 }
+                        use_snmp: { type: boolean }
+                        trigger: { type: string, enum: [schedule, manual] }
+                        due: { type: boolean }
+                        run_for_s: { type: [integer, "null"] }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
+  /collector/scans:
+    post:
+      summary: Voortgang van een scan en gevonden apparaten (alleen nxd_)
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scan_id, scope_id, state]
+              properties:
+                scan_id: { type: string, format: uuid, description: Gekozen door de collector; gelijk voor alle berichten van één scan }
+                scope_id: { type: string, format: uuid }
+                state: { type: string, enum: [running, completed, failed, aborted] }
+                hosts_probed: { type: integer, minimum: 0, maximum: 4096 }
+                error: { type: [string, "null"], maxLength: 300 }
+                hosts:
+                  type: array
+                  maxItems: 256
+                  items:
+                    type: object
+                    required: [ip]
+                    properties:
+                      ip: { type: string, format: ipv4 }
+                      mac: { type: [string, "null"] }
+                      hostname: { type: [string, "null"], maxLength: 255 }
+                      vendor: { type: [string, "null"], maxLength: 120 }
+                      model: { type: [string, "null"], maxLength: 120 }
+                      serial: { type: [string, "null"], maxLength: 120 }
+                      sys_name: { type: [string, "null"], maxLength: 255 }
+                      sys_descr: { type: [string, "null"], maxLength: 500 }
+                      category: { type: [string, "null"] }
+                      methods: { type: array, items: { type: string, enum: [ping, arp, snmp, dns] } }
+      responses:
+        "200":
+          description: Verwerkt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  continue: { type: boolean, description: "false: stop de scan" }
+                  accepted: { type: integer }
+                  rejected: { type: integer, description: Buiten het subnet of ongeldig }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "413": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
 components:
   securitySchemes:
     sleutel:

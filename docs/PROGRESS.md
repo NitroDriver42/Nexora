@@ -13,13 +13,14 @@
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
 | 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
-| 7b: collector, netwerkdetectie, SNMP | In uitvoering (branch `fase-7b`) | ADR 0004 |
+| 7b: collector, netwerkdetectie, SNMP | Klaar voor beoordeling (branch `fase-7b`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
+| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Niet gestart | ADR 0015 |
 | 8 t/m 11 | Niet gestart | |
 
 ## Open vragen
 - CI-uitslag op GitHub controleren (lokaal geen `gh`).
 - Opschonen van gemengde/fictieve data in bestaande databases (R2): alleen na akkoord.
-- Afhankelijkheden bijwerken (elk een eigen akkoord): `@supabase/ssr` 0.6 → 0.12 (verwijdert de typecast in `src/lib/supabase/server.ts`), Next 15 → 16 (R7; mogelijk ook de oplossing voor het hangen van de client-router, R11).
+- Afhankelijkheden bijwerken (elk een eigen akkoord): `@supabase/ssr` 0.6 → 0.12 (verwijdert de typecast in `src/lib/supabase/server.ts`), Next 15 → 16 (R7).
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap

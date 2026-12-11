@@ -81,7 +81,7 @@ Let op: de huidige implementatie kiest het eerste lidmaatschap op basis van `cre
 
 ### IT Infrastructure-omgeving
 - De hoofdnavigatie heeft één ingang: `/infrastructure`. `src/app/(app)/infrastructure/layout.tsx` en `InfrastructureTabs.tsx` bieden de gedeelde kop en tabnavigatie.
-- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (Apparaat aansluiten: methode per soort apparaat, aangesloten apparaten, mogelijke dubbelen en handmatige registratie), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
+- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (Apparaat aansluiten: methode per soort apparaat, aangesloten apparaten, mogelijke dubbelen en handmatige registratie), `/infrastructure/network-scan` (Netwerkdetectie, 10j), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
 - Een apparaat bestaat één keer in `components`; `hardware_inventory` is een uitbreiding (ADR 0011). Oude routes (`/components`, `/hardware`, `/infrastructure/hardware`, `/infrastructure/topology`) verwijzen permanent door via `next.config.mjs`. Gebruik voor nieuwe links `src/lib/routes.ts` (`INVENTORY`, `deviceHref`, `deviceHardwareHref`, `TOPOLOGY`).
 - Het overzicht gebruikt echte organisatiegegevens en sluit `is_demo = true` uit. Het toont componentstatussen als opgeslagen statusvelden en presenteert die niet als live-connectiviteit. Wat live is, komt uit `monitoring_states`.
 - Software in `/infrastructure/software` komt uit `software_inventory`; handmatig geregistreerde services/workloads blijven zichtbaar bij IT Environment en worden niet als agentsoftware voorgesteld. Herhaalde agentscans vervangen de software-inventaris voor hetzelfde apparaat.
@@ -268,3 +268,12 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Aansluitmethoden en signaalteksten: `src/lib/connect.ts`. Herkomst tonen: `inventorySource()` in `src/lib/hardware.ts`.
 - De CSP staat in productie geen verbindingen naar localhost meer toe (`src/lib/csp.ts`).
 - Formulieren die een geheim tonen kunnen niet meteen herladen; gebruik het patroon `useSecret` in `integrations/SecretForms.tsx`.
+
+## 10j. Fase 7b (2026-12-11): collector en netwerkdetectie
+- ADR 0015. De collector is een rol van de agent, geen apart programma. Scannen mag alleen als het subnet in `discovery_scopes` staat **én** lokaal is toegestaan (`collector enable`). Versoepel geen van beide kanten.
+- Tabellen `collectors`, `discovery_scopes`, `discovery_scans` (logboek) en `discovery_candidates`. Leden lezen, beheerders wijzigen collectors en subnetten; scans en vondsten schrijft alleen `collector_report`.
+- Een vondst is geen apparaat. Tel `discovery_candidates` nergens mee en koppel nooit automatisch; alleen `accept_candidate` en `link_candidate` maken of vullen een apparaat, voor beheerders en engineers.
+- Planning en tijdvensters rekent `collector_config` uit. Routes: `/api/v1/collector/{config,scans}` via `src/lib/api-device.ts`; contract en teksten in `src/lib/discovery.ts`.
+- SNMP-geheimen staan alleen op de collector. Voeg er nooit een veld voor toe aan de API of database, en log ze niet.
+- Go: `agent/discovery` (platformonafhankelijk, met `Prober` als grens), `agent/probe_windows.go` (ping, ARP), `agent/collector_windows.go` (opdrachten).
+- **Geen gedeeld `loading.tsx`** in `src/app/(app)`: dat liet de client-router hangen (R11).
