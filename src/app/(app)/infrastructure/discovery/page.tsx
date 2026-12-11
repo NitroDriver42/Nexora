@@ -42,6 +42,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
       </li>
     </ol>,
     api: <p className="mt-2">{role === "admin" ? <Link href="/integrations" className="text-ac underline">Maak een API-sleutel bij Integraties</Link> : "Vraag een beheerder om een API-sleutel"}. Het formaat staat in <span className="mono">docs/INTEGRATIE.md</span>.</p>,
+    collector: <p className="mt-2"><Link href="/infrastructure/network-scan" className="text-ac underline">Naar Netwerkdetectie</Link></p>,
     manual: editor ? <p className="mt-2"><a href="#handmatig" className="text-ac underline">Naar het formulier</a></p> : undefined,
   };
 

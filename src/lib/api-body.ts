@@ -1,3 +1,6 @@
+/** Postgres kan het teken NUL niet opslaan. Apparaten sturen het soms mee; zonder deze stap faalt het hele bericht. */
+const withoutNul = (_key: string, value: unknown) => typeof value === "string" ? value.replaceAll("\u0000", "") : value;
+
 /** Leest een JSON-body met een harde bovengrens, ook als Content-Length ontbreekt of liegt. */
 export async function readJsonBody(request: Request, maxBytes: number): Promise<{ ok: true; value: unknown } | { ok: false; status: 400 | 413 | 415; error: string }> {
   const type = request.headers.get("content-type") ?? "";
@@ -20,7 +23,7 @@ export async function readJsonBody(request: Request, maxBytes: number): Promise<
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   try {
-    return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
+    return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes), withoutNul) };
   } catch {
     return { ok: false, status: 400, error: "Body is geen geldige JSON (UTF-8)." };
   }

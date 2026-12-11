@@ -131,7 +131,6 @@
 .empty-action { display:flex; height:100%; flex-direction:column; gap:.25rem; border:1px solid var(--ln); border-radius:var(--r-md); background:var(--bg); padding:.7rem .8rem; color:var(--ink); font-size:.8125rem; }
 .empty-action span { color:var(--mu); font-size:.75rem; }
 a.empty-action:hover, a.empty-action:focus-visible { border-color:var(--ac); }
-.empty-action.is-unavailable { opacity:.75; }
 .is-pending { position:relative; }
 .is-pending::after { content:""; display:inline-block; width:.75rem; height:.75rem; margin-left:.45rem; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:nx-spin .7s linear infinite; vertical-align:-.12rem; }
 @keyframes nx-spin { to { transform:rotate(360deg); } }

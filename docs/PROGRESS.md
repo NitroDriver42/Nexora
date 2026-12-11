@@ -12,8 +12,8 @@
 | 5: één IT-omgeving en topologie | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0011 |
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
-| 7a: Windows-agent | Klaar voor beoordeling (2026-12-10, branch `fase-7`) | ADR 0014, `docs/WINDOWS_AGENT.md` |
-| 7b: collector, netwerkdetectie, SNMP | Niet gestart | ADR 0004 |
+| 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
+| 7b: collector, netwerkdetectie, SNMP | In uitvoering (branch `fase-7b`) | ADR 0004 |
 | 8 t/m 11 | Niet gestart | |
 
 ## Open vragen

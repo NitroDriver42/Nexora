@@ -8,7 +8,7 @@ import (
 )
 
 // Version staat in elke payload en in de User-Agent.
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 const (
 	maxSoftware  = 2000

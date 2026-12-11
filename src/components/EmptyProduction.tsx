@@ -4,12 +4,13 @@ import { canEdit } from "@/lib/types";
 
 /**
  * Lege productieomgeving (master prompt §6.4): een correcte toestand, geen fout en geen nepcijfers.
- * Toont alleen acties die echt bestaan; netwerkbronnen koppelen komt in een latere fase.
+ * Toont alleen acties die echt bestaan.
  */
 export default function EmptyProduction({ role }: { role: Role }) {
   const actions = [
     { href: "/infrastructure/discovery", title: "Apparaat aansluiten", text: "Kies het soort apparaat en sluit het aan met de Windows-agent of via de API." },
     { href: "/infrastructure/discovery#handmatig", title: "Handmatig toevoegen", text: "Registreer hardware met serienummer, IP- en MAC-adres, of voeg een IT-component toe." },
+    { href: "/infrastructure/network-scan", title: "Netwerk doorzoeken", text: "Laat een computer met de agent apparaten zoeken in de subnetten die je toestaat." },
   ];
   return (
     <section className="card empty-production" aria-labelledby="empty-production-title">
@@ -26,11 +27,6 @@ export default function EmptyProduction({ role }: { role: Role }) {
             </Link>
           </li>
         ))}
-        <li>
-          <div className="empty-action is-unavailable" aria-disabled="true">
-            <b>Netwerkapparatuur uitlezen</b><span>Nog niet beschikbaar: de collector die switches, routers en firewalls uitleest, komt in een latere versie.</span>
-          </div>
-        </li>
       </ul>
       {!canEdit(role) && <p className="text-xs text-mu">Je hebt alleen leesrechten. Vraag een beheerder of engineer om apparaten aan te sluiten.</p>}
     </section>

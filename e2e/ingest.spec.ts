@@ -39,6 +39,8 @@ test.describe("apparaat aansluiten en ingest", () => {
 
     // Token maken in de app; het geheim staat één keer op het scherm.
     await page.getByRole("link", { name: "Integraties" }).click();
+    // Het dashboard heeft ook een keuzelijst "Apparaat"; wacht tot de nieuwe pagina er staat.
+    await expect(page.getByRole("heading", { level: 1, name: "Integraties" })).toBeVisible();
     await page.getByRole("combobox", { name: "Apparaat", exact: true }).selectOption({ label: "E2E-SRV-01" });
     await page.getByRole("button", { name: "Enrollment-token maken" }).click();
     const tokenField = page.getByRole("textbox", { name: "Enrollment-token (eenmalig)" });

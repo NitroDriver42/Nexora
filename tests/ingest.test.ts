@@ -97,4 +97,5 @@ describe("readJsonBody", () => {
     expect(await readJsonBody(req("x".repeat(200)), 100)).toMatchObject({ ok: false, status: 413 });
   });
   it("weigert ongeldige JSON", async () => expect(await readJsonBody(req("{kapot"), 100)).toMatchObject({ ok: false, status: 400 }));
+  it("haalt NUL-tekens uit tekst, want Postgres kan die niet opslaan", async () => expect(await readJsonBody(req('{"a":["x\\u0000y"]}'), 100)).toEqual({ ok: true, value: { a: ["xy"] } }));
 });
