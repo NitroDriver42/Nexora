@@ -73,7 +73,8 @@ test.describe("status, live, zoeken en geschiedenis", () => {
     await expect(page.getByRole("heading", { name: "LIVE-12" })).toBeVisible();
     await expect(page.getByText("Nooit gemeten")).toBeVisible();
 
-    // Met de hand: wel onderhoud, niet offline.
+    // Met de hand: wel onderhoud, niet offline. Het formulier staat achter "Gegevens bewerken" (ADR 0018).
+    await page.getByText("Gegevens bewerken").click();
     const usage = page.getByLabel(/^Gebruik/);
     await expect(usage.locator("option")).toHaveText(["In gebruik", "Onderhoud", "Buiten gebruik"]);
     await usage.selectOption({ label: "Onderhoud" });

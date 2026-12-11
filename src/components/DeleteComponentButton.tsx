@@ -22,7 +22,7 @@ export default function DeleteComponentButton({ id, name, deleteAction, compact 
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" disabled={!ready} className={compact ? "text-xs text-da hover:underline" : "btn text-da"}>
+      <button type="submit" disabled={!ready} className={compact ? "text-xs text-mu hover:text-da hover:underline" : "btn text-da"}>
         Verwijderen
       </button>
     </form>

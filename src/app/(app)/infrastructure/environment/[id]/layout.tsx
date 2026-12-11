@@ -31,24 +31,25 @@ export default async function DeviceLayout({ children, params }: { children: Rea
   const location = device.locations?.name ?? device.location;
   const lastSeen = monitoring.data?.last_seen_at;
   const reason = collectorNote(monitoring.data);
+  const activeAlerts = alerts.count ?? 0;
   return <div className="space-y-4">
-    <div>
-      <p className="mb-1 text-sm"><Link href={INVENTORY} className="text-ac hover:underline">← Inventaris</Link></p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><h2 className="text-xl font-semibold">{device.name}</h2><HealthStatus health={toHealth(device.health)} /></div>
-      <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-mu">
-        <span>{TYPES[device.type] ?? device.type}</span>
-        {device.ip_address && <span className="mono text-ink">{device.ip_address}</span>}
-        {device.hostname && <span className="mono">{device.hostname}</span>}
-        {location && <span>{location}</span>}
-        <span>Belang: {CRIT[device.criticality] ?? device.criticality}</span>
-      </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-        <span className="text-mu">{lastSeen ? <>Laatst gezien <time dateTime={lastSeen} title={new Date(lastSeen).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(lastSeen)}</time></>
+    <header className="device-head">
+      <p className="text-xs"><Link href={INVENTORY} className="text-ac hover:underline">← Inventaris</Link></p>
+      <div className="device-title"><h2>{device.name}</h2><HealthStatus health={toHealth(device.health)} /></div>
+      <p className="device-seen">
+        <span>{lastSeen ? <>Laatst gezien <time dateTime={lastSeen} title={new Date(lastSeen).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(lastSeen)}</time></>
           : environment === "demo" ? "Fictieve status uit de demodata" : "Nooit gemeten: geen agent, API of collector meldt dit apparaat"}</span>
-        {reason && <span className="text-mu">· {reason}</span>}
-        {!!alerts.count && <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="text-ac hover:underline">· {alerts.count} {alerts.count === 1 ? "actieve alert" : "actieve alerts"}</Link>}
+        {reason && <span>· {reason}</span>}
       </p>
-    </div>
+      <dl className="facts">
+        <div><dt>Type</dt><dd>{TYPES[device.type] ?? device.type}</dd></div>
+        <div><dt>IP-adres</dt><dd className="mono">{device.ip_address ?? "—"}</dd></div>
+        <div><dt>Hostname</dt><dd className="mono" title={device.hostname ?? undefined}>{device.hostname ?? "—"}</dd></div>
+        <div><dt>Locatie</dt><dd title={location ?? undefined}>{location ?? "—"}</dd></div>
+        <div><dt>Belang</dt><dd>{CRIT[device.criticality] ?? device.criticality}</dd></div>
+        <div><dt>Alerts</dt><dd>{activeAlerts ? <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="text-ac hover:underline">{activeAlerts} {activeAlerts === 1 ? "actieve alert" : "actieve alerts"}</Link> : <span className="text-mu">Geen actieve</span>}</dd></div>
+      </dl>
+    </header>
     <DeviceTabs id={device.id} hasHardware={!!device.hardware_inventory} />
     {children}
   </div>;

@@ -54,8 +54,8 @@ export default async function InfrastructureHistory({ searchParams }: { searchPa
   const last = rows.at(-1);
 
   return <div className="space-y-3">
-    <div className="page-heading mb-0"><div><h2>Geschiedenis</h2><p className="text-sm text-mu">Wat er gebeurde, wat er is geïnventariseerd{editor ? " en wie wat wijzigde" : ""}.</p></div></div>
-    <form className="panel grid gap-2 p-3 md:grid-cols-2 xl:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,14rem)_auto_auto_auto_auto]" role="search" aria-label="Geschiedenis filteren">
+    <div className="page-sub"><div><h2>Geschiedenis</h2><p className="text-sm text-mu">Wat er gebeurde, wat er is geïnventariseerd{editor ? " en wie wat wijzigde" : ""}.</p></div></div>
+    <form className="filter-bar md:grid-cols-2 xl:grid-cols-[minmax(10rem,1fr)_auto_minmax(10rem,14rem)_auto_auto_auto_auto]" role="search" aria-label="Geschiedenis filteren">
       <input name="q" defaultValue={params.q} maxLength={100} placeholder="Zoek in meldingen en namen" className="input" aria-label="Zoeken" />
       <select name="soort" defaultValue={params.kind} className="input xl:w-auto" aria-label="Soort"><option value="">Alles</option>{Object.entries(KINDS).filter(([key]) => editor || key !== "change").map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
       <select name="apparaat" defaultValue={params.device} className="input" aria-label="Apparaat"><option value="">Alle apparaten</option>{devices.map((device) => <option key={device.id} value={device.id}>{device.name}</option>)}</select>

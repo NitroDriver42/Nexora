@@ -59,7 +59,7 @@ export default async function Alerts({ searchParams }: { searchParams: Promise<R
 
   return <>
     {environment === "demo" && <p className="text-sm text-mu">Demo-alerts komen uit de demodata. Er worden nooit meldingen verstuurd vanuit de demo.</p>}
-    <form className="panel grid gap-2 p-3 md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto]" role="search" aria-label="Alerts filteren">
+    <form className="filter-bar md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto]" role="search" aria-label="Alerts filteren">
       <input name="q" defaultValue={params.q} maxLength={100} placeholder="Zoek op apparaatnaam…" className="input" aria-label="Apparaat" />
       <select name="status" defaultValue={params.filter} className="input w-auto" aria-label="Status">
         {(Object.keys(ALERT_FILTERS) as AlertFilter[]).map((filter) => <option key={filter} value={filter}>{ALERT_FILTERS[filter]}</option>)}
@@ -86,7 +86,7 @@ export default async function Alerts({ searchParams }: { searchParams: Promise<R
         {rows.map((row) => {
           const state = alertState(row);
           const at = params.filter === "opgelost" && row.resolved_at ? row.resolved_at : row.opened_at;
-          return <tr key={row.id}>
+          return <tr key={row.id} data-sev={row.status === "resolved" ? undefined : alertSeverity(row.severity)}>
             <td><Status severity={alertSeverity(row.severity)} label={ALERT_SEVERITY[row.severity]} /></td>
             <td><Link href={alertHref(row.id)} className="font-medium">{row.title}</Link>{row.detail && <span className="sub">{row.detail}</span>}</td>
             <td><Link href={deviceHref(row.component_id)} prefetch={false}>{row.components?.name ?? "Onbekend apparaat"}</Link></td>

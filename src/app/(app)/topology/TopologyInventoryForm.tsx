@@ -37,8 +37,8 @@ export default function TopologyInventoryForm({ devices, environment }: { device
       catch (reason) { setError(reason instanceof Error ? reason.message : "Opslaan is niet gelukt."); }
     });
   };
-  return <section className="topology-create card mb-3">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="section-kicker">Inventaris</p><h2>Apparaat toevoegen</h2><p className="text-xs text-mu">Leg apparaatgegevens, links en de werkelijk geregistreerde software in één keer vast.</p></div><button type="button" onClick={() => setOpen((value) => !value)} className="btn-primary">{open ? "Formulier sluiten" : "Nieuw apparaat"}</button></div>
+  return <section className="topology-create panel mb-3 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-sm font-semibold">Apparaat toevoegen</h2><p className="text-xs text-mu">Leg apparaatgegevens, links en de werkelijk geregistreerde software in één keer vast.</p></div><button type="button" onClick={() => setOpen((value) => !value)} className="btn-primary">{open ? "Formulier sluiten" : "Nieuw apparaat"}</button></div>
     {open && <form onSubmit={(event) => { event.preventDefault(); submit(event.currentTarget); }} className="mt-4 space-y-5">
       <fieldset><legend>Algemene gegevens</legend><div className="form-grid mt-2">
         <label>Naam<input name="name" required maxLength={120} className="input mt-1" placeholder="bijv. SRV-APP-03" /></label>
