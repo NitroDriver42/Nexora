@@ -9,11 +9,8 @@ const label = (r: AuditRow) => {
 export default async function Audit() {
   const { supabase, orgId, role } = await getContext();
   if (!canEdit(role)) return <><h1>Auditlog</h1><p className="lead">Alleen beheerders en engineers kunnen de auditlog bekijken.</p></>;
-  const componentRows = await supabase.from("components").select("id").eq("org_id", orgId);
-  const componentIds = ((componentRows.data ?? []) as { id: string }[]).map((component) => component.id);
-  const rows = (componentIds.length
-    ? ((await supabase.from("audit_log").select("*").eq("org_id", orgId).in("record_id", componentIds).order("created_at", { ascending: false }).limit(100)).data ?? [])
-    : []) as AuditRow[];
+  // Ook verwijderde apparaten: hun laatste regel zegt juist wie ze verwijderde.
+  const rows = ((await supabase.from("audit_log").select("*").eq("org_id", orgId).eq("table_name", "components").order("created_at", { ascending: false }).limit(100)).data ?? []) as AuditRow[];
   return (
     <>
       <h1>Auditlog</h1>

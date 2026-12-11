@@ -32,7 +32,7 @@ erDiagram
   discovery_scopes ||--o{ discovery_scans : "scanlogboek"
   collectors ||--o{ discovery_candidates : "gevonden, nog geen apparaat"
   components ||--o{ discovery_candidates : "na toevoegen of koppelen"
-  components ||--o| monitoring_states : "gemeten status"
+  components ||--o| monitoring_states : "gemeten status (samen in de view device_overview)"
   components ||--o{ network_ports : "poorten naar andere netwerkapparaten"
   components ||--o{ network_neighbours : "gevonden via LLDP of CDP"
   topology_connections |o--o{ network_neighbours : "na bevestigen"

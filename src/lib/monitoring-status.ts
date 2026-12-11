@@ -1,22 +1,7 @@
-import type { Severity } from "@/components/Status";
-
-/**
- * Monitoringstatus van een apparaat (master prompt §9.1). De toestand zelf wordt elke minuut in de database
- * bepaald, met hysterese (app.evaluate_monitoring); hier alleen de weergave.
- */
+/** Meetgegevens van een apparaat. De toestand bepaalt de database (device_overview); hier alleen de toelichting. */
 export type MonitoringState = {
   state: string; last_seen_at: string; interval_s: number; state_since: string; collector_checked_at?: string | null; collector_problem?: string | null;
 } | null;
-export type MonitoringView = { key: "maintenance" | "online" | "unknown" | "offline" | "none"; label: string; severity: Severity; lastSeen: string | null };
-
-export function monitoringView(componentStatus: string, state: MonitoringState): MonitoringView {
-  const lastSeen = state?.last_seen_at ?? null;
-  if (componentStatus === "maintenance") return { key: "maintenance", label: "Onderhoud", severity: "info", lastSeen };
-  if (!state) return { key: "none", label: "Niet gekoppeld", severity: "unknown", lastSeen: null };
-  if (state.state === "online") return { key: "online", label: "Online", severity: "ok", lastSeen };
-  if (state.state === "offline") return { key: "offline", label: "Offline", severity: "critical", lastSeen };
-  return { key: "unknown", label: "Onbekend", severity: "warning", lastSeen };
-}
 
 /** Waarom weten we niet dat het apparaat online is? Alleen voor apparaten die een collector meet. */
 export function collectorNote(state: MonitoringState, now = Date.now()): string | null {

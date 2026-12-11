@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { saveFeedback } from "../actions";
+import { useHydrated } from "@/components/useHydrated";
 
 type Msg = { q: string; a: string; rated?: boolean };
 const EXAMPLES = ["Welke risico’s hebben de hoogste prioriteit?", "Wat gebeurt er als de firewall uitvalt?", "Welke componenten hebben geen eigenaar?", "Geef een overzicht van mijn kritieke infrastructuur"];
@@ -16,6 +17,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const ready = useHydrated();
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
@@ -35,7 +37,7 @@ export default function Chat() {
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-2">{EXAMPLES.map((e) => <button key={e} className="btn" onClick={() => ask(e)}>{e}</button>)}</div>
+      <div className="mb-3 flex flex-wrap gap-2">{EXAMPLES.map((e) => <button key={e} className="btn" disabled={!ready} onClick={() => ask(e)}>{e}</button>)}</div>
       <div className="mb-3 flex min-h-[200px] flex-col gap-3" aria-live="polite">
         {msgs.map((m, i) => (
           <div key={i} className="flex flex-col gap-2">
@@ -50,7 +52,7 @@ export default function Chat() {
       </div>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} className="input" placeholder="Stel een vraag over je IT-omgeving" aria-label="Vraag" maxLength={500} />
-        <button className="btn-primary" disabled={busy}>Vraag</button>
+        <button className="btn-primary" disabled={!ready || busy}>Vraag</button>
       </form>
     </>
   );

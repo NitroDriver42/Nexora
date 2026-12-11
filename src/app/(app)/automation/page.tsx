@@ -12,7 +12,7 @@ export default async function Automation() {
   const visibleIds = visible.map((component) => component.id);
   const [rulesResult, tasksResult, componentsResult] = await Promise.all([
     supabase.from("automation_rules").select("*").eq("org_id", orgId).order("name"),
-    visibleIds.length ? supabase.from("automation_tasks").select("*").eq("org_id", orgId).in("component_id", visibleIds).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    visibleIds.length ? supabase.from("automation_tasks").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
     Promise.resolve({ data: visible }),
   ]);
   const rules = (rulesResult.data ?? []) as AutomationRule[];

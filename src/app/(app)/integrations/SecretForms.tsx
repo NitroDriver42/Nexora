@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RowAction } from "@/components/ActionForm";
+import { useHydrated } from "@/components/useHydrated";
 import { agentAccepts } from "@/lib/connect";
 import { createEnrollmentToken, createIntegrationKey, revoke, type SecretResult } from "./actions";
 
@@ -11,6 +12,7 @@ const FAILED: SecretResult = { ok: false, error: "De actie kon niet worden uitge
 function useSecret() {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<SecretResult | null>(null);
+  const ready = useHydrated();
   const run = async (action: () => Promise<SecretResult>) => {
     if (pending) return false;
     setPending(true);
@@ -19,7 +21,7 @@ function useSecret() {
     setPending(false);
     return outcome.ok;
   };
-  return { pending, result, run };
+  return { pending, ready, result, run };
 }
 
 /** Toont een nieuw geheim één keer, met kopieerknop. Na verversen is het weg; alleen de hash staat in de database. */
@@ -38,7 +40,7 @@ function OneTimeSecret({ label, token, expiresAt, children }: { label: string; t
 }
 
 export function IntegrationKeyForm() {
-  const { pending, result, run } = useSecret();
+  const { pending, ready, result, run } = useSecret();
   return <form className="flex flex-wrap items-end gap-2 text-sm" onSubmit={async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -49,14 +51,14 @@ export function IntegrationKeyForm() {
     <label className="flex flex-col gap-1">Geldig
       <select name="valid" className="input w-auto" defaultValue="365"><option value="30">30 dagen</option><option value="90">90 dagen</option><option value="365">1 jaar</option><option value="">Tot intrekken</option></select>
     </label>
-    <button className="btn-primary" disabled={pending}>{pending ? "Bezig…" : "Sleutel maken"}</button>
+    <button className="btn-primary" disabled={!ready || pending}>{pending ? "Bezig…" : "Sleutel maken"}</button>
     {result && !result.ok && <p role="alert" className="w-full text-da">{result.error}</p>}
     {result?.ok && result.token && <div className="w-full min-w-0"><OneTimeSecret label="Nieuwe API-sleutel" token={result.token} expiresAt={result.expiresAt} /></div>}
   </form>;
 }
 
 export function EnrollmentForm({ devices, origin, selected = "" }: { devices: { id: string; name: string }[]; origin: string; selected?: string }) {
-  const { pending, result, run } = useSecret();
+  const { pending, ready, result, run } = useSecret();
   if (!devices.length) return <p className="text-sm text-mu">Voeg eerst een apparaat toe aan de inventaris; daarna kun je het hier aansluiten.</p>;
   return <form className="flex flex-wrap items-end gap-2 text-sm" onSubmit={(event) => {
     event.preventDefault();
@@ -69,7 +71,7 @@ export function EnrollmentForm({ devices, origin, selected = "" }: { devices: { 
     <label className="flex flex-col gap-1">Token geldig
       <select name="minutes" className="input w-auto" defaultValue="60"><option value="15">15 minuten</option><option value="60">1 uur</option><option value="1440">24 uur</option></select>
     </label>
-    <button className="btn-primary" disabled={pending}>{pending ? "Bezig…" : "Enrollment-token maken"}</button>
+    <button className="btn-primary" disabled={!ready || pending}>{pending ? "Bezig…" : "Enrollment-token maken"}</button>
     {result && !result.ok && <p role="alert" className="w-full text-da">{result.error}</p>}
     {result?.ok && result.token && <div className="w-full min-w-0"><OneTimeSecret label="Enrollment-token (eenmalig)" token={result.token} expiresAt={result.expiresAt}>
       <p className="mt-3 font-medium">Windows-agent</p>

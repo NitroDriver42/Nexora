@@ -14,7 +14,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="nl" data-mode={mode} className={mode === "dark" ? "dark" : undefined} suppressHydrationWarning>
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* De browser verbergt het nonce-attribuut na het laden; zonder deze vlag meldt React ten onrechte een verschil. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>{children}</body>
     </html>

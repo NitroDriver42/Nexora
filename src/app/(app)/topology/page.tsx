@@ -1,5 +1,6 @@
 import { getContext } from "@/lib/org";
 import { defaultPositions } from "@/lib/graph";
+import { parseHealth, toHealth } from "@/lib/health";
 import { ALLOWED, isUuid } from "@/lib/validate";
 import { parseGroupMode } from "@/lib/topology";
 import { canEdit, type Component, type Dep, type TopologyConnection } from "@/lib/types";
@@ -12,26 +13,26 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const { supabase, orgId, role, environment } = await getContext();
-  const componentsResult = await supabase.from("components").select("id,name,type,criticality,status,ip_address,location,pos_x,pos_y").eq("org_id", orgId).order("name");
+  const componentsResult = await supabase.from("device_overview").select("id,name,type,criticality,health,ip_address,location,pos_x,pos_y").eq("org_id", orgId).order("name");
   if (componentsResult.error) throw new Error(componentsResult.error.message);
-  const comps = (componentsResult.data ?? []) as Component[];
+  const comps = (componentsResult.data ?? []) as unknown as (Component & { health: string | null })[];
   const ids = comps.map((component) => component.id);
   const [dependenciesResult, connectionsResult] = await Promise.all([
-    ids.length ? supabase.from("dependencies").select("id,component_id,depends_on_id").eq("org_id", orgId).in("component_id", ids).in("depends_on_id", ids) : Promise.resolve({ data: [], error: null }),
-    ids.length ? supabase.from("topology_connections").select("*").eq("org_id", orgId).in("source_component_id", ids).in("target_component_id", ids) : Promise.resolve({ data: [], error: null }),
+    ids.length ? supabase.from("dependencies").select("id,component_id,depends_on_id").eq("org_id", orgId) : Promise.resolve({ data: [], error: null }),
+    ids.length ? supabase.from("topology_connections").select("*").eq("org_id", orgId) : Promise.resolve({ data: [], error: null }),
   ]);
   if (dependenciesResult.error) throw new Error(dependenciesResult.error.message);
   if (connectionsResult.error) throw new Error(connectionsResult.error.message);
   const positions = defaultPositions(comps);
   const items = comps.map((component) => ({
-    id: component.id, name: component.name, type: component.type, criticality: component.criticality, status: component.status,
+    id: component.id, name: component.name, type: component.type, criticality: component.criticality, health: toHealth(component.health),
     ip_address: component.ip_address, location: component.location, ...positions[component.id],
   }));
-  const type = one(raw.type), status = one(raw.status), focus = one(raw.focus);
+  const type = one(raw.type), focus = one(raw.focus);
   const initial: TopologyView = {
     q: one(raw.q).slice(0, 100),
     type: ALLOWED.componentType.has(type) ? type : "all",
-    status: ALLOWED.status.has(status) ? status : "all",
+    status: parseHealth(one(raw.status)) || "all",
     group: parseGroupMode(one(raw.groep)),
     focus: isUuid(focus) ? focus : null,
   };
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return <>
     <div className="page-heading"><div><h1>Topologie</h1><p className="lead mb-0">{environment === "demo" ? "Fictieve fysieke en logische infrastructuur." : comps.length ? "Werkelijke productie-infrastructuur." : "Werkelijke productie-infrastructuur, nog zonder aangesloten apparaten."}</p></div></div>
     {environment === "production" && !comps.length && <EmptyProduction role={role} />}
-    {editable && <TopologyInventoryForm devices={comps.map(({ id, name, type }) => ({ id, name, type }))} />}
+    {editable && <TopologyInventoryForm devices={comps.map(({ id, name, type }) => ({ id, name, type }))} environment={environment} />}
     <Topology components={items} deps={(dependenciesResult.data ?? []) as Dep[]} connections={(connectionsResult.data ?? []) as TopologyConnection[]} editable={editable} initial={initial} />
   </>;
 }

@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ConnectionStatus } from "@/components/Status";
+import { ConnectionStatus, HealthStatus } from "@/components/Status";
+import { toHealth } from "@/lib/health";
+import { TYPES } from "@/lib/types";
 import { getContext } from "@/lib/org";
 
 type NetworkDevice = {
   id: string;
   name: string;
   type: string;
-  status: string;
+  health: string | null;
   ip_address: string | null;
   mac_address: string | null;
   vendor: string | null;
@@ -43,7 +45,7 @@ function label(value: unknown): string {
 export default async function NetworkInfrastructure() {
   const { supabase, orgId } = await getContext();
   const [devicesResult, connectionsResult] = await Promise.all([
-    supabase.from("components").select("id, name, type, status, ip_address, mac_address, vendor, model, location")
+    supabase.from("device_overview").select("id, name, type, health, ip_address, mac_address, vendor, model, location")
       .eq("org_id", orgId).in("type", ["network", "router", "switch", "firewall", "access_point"]).order("name"),
     supabase.from("topology_connections").select("id, source_component_id, target_component_id, kind, connection_type, source_interface, target_interface, label, vlan, subnet, status")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1000),
@@ -68,7 +70,7 @@ export default async function NetworkInfrastructure() {
         <table className="w-full min-w-[820px]"><thead><tr><th className="th">Apparaat</th><th className="th">Type / status</th><th className="th">IP / MAC</th><th className="th">Fabrikant / model</th><th className="th">Locatie</th></tr></thead>
           <tbody>{devices.map((device) => <tr key={device.id}>
             <td className="td"><Link className="font-bold text-ac hover:underline" href={`/infrastructure/environment/${device.id}`}>{device.name}</Link></td>
-            <td className="td">{device.type} · {device.status}</td>
+            <td className="td"><HealthStatus health={toHealth(device.health)} /><span className="block text-xs text-mu">{TYPES[device.type] ?? device.type}</span></td>
             <td className="td">{device.ip_address ?? "—"}<span className="block text-xs text-mu">{device.mac_address ?? "MAC niet geregistreerd"}</span></td>
             <td className="td">{[device.vendor, device.model].filter(Boolean).join(" · ") || "Niet geregistreerd"}</td>
             <td className="td">{device.location ?? "—"}</td>

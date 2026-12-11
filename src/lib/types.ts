@@ -51,7 +51,6 @@ export const TYPES: Record<string, string> = {
   storage: "Opslag", workstation: "Werkstation", virtual_machine: "Virtuele machine", container: "Container", other: "Overig",
 };
 export const CRIT: Record<string, string> = { normal: "Normaal", high: "Hoog", critical: "Kritiek" };
-export const STATUS: Record<string, string> = { active: "Online", offline: "Offline", maintenance: "Onderhoud", retired: "Buiten gebruik" };
 export const CONNECTION_TYPES: Record<string, string> = {
   ethernet: "Ethernet", fiber: "Glasvezel", wireless: "Draadloos", virtual: "Virtueel", storage: "Storage", api: "API", other: "Overig",
 };

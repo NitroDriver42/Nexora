@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { collectorNote, monitoringView, relativeTime } from "@/lib/monitoring-status";
+import { collectorNote, relativeTime } from "@/lib/monitoring-status";
 
 const state = (s: string) => ({ state: s, last_seen_at: "2026-12-09T10:00:00Z", interval_s: 60, state_since: "2026-12-09T09:00:00Z" });
-
-describe("monitoringView", () => {
-  it("toont eerlijk dat er geen monitoring is", () => expect(monitoringView("active", null)).toMatchObject({ key: "none", label: "Niet gekoppeld", lastSeen: null }));
-  it("onderhoud gaat voor de gemeten toestand", () => expect(monitoringView("maintenance", state("offline"))).toMatchObject({ key: "maintenance", lastSeen: "2026-12-09T10:00:00Z" }));
-  it.each([["online", "ok"], ["unknown", "warning"], ["offline", "critical"]])("%s krijgt ernst %s", (s, severity) => expect(monitoringView("active", state(s)).severity).toBe(severity));
-});
 
 describe("relativeTime", () => {
   const now = new Date("2026-12-09T12:00:00Z");

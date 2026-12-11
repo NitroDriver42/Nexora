@@ -305,6 +305,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "alerts_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "alerts_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
@@ -468,6 +475,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "automation_tasks_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "automation_tasks_decided_by_fkey";
             columns: ["decided_by"];
             isOneToOne: false;
@@ -531,6 +545,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "collectors_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "collectors_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
@@ -589,6 +610,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "component_workloads_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -783,10 +811,24 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "dependencies_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "dependencies_depends_on_id_org_id_fkey";
             columns: ["depends_on_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "dependencies_depends_on_id_org_id_fkey";
+            columns: ["depends_on_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -845,6 +887,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "device_credentials_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -944,6 +993,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "discovery_candidates_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1162,6 +1218,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "enrollment_tokens_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "enrollment_tokens_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
@@ -1221,6 +1284,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "hardware_agents_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1293,6 +1363,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "hardware_inventory_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "hardware_inventory_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
@@ -1339,6 +1416,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "infrastructure_events_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1453,6 +1537,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "inventory_scans_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1574,6 +1665,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "maintenance_windows_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "maintenance_windows_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
@@ -1674,6 +1772,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "metric_samples_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "metric_samples_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
@@ -1714,6 +1819,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "monitoring_state_history_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1775,6 +1887,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "monitoring_states_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -1848,6 +1967,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "network_neighbours_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "network_neighbours_connection_id_org_id_fkey";
             columns: ["connection_id", "org_id"];
             isOneToOne: false;
@@ -1907,6 +2033,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "network_ports_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -2262,6 +2395,13 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "risks_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "risks_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
@@ -2321,6 +2461,13 @@ export type Database = {
             columns: ["component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "software_inventory_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
             referencedColumns: ["id", "org_id"];
           },
           {
@@ -2398,16 +2545,109 @@ export type Database = {
             referencedColumns: ["id", "org_id"];
           },
           {
+            foreignKeyName: "topology_connections_source_component_id_org_id_fkey";
+            columns: ["source_component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "topology_connections_target_component_id_org_id_fkey";
             columns: ["target_component_id", "org_id"];
             isOneToOne: false;
             referencedRelation: "components";
             referencedColumns: ["id", "org_id"];
           },
+          {
+            foreignKeyName: "topology_connections_target_component_id_org_id_fkey";
+            columns: ["target_component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
         ];
       };
     };
     Views: {
+      device_overview: {
+        Row: {
+          cert_expires_on: string | null;
+          collector_monitoring: boolean;
+          created_at: string;
+          created_by: string | null;
+          criticality: Database["public"]["Enums"]["criticality"];
+          department: string | null;
+          description: string | null;
+          discovered: boolean;
+          documentation_url: string | null;
+          health: string | null;
+          health_rank: number | null;
+          heartbeat_at: string | null;
+          hostname: string | null;
+          id: string;
+          ip_address: unknown;
+          is_demo: boolean;
+          is_outdated: boolean;
+          last_seen_at: string | null;
+          location: string | null;
+          location_id: string | null;
+          mac_address: string | null;
+          model: string | null;
+          monitoring_source: string;
+          name: string;
+          network_id: string | null;
+          org_id: string;
+          os_or_version: string | null;
+          owner_name: string | null;
+          owner_user_id: string | null;
+          pos_x: number | null;
+          pos_y: number | null;
+          purchased_on: string | null;
+          status: Database["public"]["Enums"]["component_status"];
+          type: Database["public"]["Enums"]["component_type"];
+          updated_at: string;
+          vendor: string | null;
+          warranty_until: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "components_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "components_location_id_org_id_fkey";
+            columns: ["location_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "components_network_id_org_id_fkey";
+            columns: ["network_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "networks";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "components_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "components_owner_user_id_fkey";
+            columns: ["owner_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       risk_findings: {
         Row: {
           component_id: string | null;
@@ -2588,6 +2828,34 @@ export type Database = {
           depth: number;
         }[];
       };
+      infrastructure_history: {
+        Args: {
+          p_before?: string;
+          p_before_key?: string;
+          p_component?: string;
+          p_from?: string;
+          p_kind?: string;
+          p_limit?: number;
+          p_org: string;
+          p_q?: string;
+          p_to?: string;
+        };
+        Returns: {
+          action: string;
+          actor: string;
+          actor_id: string;
+          at: string;
+          changes: Json;
+          component_id: string;
+          component_name: string;
+          key: string;
+          kind: string;
+          severity: string;
+          source: string;
+          subject: string;
+          title: string;
+        }[];
+      };
       ingest: {
         Args: { p_ip_key: string; p_payload: Json; p_token: string };
         Returns: Json;
@@ -2595,6 +2863,14 @@ export type Database = {
       link_candidate: {
         Args: { p_candidate: string; p_component: string; p_org: string };
         Returns: undefined;
+      };
+      live_state: {
+        Args: { p_org: string };
+        Returns: {
+          alerts: number;
+          critical: number;
+          stamp: string;
+        }[];
       };
       maintenance_schedule: {
         Args: { p_org: string };
@@ -2700,6 +2976,16 @@ export type Database = {
           p_software: Json;
         };
         Returns: string;
+      };
+      search_all: {
+        Args: { p_org: string; p_q: string };
+        Returns: {
+          hit: string;
+          id: string;
+          kind: string;
+          subtitle: string;
+          title: string;
+        }[];
       };
       seed_demo_environment: { Args: { p_org: string }; Returns: undefined };
       seed_demo_telemetry: { Args: { p_org: string }; Returns: undefined };

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import HardwareCreateForm from "../../hardware/HardwareCreateForm";
-import Status from "@/components/Status";
+import Status, { HealthStatus } from "@/components/Status";
 import { agentAccepts, connectMethods, parseCategory, signalText, type MethodKey } from "@/lib/connect";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
-import { monitoringView, relativeTime } from "@/lib/monitoring-status";
+import { toHealth } from "@/lib/health";
+import { relativeTime } from "@/lib/monitoring-status";
 import { getContext } from "@/lib/org";
 import { requestOrigin } from "@/lib/origin";
 import { deviceHref } from "@/lib/routes";
@@ -25,6 +26,9 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
   if (signalsResult.error) throw new Error(signalsResult.error.message);
   const agents = agentsResult.data ?? [];
   const signals = signalsResult.data ?? [];
+  const healthResult = agents.length ? await supabase.from("device_overview").select("id,health").eq("org_id", orgId).in("id", agents.map((agent) => agent.component_id)) : { data: [], error: null };
+  if (healthResult.error) throw new Error(healthResult.error.message);
+  const health = new Map((healthResult.data ?? []).map((row) => [row.id, toHealth(row.health)]));
   const editor = canEdit(role);
   const production = environment === "production";
   const origin = await requestOrigin();
@@ -84,16 +88,13 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
         <div className="overflow-x-auto"><table className="data-table">
           <thead><tr><th scope="col">Apparaat</th><th scope="col">Status</th><th scope="col">Agentversie</th><th scope="col">Aangesloten</th><th scope="col">Laatste contact</th><th scope="col">Laatste inventaris</th></tr></thead>
           <tbody>
-            {agents.map((agent) => {
-              const view = monitoringView(agent.component_status, agent.last_used_at ? { state: agent.monitoring_state ?? "unknown", last_seen_at: agent.last_used_at, interval_s: 60, state_since: agent.last_used_at } : null);
-              return <tr key={agent.component_id}>
+            {agents.map((agent) => <tr key={agent.component_id}>
                 <th scope="row" className="font-medium"><Link href={deviceHref(agent.component_id)}>{agent.component_name}</Link></th>
-                <td>{agent.last_used_at ? <Status severity={view.severity} label={view.label} /> : <Status severity="unknown" label="Wacht op eerste contact" />}</td>
+                <td>{agent.last_used_at ? <HealthStatus health={health.get(agent.component_id) ?? "unmeasured"} /> : <Status severity="unknown" label="Wacht op eerste contact" />}</td>
                 <td>{agent.agent_version ?? <span className="text-mu">Onbekend</span>}</td>
                 <td>{new Date(agent.connected_at).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Amsterdam" })}</td>
                 <td>{when(agent.last_used_at)}</td><td>{when(agent.last_inventory_at)}</td>
-              </tr>;
-            })}
+              </tr>)}
             {!agents.length && <tr><td colSpan={6} className="text-mu">Nog geen apparaten met een eigen sleutel.</td></tr>}
           </tbody>
         </table></div>

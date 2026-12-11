@@ -1,7 +1,8 @@
 import Link from "next/link";
 import EmptyProduction from "@/components/EmptyProduction";
 import Icon from "@/components/Icon";
-import Status, { ComponentStatus, eventSeverity, prioritySeverity, type Severity } from "@/components/Status";
+import Status, { HealthStatus, eventSeverity, prioritySeverity, type Severity } from "@/components/Status";
+import { HEALTH, countHealth, dashboardSummary, toHealth, type Health } from "@/lib/health";
 import { getContext } from "@/lib/org";
 import { seriesFromRollup, type Period } from "@/lib/monitoring";
 import { loadRollup } from "@/lib/metrics-server";
@@ -11,10 +12,11 @@ import MonitoringPanel from "./MonitoringPanel";
 import SubmitButton from "@/components/SubmitButton";
 import { refreshDemoTelemetry } from "../actions";
 
-type Device = { id: string; name: string; type: string; status: string; is_outdated: boolean; criticality: string; location_id: string | null };
+type Device = { id: string; name: string; type: string; health: Health; is_outdated: boolean; criticality: string; location_id: string | null };
 type Issue = { key: string; severity: Severity; order: number; title: string; detail: string; href: string; componentId: string | null };
 type AuditActivity = { id: number; record_id: string | null; action: string; table_name: string; created_at: string; new_data: Record<string, unknown> | null; old_data: Record<string, unknown> | null };
 
+const BAR: Record<Health, string> = { online: "var(--ok)", maintenance: "var(--inf)", unknown: "var(--wa)", offline: "var(--da)", unmeasured: "var(--ln2)", retired: "var(--ln)" };
 const periods = new Set<Period>(["1h", "6h", "24h", "7d", "30d"]);
 const deviceHref = (id: string) => `/infrastructure/environment/${id}`;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("nl-NL")} ${n === 1 ? one : many}`;
@@ -26,19 +28,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { range, component } = await searchParams;
   const period: Period = periods.has(range as Period) ? range as Period : "24h";
   const { supabase, orgId, role, environment } = await getContext();
-  const componentsResult = await supabase.from("components").select("id,name,type,status,is_outdated,criticality,location_id").eq("org_id", orgId).order("name");
+  const componentsResult = await supabase.from("device_overview").select("id,name,type,health,is_outdated,criticality,location_id").eq("org_id", orgId).order("name");
   // Zonder apparatenlijst is geen enkel getal op deze pagina betrouwbaar: dan de foutpagina (met referentie).
   if (componentsResult.error) {
     await logError("dashboard.components_load_failed", componentsResult.error);
     throw new Error("De apparatenlijst kon niet worden geladen.");
   }
-  const comps = (componentsResult.data ?? []) as Device[];
+  const comps: Device[] = (componentsResult.data ?? []).map((item) => ({ ...item, health: toHealth(item.health) }));
   const ids = comps.map((item) => item.id);
   const selectedComponent = component && ids.includes(component) ? component : null;
   const none = Promise.resolve({ data: [], error: null });
   const [locationsResult, findingsResult, risksResult, eventResult, auditResult, rollup, alertsResult] = await Promise.all([
     ids.length ? supabase.from("locations").select("id,name").eq("org_id", orgId).order("name") : none,
-    ids.length ? supabase.from("risk_findings").select("component_id,priority,title").eq("org_id", orgId).in("component_id", ids) : none,
+    ids.length ? supabase.from("risk_findings").select("component_id,priority,title").eq("org_id", orgId) : none,
     ids.length ? supabase.from("risks").select("id,component_id,title,priority,status").eq("org_id", orgId).in("status", ["open", "in_progress"]) : none,
     ids.length ? supabase.from("infrastructure_events").select("id,component_id,severity,message,source,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(8) : none,
     ids.length ? supabase.from("audit_log").select("id,record_id,action,table_name,created_at,new_data,old_data").eq("org_id", orgId).order("created_at", { ascending: false }).limit(6) : none,
@@ -55,16 +57,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const locations = (locationsResult.data ?? []) as { id: string; name: string }[];
   const locationName = Object.fromEntries(locations.map((item) => [item.id, item.name]));
   const byLocation = (locationId: string | null) => locationId ? locationName[locationId] ?? null : null;
-  const count = (status: string) => comps.filter((item) => item.status === status).length;
-  const online = count("active"), offline = count("offline"), maintenance = count("maintenance");
+  const counts = countHealth(comps);
   const outdated = comps.filter((item) => item.is_outdated).length;
   const activeAlerts = (alertsResult.data ?? []) as { severity: string }[];
   const criticalAlerts = activeAlerts.filter((alert) => alert.severity === "critical").length;
 
-  // Wat aandacht vraagt: offline apparaten, daarna open risico's en bevindingen op ernst.
+  // Wat aandacht vraagt: offline en onbekende apparaten, daarna open risico's en bevindingen op ernst.
   const issues: Issue[] = [
-    ...comps.filter((item) => item.status === "offline").map((item) => ({
-      key: `offline-${item.id}`, severity: "critical" as const, order: 0, title: `${item.name} is offline`,
+    ...comps.filter((item) => item.health === "offline" || item.health === "unknown").map((item) => ({
+      key: `status-${item.id}`, severity: HEALTH[item.health].severity, order: item.health === "offline" ? 0 : 1, title: item.health === "offline" ? `${item.name} is offline` : `Status van ${item.name} is onbekend`,
       detail: [TYPES[item.type] ?? item.type, byLocation(item.location_id)].filter(Boolean).join(" · "), href: deviceHref(item.id), componentId: item.id,
     })),
     ...((risksResult.data ?? []) as { id: string; component_id: string | null; title: string; priority: string }[]).map((risk) => ({
@@ -79,13 +80,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const critical = issues.filter((issue) => issue.severity === "critical").length;
   const warnings = issues.filter((issue) => issue.severity === "warning").length;
 
-  // Eén zin bovenaan: wat is er aan de hand?
-  const offlineLocations = [...new Set(comps.filter((item) => item.status === "offline").map((item) => byLocation(item.location_id)).filter(Boolean))];
-  const summary: { severity: Severity; title: string; text: string } = offline > 0
-    ? { severity: "critical", title: `${plural(offline, "apparaat is", "apparaten zijn")} offline`, text: `${offlineLocations.length === 1 ? `Allemaal in ${offlineLocations[0]}. ` : ""}Daarnaast ${plural(Math.max(critical - offline, 0), "ander kritiek punt", "andere kritieke punten")} en ${plural(warnings, "waarschuwing", "waarschuwingen")}.` }
-    : critical + warnings > 0
-      ? { severity: critical ? "critical" : "warning", title: `Geen storingen, wel ${plural(critical + warnings, "punt", "punten")} dat aandacht vraagt`, text: `${plural(critical, "kritiek punt", "kritieke punten")} en ${plural(warnings, "waarschuwing", "waarschuwingen")} bij risico's en bevindingen.` }
-      : { severity: "ok", title: "Alles in orde", text: `Alle ${plural(online, "apparaat is", "apparaten zijn")} online${maintenance ? `; ${maintenance} in onderhoud` : ""}.` };
+  const offlineLocations = [...new Set(comps.filter((item) => item.health === "offline").map((item) => byLocation(item.location_id)))].filter((name) => name !== null);
+  // Een offline apparaat zonder locatie: dan is "allemaal in ..." niet waar.
+  const everyOfflineLocated = comps.every((item) => item.health !== "offline" || byLocation(item.location_id));
+  const summary = dashboardSummary(counts, critical - counts.offline, warnings - counts.unknown, everyOfflineLocated ? offlineLocations : []);
 
   const events = (eventResult.data ?? []) as Pick<MonitoringEvent, "id" | "component_id" | "severity" | "message" | "source" | "created_at">[];
   const audits = (auditResult.data ?? []) as AuditActivity[];
@@ -119,9 +117,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       </section>
 
       <div className="stat-grid">
-        <Link href="/infrastructure/environment?status=active" className="stat-card healthy"><span className="stat-label"><Icon name="ok" />Online</span><div className="stat-value">{online}</div><div className="stat-note">van {comps.length}</div></Link>
-        <Link href="/infrastructure/environment?status=offline" className={`stat-card ${offline ? "critical" : ""}`}><span className="stat-label"><Icon name="critical" />Offline</span><div className="stat-value">{offline}</div><div className="stat-note">{offlineLocations.length === 1 ? offlineLocations[0] : offline ? "meerdere locaties" : "geen storing"}</div></Link>
-        <Link href="/infrastructure/environment?status=maintenance" className="stat-card"><span className="stat-label"><Icon name="info" />Onderhoud</span><div className="stat-value">{maintenance}</div><div className="stat-note">status onderhoud</div></Link>
+        <Link href="/infrastructure/environment?status=online" className={`stat-card ${counts.online ? "healthy" : ""}`}><span className="stat-label"><Icon name="ok" />Online</span><div className="stat-value">{counts.online}</div><div className="stat-note">{counts.unmeasured ? `${counts.unmeasured} van ${counts.inUse} niet gemeten` : `van ${counts.inUse}`}</div></Link>
+        <Link href="/infrastructure/environment?status=offline" className={`stat-card ${counts.offline ? "critical" : ""}`}><span className="stat-label"><Icon name="critical" />Offline</span><div className="stat-value">{counts.offline}</div><div className="stat-note">{counts.unknown ? `en ${counts.unknown} onbekend` : counts.offline ? (everyOfflineLocated && offlineLocations.length === 1 ? offlineLocations[0] : "meerdere locaties") : counts.measured ? "geen storing" : "niets gemeten"}</div></Link>
+        <Link href="/infrastructure/environment?status=maintenance" className="stat-card"><span className="stat-label"><Icon name="info" />Onderhoud</span><div className="stat-value">{counts.maintenance}</div><div className="stat-note">nu in onderhoud</div></Link>
         <Link href="/alerts" className={`stat-card ${criticalAlerts ? "critical" : activeAlerts.length ? "warning" : ""}`}><span className="stat-label"><Icon name="bell" />Alerts</span><div className="stat-value">{activeAlerts.length}</div><div className="stat-note">{activeAlerts.length ? `${criticalAlerts} kritiek · ${activeAlerts.length - criticalAlerts} waarschuwing` : "geen actieve alerts"}</div></Link>
         <a href="#aandacht" className={`stat-card ${critical + warnings ? "warning" : ""}`}><span className="stat-label"><Icon name="warning" />Aandacht</span><div className="stat-value">{issues.length}</div><div className="stat-note">{critical} kritiek · {warnings} waarschuwing{issues.length - critical - warnings ? ` · ${issues.length - critical - warnings} overig` : ""}</div></a>
         <Link href="/infrastructure/software" className={`stat-card ${outdated ? "warning" : ""}`}><span className="stat-label"><Icon name="clock" />Verouderd</span><div className="stat-value">{outdated}</div><div className="stat-note">software of firmware</div></Link>
@@ -160,12 +158,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="panel-head"><h2 id="locaties-kop">Locaties</h2><Link href="/infrastructure/network">Netwerk</Link></div>
           {locations.length ? locations.map((location) => {
             const here = comps.filter((item) => item.location_id === location.id);
-            const parts = (["active", "maintenance", "offline"] as const).map((status) => ({ status, n: here.filter((item) => item.status === status).length, color: status === "active" ? "var(--ok)" : status === "offline" ? "var(--da)" : "var(--inf)" }));
-            const other = here.length - parts.reduce((sum, part) => sum + part.n, 0);
+            const parts = (Object.keys(BAR) as Health[]).map((health) => ({ health, n: here.filter((item) => item.health === health).length }));
             return <div key={location.id} className="location-row">
               <b>{location.name}</b><span className="tabular text-mu">{plural(here.length, "apparaat", "apparaten")}</span>
-              <div className="bar" aria-hidden="true">{parts.map((part) => part.n ? <i key={part.status} style={{ width: `${(part.n / Math.max(here.length, 1)) * 100}%`, background: part.color }} /> : null)}</div>
-              <div className="counts">{parts.filter((part) => part.n).map((part) => <span key={part.status} className="inline-flex items-center gap-1"><ComponentStatus status={part.status} /><span className="tabular">{part.n}</span></span>)}{other > 0 && <span className="text-mu">{other} overig</span>}</div>
+              <div className="bar" aria-hidden="true">{parts.map((part) => part.n ? <i key={part.health} style={{ width: `${(part.n / Math.max(here.length, 1)) * 100}%`, background: BAR[part.health] }} /> : null)}</div>
+              <div className="counts">{parts.filter((part) => part.n).map((part) => <span key={part.health} className="inline-flex items-center gap-1"><HealthStatus health={part.health} /><span className="tabular">{part.n}</span></span>)}</div>
             </div>;
           }) : <p className="panel-body text-sm text-mu">Nog geen locaties vastgelegd.</p>}
         </section>

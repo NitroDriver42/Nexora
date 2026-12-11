@@ -33,8 +33,8 @@ values (:'org_a', 'f6b00000-0000-4000-8000-00000000c003', 'f6b00000-0000-4000-80
 -- 1. Standaardregels en rechten op regels.
 do $$
 begin
-  assert (select count(*) from public.alert_rules where org_id = current_setting('nexora.org_a')::uuid) = 7, 'zeven standaardregels';
-  assert (select count(*) from public.alert_rules where org_id = current_setting('nexora.demo_a')::uuid) = 7, 'ook in de demo';
+  assert (select count(*) from public.alert_rules where org_id = current_setting('nexora.org_a')::uuid) = 8, 'acht standaardregels';
+  assert (select count(*) from public.alert_rules where org_id = current_setting('nexora.demo_a')::uuid) = 8, 'ook in de demo';
 end $$;
 
 set local role authenticated;
