@@ -180,3 +180,9 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
   2. vergelijk de poorten en het verkeer met de beheerpagina van de switch;
   3. bevestig een verbinding, trek de kabel eruit en steek hem terug: de kaart volgt;
   4. stop de service op de collector: de apparaten worden onbekend en er komt één alert.
+
+## Status, live, zoeken en geschiedenis (Fase 8a)
+- `supabase/tests/phase8a_smoke.sql`: status alleen uit metingen (ook onderhoudsvenster, buiten gebruik en de demo), "Verbinding weggevallen" (beide kanten, oude metingen, de andere kant offline), zoeken op naam, IP, MAC, serienummer en software, jokertekens, oud en nieuw in de geschiedenis, bladeren zonder gaten of dubbelen, en dat niemand iets van een andere organisatie ziet.
+- Unittests: `tests/health.test.ts` (samenvatting, kiesbare status), `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`.
+- `e2e/live.spec.ts`: een ingevuld apparaat is niet online, zoeken met het toetsenbord, onderhoud kiezen en terugzien in de geschiedenis, bladeren, en een alert die zonder verversen verschijnt terwijl half getypte tekst blijft staan. Axe in licht en donker. De lektest laadt ook `/api/search`, `/api/live` en de geschiedenis met filters.
+- Met de hand: laat een tabblad een uur open staan en kijk of de teller bij Alerts klopt en klikken blijft werken.

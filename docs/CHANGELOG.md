@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase 8a (2026-12-11): één gemeten status, live bijwerken, zoeken en geschiedenis
+Migratie `supabase/migrations/20261218000000_phase8a_status_search_history.sql` (ADR 0017).
+- **Eén status, overal dezelfde**: Online, Offline en Onbekend komen alleen nog uit metingen. Een apparaat dat niemand meet, heet "Niet gemeten" en telt niet meer als online. Dat geldt voor het overzicht, de inventaris, de apparaatpagina, de kaart, de netwerklijst en de AI-assistent.
+- **Met de hand** kies je in productie alleen nog In gebruik, Onderhoud of Buiten gebruik. In de demo verandert niets.
+- **Overzicht**: de samenvatting zegt hoeveel apparaten niet gemeten worden en zegt nooit "alles in orde" over apparaten die niemand meet. Apparaten met status onbekend staan bij wat aandacht vraagt.
+- **Live**: nieuwe alerts en statuswissels verschijnen zonder verversen, binnen ongeveer een halve minuut. Bij Alerts staat het aantal actieve alerts. Typen en slepen worden niet onderbroken.
+- **Zoeken** (knop bovenaan of Ctrl+K): apparaten op naam, hostname, IP-adres, MAC-adres en serienummer, software, pagina's en snelle acties.
+- **Geschiedenis**: één tijdlijn met filters op soort, apparaat, tekst en periode, en doorbladeren naar ouder. Wijzigingen tonen oud en nieuw en wie het deed, in plaats van een kort id.
+- **Nieuwe alertregel** "Verbinding weggevallen": een bevestigde verbinding is weg terwijl het apparaat aan de andere kant nog werkt. Staat voor elke organisatie aan, na 10 minuten.
+- **API** (met sessie): `GET /api/live` en `GET /api/search`.
+- **Tests**: `supabase/tests/phase8a_smoke.sql`, `tests/health.test.ts`, `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`, `e2e/live.spec.ts` en nieuwe routes in de lektest.
+
 ## Fase 7c (2026-12-11): netwerkapparaten blijvend meten en verbindingen vinden
 Migratie `supabase/migrations/20261217000000_phase7c_collector_monitoring.sql` (ADR 0016).
 - **Blijvend meten**: elk gevonden apparaat dat iemand toevoegt of koppelt, meet de collector vanzelf elke minuut. Met status, reactietijd en pakketverlies, en via SNMP ook CPU, temperatuur en de poorten naar andere netwerkapparaten. Uit te zetten per apparaat.

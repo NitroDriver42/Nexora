@@ -14,8 +14,11 @@
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
 | 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
 | 7b: collector, netwerkdetectie, SNMP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
-| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Klaar voor beoordeling (branch `fase-7c`); nog niet op een echte switch getest | ADR 0016 |
-| 8 t/m 11 | Niet gestart | |
+| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echte switch getest | ADR 0016 |
+| 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Klaar voor beoordeling (branch `fase-8a`) | ADR 0017 |
+| 8b: meldingen versturen (e-mail, Slack of Teams) | Niet gestart; dienst en kosten eerst vragen | |
+| 8c: export en import (CSV) | Niet gestart | |
+| 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
 - CI-uitslag op GitHub controleren (lokaal geen `gh`).
@@ -24,4 +27,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Lokaal `npx supabase migration up --local` draaien. De agent op een Windows-pc installeren of bijwerken naar 1.2.0 volgens `docs/WINDOWS_AGENT.md` (nog niet getest als service), en de collector proberen op een echt netwerk met toestemming. Daarna, na akkoord, Fase 8 (dashboards).
+Lokaal `npx supabase migration up --local` draaien (de migraties van 7c en 8a). Daarna, na akkoord, Fase 8b: eerst de keuze voor een e-maildienst en de kosten.

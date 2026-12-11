@@ -49,12 +49,17 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | ~~Gevonden apparaten blijvend meten (SNMP, ping) en verbindingen uit LLDP/CDP~~ | 7b | Opgelost in Fase 7c |
 | Fabrikant afleiden uit het MAC-adres (IEEE-lijst) | 7b | Extra databestand dat bijgehouden moet worden |
 | Meerdere vondsten tegelijk toevoegen of negeren | 7b | Eerst zien hoe groot de lijsten in de praktijk zijn |
-| Waarschuwen als een nieuw, onbekend apparaat verschijnt | 7b | Alertregel; past bij Fase 8 |
+| Waarschuwen als een nieuw, onbekend apparaat verschijnt | 7b | Alertregel; in Fase 8a bewust niet gekozen |
 | Voortgangsbalk bij navigeren op een trage verbinding | 7b (R32) | Klein; meten dat R11 er niet door terugkomt |
 | IPv6 en het eigen netwerk van Linux- of macOS-collectors | 7b | De agent is nu alleen voor Windows; IPv6 vraagt een andere zoekmethode |
 | Grafiek van het verkeer per poort (nu alleen de laatste waarde) | 7c | Vraagt een meetreeks per poort; past bij Fase 8 |
-| Alertregel voor een weggevallen verbinding (nu alleen een gebeurtenis en de kaart) | 7c | Nieuwe soort regel; past bij Fase 8 |
+| ~~Alertregel voor een weggevallen verbinding~~ | 7c | Opgelost in Fase 8a |
 | CPU, geheugen en temperatuur uit merkeigen MIB's | 7c | Per merk apart, en alleen met een apparaat om op te testen |
 | Afhankelijkheden voorstellen uit bevestigde verbindingen | 7c | Vraagt een regel voor de richting van een storing |
 | Dag- of uurgemiddelden langer dan 30 dagen bewaren | 7c (R34) | Nieuwe tabel; eerst kijken of het gemist wordt |
 | Meer dan 500 apparaten per collector | 7c | Nu: een tweede collector |
+| Contractstap: `offline` uit de toegestane waarden van `components.status` in productie halen | 8a (ADR 0017) | Pas als niemand de oude waarde meer gebruikt; raakt de demo niet |
+| Grafieken op het overzicht live bijwerken | 8a | Nu alleen bij een nieuwe alert of statuswissel; elke minuut verversen kost een volledige paginalading |
+| Zoeken op poortnaam, VLAN, locatie en eigenaar; recente zoekopdrachten | 8a | Eerst zien waar mensen op zoeken |
+| Auditlog-pagina: zelfde weergave als de geschiedenis (oud en nieuw, namen) | 8a | De geschiedenis toont alleen infrastructuur; Toegang en Instellingen staan alleen in de auditlog |
+| Kaart: na een filter inzoomen op de overgebleven apparaten (nu blijft bij 500 apparaten de hele kaart in beeld en zijn 10 offline apparaten één stip) | 8a (schermafbeelding) | Bestond al; filteren op status is sinds 8a zinvoller |

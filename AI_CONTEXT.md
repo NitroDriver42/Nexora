@@ -286,3 +286,11 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Losse metingen in productie leven 30 dagen (`app.purge_metric_samples`, pg_cron). Bouw geen weergave die verder teruggaat.
 - Topologiekaart: geef React Flow stabiele objecten (`useMemo`) en neem `measured` mee bij het vervangen van knooppunten, anders verdwijnen de lijnen.
 - Go: `agent/discovery/monitor.go` (ritme en buffer), `snmp_poll.go` (poorten, sensoren, LLDP/CDP).
+
+## 10l. Fase 8a (2026-12-11): één status, live, zoeken, geschiedenis
+- ADR 0017. **Status van een apparaat komt alleen uit `public.device_overview`** (`health`, `health_rank`). Lees nooit `components.status` om te zeggen of iets online is; die kolom betekent in productie alleen in gebruik, onderhoud of buiten gebruik. Weergave: `src/lib/health.ts` en `HealthStatus` in `src/components/Status.tsx`.
+- In productie is `offline` niet met de hand te kiezen (`canSetStatus`); in de demo wel, want daar zijn geen metingen.
+- Live bijwerken: `GET /api/live` → `live_state`, aangeroepen door `src/components/useLive.ts` (in `Nav`). Komt er iets bij dat op schermen moet verschijnen, neem het dan op in de stempel van `live_state`, niet in een eigen timer.
+- Zoeken: `GET /api/search` → `search_all` (security invoker). Pagina's en acties staan in `src/lib/search.ts`, per rol.
+- Geschiedenis: `infrastructure_history` met cursor (`p_before`, `p_before_key`). Nieuwe tabellen met audittrigger die in de tijdlijn horen, toevoegen aan de lijst in die functie; velden en waarden vertalen in `src/lib/history.ts`.
+- Wijzig je `app.alert_signals`, begin dan bij de versie in `20261218000000_phase8a_status_search_history.sql`.
