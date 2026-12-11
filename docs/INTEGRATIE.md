@@ -69,12 +69,15 @@ curl -X POST https://<jouw-nexora>/api/v1/unenroll -H "Authorization: Bearer nxd
 ```
 
 ## 4. Collector
-De collector gebruikt de apparaatsleutel (`nxd_…`) van een computer die een beheerder als collector heeft aangewezen. Deze twee adressen zijn bedoeld voor de NEXORA-agent; het contract staat in [`openapi.yaml`](openapi.yaml).
+De collector gebruikt de apparaatsleutel (`nxd_…`) van een computer die een beheerder als collector heeft aangewezen. Deze drie adressen zijn bedoeld voor de NEXORA-agent; het contract staat in [`openapi.yaml`](openapi.yaml).
 
 | Adres | Doet |
 |---|---|
 | `POST /api/v1/collector/config` | Meldt wat lokaal is toegestaan en geeft de subnetten terug, met `due` (nu scannen) en `run_for_s` (seconden tot het tijdvenster sluit, of leeg) |
 | `POST /api/v1/collector/scans` | Begin, voortgang en afloop van een scan, met hoogstens 256 gevonden apparaten per bericht. `continue: false` betekent: stop direct |
+| `POST /api/v1/collector/measurements` | Met `targets: true`: de apparaten die nu gemeten mogen worden. Daarnaast status, poorten, buren en metingen, met hoogstens 100 apparaten en 1000 metingen per bericht |
+
+Alleen apparaten op de meetlijst worden aangenomen; de rest telt mee in `rejected`. Metingen mogen `latency_ms`, `packet_loss_percent`, `cpu_percent` en `temperature_c` zijn, tot 24 uur terug.
 
 Adressen buiten het subnet worden geweigerd en geteld in `rejected`. Stuur nooit SNMP-wachtwoorden mee; onbekende velden worden weggegooid. Limieten: 240 verzoeken per minuut per sleutel, 600 per IP-adres.
 

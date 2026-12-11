@@ -277,3 +277,12 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - SNMP-geheimen staan alleen op de collector. Voeg er nooit een veld voor toe aan de API of database, en log ze niet.
 - Go: `agent/discovery` (platformonafhankelijk, met `Prober` als grens), `agent/probe_windows.go` (ping, ARP), `agent/collector_windows.go` (opdrachten).
 - **Geen gedeeld `loading.tsx`** in `src/app/(app)`: dat liet de client-router hangen (R11).
+
+## 10k. Fase 7c (2026-12-11): netwerkapparaten meten en verbindingen
+- ADR 0016. `app.collector_targets` is de enige bron voor "wat mag gemeten worden"; herhaal die voorwaarden nergens. Route: `/api/v1/collector/measurements` → `collector_measure`.
+- Status van een gemeten apparaat staat in `monitoring_states`, met `collector_checked_at` en `collector_problem`. Een stille collector maakt apparaten **onbekend**, nooit offline. Wijzig je `app.evaluate_monitoring` of `app.alert_signals`, begin dan bij de versie in `20261217000000_phase7c_collector_monitoring.sql`.
+- `network_ports` en `network_neighbours` schrijft alleen `collector_measure`. Een buur wordt pas een verbinding via `accept_neighbour`.
+- Computers en telefoons filtert de agent al uit LLDP/CDP. Versoepel dat niet (privacy).
+- Losse metingen in productie leven 30 dagen (`app.purge_metric_samples`, pg_cron). Bouw geen weergave die verder teruggaat.
+- Topologiekaart: geef React Flow stabiele objecten (`useMemo`) en neem `measured` mee bij het vervangen van knooppunten, anders verdwijnen de lijnen.
+- Go: `agent/discovery/monitor.go` (ritme en buffer), `snmp_poll.go` (poorten, sensoren, LLDP/CDP).
