@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, type Connection, type Edge, type Node, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
 import InfraIcon from "@/components/InfraIcon";
-import { ComponentStatus } from "@/components/Status";
+import { ComponentStatus, ConnectionStatus } from "@/components/Status";
 import { impactOf } from "@/lib/graph";
 import { deviceHref } from "@/lib/routes";
 import { GROUP_MODES, dependencyOverview, groupedLayout, vlansByDevice, type GroupMode } from "@/lib/topology";
-import { CONNECTION_TYPES, CRIT, STATUS, TYPES, type TopologyConnection } from "@/lib/types";
+import { CONNECTION_STATUS, CONNECTION_TYPES, CRIT, STATUS, TYPES, type TopologyConnection } from "@/lib/types";
 import { addDependency, removeDependency, removeTopologyConnection, updatePosition } from "../actions";
 
 type C = { id: string; name: string; type: string; criticality: string; status: string; ip_address: string | null; location: string | null; x: number; y: number };
@@ -18,6 +18,8 @@ type Relation = "dependency" | "physical" | "logical";
 export type TopologyView = { q: string; type: string; status: string; group: GroupMode; focus: string | null };
 
 const STROKE: Record<Relation, string> = { dependency: "var(--mu)", physical: "var(--ac)", logical: "var(--wa)" };
+// Een verstoorde of verbroken verbinding krijgt een eigen kleur én een woord bij de lijn.
+const BROKEN: Record<string, string> = { degraded: "var(--wa)", offline: "var(--da)" };
 const typeLabel = (type: string) => TYPES[type] ?? type;
 const isGroupNode = (id: string) => id.startsWith("groep:");
 
@@ -62,11 +64,22 @@ export default function Topology({ components, deps, connections, editable, init
   })), [components]);
   const edgesBase = useMemo<Edge[]>(() => [
     ...deps.map((dep) => ({ id: `dependency:${dep.id}`, source: dep.component_id, target: dep.depends_on_id, label: "afhankelijk", data: { relation: "dependency" as Relation }, style: { stroke: STROKE.dependency, strokeWidth: 1.5 }, labelStyle: { fill: STROKE.dependency, fontSize: 10 } })),
-    ...connections.map((c) => ({ id: `${c.kind}:${c.id}`, source: c.source_component_id, target: c.target_component_id, label: [c.label || CONNECTION_TYPES[c.connection_type] || c.connection_type, c.vlan ? `VLAN ${c.vlan}` : ""].filter(Boolean).join(" · "), data: { relation: c.kind as Relation }, style: { stroke: STROKE[c.kind], strokeWidth: c.kind === "physical" ? 2.5 : 1.5, strokeDasharray: c.kind === "logical" ? "5 4" : undefined }, labelStyle: { fill: STROKE[c.kind], fontSize: 10 } })),
+    ...connections.map((c) => {
+      const stroke = BROKEN[c.status] ?? STROKE[c.kind];
+      const label = [c.label || CONNECTION_TYPES[c.connection_type] || c.connection_type, c.vlan ? `VLAN ${c.vlan}` : "", BROKEN[c.status] ? CONNECTION_STATUS[c.status].toLowerCase() : ""].filter(Boolean).join(" · ");
+      return {
+        id: `${c.kind}:${c.id}`, source: c.source_component_id, target: c.target_component_id, label, data: { relation: c.kind as Relation },
+        style: { stroke, strokeWidth: c.kind === "physical" ? 2.5 : 1.5, strokeDasharray: c.kind === "logical" ? "5 4" : undefined }, labelStyle: { fill: stroke, fontSize: 10 },
+      };
+    }),
   ], [connections, deps]);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(base);
   const [edges, setEdges] = useEdgesState<Edge>(edgesBase);
-  useEffect(() => setNodes(base), [base, setNodes]);
+  // Gemeten afmetingen meenemen: zonder afmetingen vergeet React Flow de aansluitpunten en tekent het geen lijnen.
+  useEffect(() => setNodes((current) => {
+    const measured = new Map(current.map((n) => [n.id, n.measured]));
+    return base.map((n) => measured.get(n.id) ? { ...n, measured: measured.get(n.id) } : n);
+  }), [base, setNodes]);
   useEffect(() => setEdges(edgesBase), [edgesBase, setEdges]);
   useEffect(() => () => { for (const timer of saveTimers.current.values()) clearTimeout(timer); }, []);
 
@@ -80,7 +93,9 @@ export default function Topology({ components, deps, connections, editable, init
   }, [flow, group, typeFilter, statusFilter, visible.length]);
 
   const hit = useMemo(() => new Set(sel ? impactOf(deps, sel) : []), [deps, sel]);
-  const shown: Node[] = [
+  // Beide lijsten moeten tussen twee renders dezelfde objecten houden. Nieuwe knooppunten die nog geen
+  // afmetingen hebben, wissen de net gemeten aansluitpunten; de kaart bleef dan soms zonder lijnen.
+  const shown = useMemo<Node[]>(() => [
     ...(layout?.headers ?? []).map((h) => ({ id: `groep:${h.key}`, position: { x: h.x, y: h.y }, data: { label: `${h.key} (${h.count})` }, className: "nx-group", width: h.width, height: 28, draggable: false, selectable: false, connectable: false, focusable: false })),
     ...nodes.filter((n) => visibleIds.has(n.id)).map((n) => ({
       ...n,
@@ -88,11 +103,11 @@ export default function Topology({ components, deps, connections, editable, init
       draggable: editable && !layout,
       className: `nx ${n.id === sel ? "src" : hit.has(n.id) ? "hit" : sel ? "dim" : ""}`,
     })),
-  ];
-  const shownEdges = edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target)).map((e) => {
+  ], [layout, nodes, visibleIds, editable, sel, hit]);
+  const shownEdges = useMemo(() => edges.filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target)).map((e) => {
     const on = !!sel && (hit.has(e.source) || e.source === sel) && (hit.has(e.target) || e.target === sel);
     return { ...e, animated: on, style: on ? { ...e.style, stroke: "var(--wa)", strokeWidth: 3 } : e.style };
-  });
+  }), [edges, visibleIds, sel, hit]);
 
   const byId = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
   const name = (id: string) => byId.get(id)?.name ?? "Onbekend apparaat";
@@ -185,8 +200,8 @@ export default function Topology({ components, deps, connections, editable, init
           {(selectedDeps.length > 0 || selectedConnections.length > 0) && <ul className="mt-3 divide-y divide-ln border-y border-ln text-sm">
             {selectedDeps.map((d) => { const text = d.component_id === sel ? `Hangt af van ${name(d.depends_on_id)}` : `Gebruikt door ${name(d.component_id)}`;
               return <li key={d.id} className="flex items-center justify-between gap-3 py-1.5"><span>{text}</span>{editable && <button type="button" disabled={busy} className="text-xs text-da hover:underline" onClick={() => remove("dependency", d.id, `de afhankelijkheid "${text}"`)}>Verwijderen</button>}</li>; })}
-            {selectedConnections.map((c) => { const other = name(c.source_component_id === sel ? c.target_component_id : c.source_component_id); const text = `${c.kind === "physical" ? "Fysiek" : "Logisch"} verbonden met ${other}${c.vlan ? ` (VLAN ${c.vlan})` : ""}`;
-              return <li key={c.id} className="flex items-center justify-between gap-3 py-1.5"><span>{text}</span>{editable && <button type="button" disabled={busy} className="text-xs text-da hover:underline" onClick={() => remove("connection", c.id, `de verbinding met ${other}`)}>Verwijderen</button>}</li>; })}
+            {selectedConnections.map((c) => { const other = name(c.source_component_id === sel ? c.target_component_id : c.source_component_id); const here = c.source_component_id === sel ? c.source_interface : c.target_interface; const text = `${c.kind === "physical" ? "Fysiek" : "Logisch"} verbonden met ${other}${here ? ` via ${here}` : ""}${c.vlan ? ` (VLAN ${c.vlan})` : ""}`;
+              return <li key={c.id} className="flex items-center justify-between gap-3 py-1.5"><span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{text}</span><ConnectionStatus status={c.status} /></span>{editable && <button type="button" disabled={busy} className="text-xs text-da hover:underline" onClick={() => remove("connection", c.id, `de verbinding met ${other}`)}>Verwijderen</button>}</li>; })}
           </ul>}
         </div>
         <div className="flex items-start gap-2"><span className="tag">Belang: {CRIT[selected.criticality] ?? selected.criticality}</span><Link className="btn" href={deviceHref(selected.id)}>Details</Link></div>

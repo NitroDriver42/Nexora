@@ -86,7 +86,7 @@
 .data-table tbody tr:hover { background:var(--sf2); }
 .data-table a { color:var(--ac); }
 .data-table a:hover { text-decoration:underline; }
-.data-table .sub { display:block; color:var(--mu); font-size:.75rem; }
+.data-table .sub { display:block; color:var(--mu); font-size:.75rem; font-weight:400; }
 .segmented { display:inline-flex; border:1px solid var(--ln2); border-radius:var(--r-md); overflow:hidden; background:var(--sf); }
 .segmented button { display:inline-flex; align-items:center; gap:.35rem; border:0; background:transparent; color:var(--mu); padding:.3rem .6rem; font-size:.8125rem; cursor:pointer; }
 .segmented button + button { border-left:1px solid var(--ln); }

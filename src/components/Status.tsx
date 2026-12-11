@@ -1,5 +1,5 @@
 import Icon, { type IconName } from "@/components/Icon";
-import { CRIT, STATUS } from "@/lib/types";
+import { CONNECTION_STATUS, CRIT, STATUS } from "@/lib/types";
 
 /** Vijf vaste ernstniveaus (docs/DESIGN.md §7): kleur, icoon én woord, nooit alleen kleur. */
 export type Severity = "ok" | "warning" | "critical" | "unknown" | "info";
@@ -26,6 +26,9 @@ export default function Status({ severity, label }: { severity: Severity; label?
 
 export function ComponentStatus({ status }: { status: string }) {
   return <Status severity={componentSeverity(status)} label={STATUS[status] ?? status} />;
+}
+export function ConnectionStatus({ status }: { status: string }) {
+  return <Status severity={status === "active" ? "ok" : status === "degraded" ? "warning" : status === "offline" ? "critical" : "unknown"} label={CONNECTION_STATUS[status] ?? status} />;
 }
 export function PriorityStatus({ priority }: { priority: string }) {
   return <Status severity={prioritySeverity(priority)} label={CRIT[priority] ?? priority} />;
