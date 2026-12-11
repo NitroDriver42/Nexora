@@ -10,8 +10,8 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const ROUTES = [
-  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/hardware",
-  "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history",
+  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/environment?status=unmeasured", "/infrastructure/hardware",
+  "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history", "/infrastructure/history?soort=change", "/infrastructure/history?soort=event&q=CANARY", "/api/search?q=CANARY", "/api/search?q=LT-UTR", "/api/live",
   "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
   "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
