@@ -16,7 +16,7 @@
 | 7b: collector, netwerkdetectie, SNMP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
 | 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echte switch getest | ADR 0016 |
 | 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Klaar voor beoordeling (branch `fase-8a`) | ADR 0017 |
-| 8b: meldingen versturen (e-mail, Slack of Teams) | Niet gestart; dienst en kosten eerst vragen | |
+| 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
 | 8c: export en import (CSV) | Niet gestart | |
 | 9 t/m 11 | Niet gestart | |
 
@@ -27,4 +27,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Lokaal `npx supabase migration up --local` draaien (de migraties van 7c en 8a). Daarna, na akkoord, Fase 8b: eerst de keuze voor een e-maildienst en de kosten.
+De lokale ontwikkeldatabase bijwerken (zeven migraties, Fase 4 tot en met 8a; alleen na akkoord) en controleren dat de applicatie draait en werkt. Fase 8b (meldingen naar buiten) is geparkeerd.

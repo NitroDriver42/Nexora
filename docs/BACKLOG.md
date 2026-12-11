@@ -34,7 +34,7 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Monitoringstatus in de inventarislijst, op de topologiekaart en op het dashboard | 6a / 7c | Fase 8 (monitoring-UI), samen met R20 |
 | Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
 | Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |
-| Verzender voor de outbox (e-mail) en webhooks met HMAC-ondertekening | 6b | Fase 8; externe dienst en kosten: akkoord nodig |
+| Verzender voor de outbox (e-mail, Slack of Teams) en webhooks met HMAC-ondertekening | 6b / 8b | Geparkeerd 2026-12-11: nog niets naar buiten versturen. Externe dienst en kosten: akkoord nodig |
 | Herladen na acties (ADR 0013) terugbrengen tot een zachte verversing, nu R11 zonder `loading.tsx` niet meer optreedt | 6b / 7b | Eerst langer volgen en per formulier meten |
 | Beschikbaarheid voor demo-apparaten (nu "Niet gemeten": de demo heeft geen heartbeats) | 6b | Na de live simulator voor demo-heartbeats |
 | "Certificaatwaarschuwing (dagen)" in Instellingen overlapt met de drempel van de regel "Certificaat verloopt" | 6b | Samenvoegen vraagt een keuze welke van de twee blijft |
@@ -63,3 +63,4 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Zoeken op poortnaam, VLAN, locatie en eigenaar; recente zoekopdrachten | 8a | Eerst zien waar mensen op zoeken |
 | Auditlog-pagina: zelfde weergave als de geschiedenis (oud en nieuw, namen) | 8a | De geschiedenis toont alleen infrastructuur; Toegang en Instellingen staan alleen in de auditlog |
 | Kaart: na een filter inzoomen op de overgebleven apparaten (nu blijft bij 500 apparaten de hele kaart in beeld en zijn 10 offline apparaten één stip) | 8a (schermafbeelding) | Bestond al; filteren op status is sinds 8a zinvoller |
+| Melding in de applicatie zelf (pop-up) bij een nieuwe alert | 8b | Mag volgens de gebruiker wel; kan voortbouwen op live bijwerken (`useLive`) |
