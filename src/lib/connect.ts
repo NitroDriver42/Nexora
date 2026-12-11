@@ -9,7 +9,7 @@ export type Method = { key: MethodKey; title: string; text: string; available: b
 
 const METHODS: Record<MethodKey, Omit<Method, "key">> = {
   agent: { title: "Windows-agent", available: true, text: "Een klein programma op de computer zelf. Meldt elke minuut status en belasting, en elke dag hardware en software." },
-  collector: { title: "Collector in het netwerk", available: false, text: "Leest netwerkapparatuur uit via SNMP. Nog niet beschikbaar; registreer het apparaat nu handmatig." },
+  collector: { title: "Collector in het netwerk", available: true, text: "Een computer met de agent zoekt apparaten in de subnetten die je toestaat en leest ze uit via SNMP. Je bevestigt zelf wat in de inventaris komt. Status en metingen van deze apparaten volgen in een latere versie." },
   api: { title: "Via de API", available: true, text: "Een systeem dat al meet, zoals een bestaande monitoringtool, stuurt de gegevens door." },
   manual: { title: "Handmatig", available: true, text: "Vul de gegevens zelf in. Er komt dan geen status of meting binnen." },
 };

@@ -121,6 +121,44 @@ func (s *Store) LoadConfig() (Config, error) {
 	return file.Config, nil
 }
 
+// WriteJSON bewaart een instelling in de datamap; met sealed versleuteld.
+func (s *Store) WriteJSON(name string, value any, sealed bool) error {
+	raw, err := json.Marshal(value)
+	if err == nil && sealed {
+		raw, err = s.protect.Seal(raw)
+	}
+	if err != nil {
+		return err
+	}
+	return writeAtomic(s.path(name), raw)
+}
+
+// ReadJSON leest een instelling terug. Bestaat het bestand niet, dan is found false zonder fout.
+func (s *Store) ReadJSON(name string, value any, sealed bool) (found bool, err error) {
+	raw, err := os.ReadFile(s.path(name))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err == nil && sealed {
+		raw, err = s.protect.Open(raw)
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, value)
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s is onleesbaar: %w", name, err)
+	}
+	return true, nil
+}
+
+// Discard verwijdert een instelling; dat het bestand er niet is, telt als gelukt.
+func (s *Store) Discard(name string) error {
+	if err := os.Remove(s.path(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // Reset wist voortgang en wachtrij. Nodig bij een nieuwe koppeling: oude metingen horen bij het vorige apparaat.
 func (s *Store) Reset() error {
 	for _, seq := range s.Queue() {

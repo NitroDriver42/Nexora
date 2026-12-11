@@ -46,5 +46,16 @@ Het e-mailadres staat niet in de outbox; de verzender zoekt het pas op bij verze
 ## Eindgebruikers
 Wie een agent of script op werkplekken van medewerkers zet, moet die medewerkers informeren (AVG, en waar van toepassing instemming van de ondernemingsraad). NEXORA verzamelt geen gegevens over gebruik door de medewerker, maar een hostname of softwarelijst kan herleidbaar zijn tot een persoon.
 
-## Nog te beschrijven
-De collector en netwerkdetectie (Fase 7b) krijgen hier een eigen tabel.
+## Collector en netwerkdetectie (Fase 7b)
+Een scan vindt **alle** apparaten in het subnet, dus ook telefoons en privéapparaten van medewerkers en bezoekers. Scan daarom geen gastnetwerk, en vertel gebruikers dat het netwerk wordt geïnventariseerd.
+
+| Gegeven | Waarom nodig | Bewaartermijn | Kan persoonsgegevens bevatten |
+|---|---|---|---|
+| IP-adres, MAC-adres | Het apparaat vinden en bij een volgende scan herkennen | Niet toegevoegd: 90 dagen na de laatste keer gezien. Toegevoegd: tot het apparaat wordt verwijderd en daarna nog die 90 dagen | Ja: herleidbaar tot een persoonlijk apparaat |
+| Naam (DNS, `sysName`) | Herkennen en voorstellen voor koppelen | Idem | Ja: kan een naam bevatten (`iPhone-van-Jan`) |
+| Fabrikant, model, serienummer, omschrijving (`sysDescr`) | Inventaris en garantie | Idem | Nee |
+| Eerst en laatst gezien, gevonden via | Beoordelen of de vondst nog klopt | Idem | Indirect: aanwezigheid van een apparaat |
+| Wie een vondst toevoegde, koppelde of negeerde | Verantwoording | Bij de vondst en in de auditlog | Ja (gebruiker) |
+| Scanlogboek: subnet, tijd, aantallen, fout | Controleren wat er gescand is | 90 dagen | Nee |
+
+Bewust **niet** verzameld: open poorten, netwerkverkeer, ingelogde gebruikers en inhoud van apparaten. SNMP-wachtwoorden en communities staan alleen versleuteld op de collector; de API kent er geen veld voor.

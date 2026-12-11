@@ -1,5 +1,21 @@
 # Changelog
 
+## Fase 7b (2026-12-11): collector en netwerkdetectie
+Migratie `supabase/migrations/20261216000000_phase7b_discovery.sql` (ADR 0015).
+- **Netwerkdetectie** (nieuw tabblad onder Infrastructuur): een computer met de agent zoekt apparaten in subnetten die een beheerder toestaat, in NEXORA én op de computer zelf. Met rooster, tempo, optioneel tijdvenster en "Nu scannen".
+- **Gevonden apparaten** staan in een eigen lijst en tellen nergens mee tot iemand ze toevoegt, koppelt of negeert. Lijkt een vondst op een bekend apparaat, dan staat dat erbij.
+- **SNMP**: fabrikant, model, serienummer en naam, met SNMPv3 (of v2c na een uitdrukkelijke keuze). De aanmelding blijft op de collector.
+- **Scanlogboek**: wat er gescand is, wanneer, waarom en met welk resultaat.
+- **Agent 1.1.0**: nieuwe opdrachten `collector` en `snmp`. Zonder die opdrachten verandert er niets.
+- **Apparaat aansluiten**: de collector is nu een beschikbare methode voor netwerkapparatuur.
+- **Opgelost**:
+  - klikken op filters en tabbladen bleef in de productiebuild geregeld hangen. Oorzaak was het gedeelde laadscherm "Laden…"; dat is weg (R11, ADR 0015);
+  - een onbekend apparaat geeft nu een echte 404;
+  - een bericht met een NUL-teken liet de ingest steeds opnieuw falen;
+  - de eerste kolom van sommige tabellen was grijs, met een los lijntje onder de laatste rij.
+- **API**: `POST /api/v1/collector/config` en `POST /api/v1/collector/scans`.
+- **Tests**: `supabase/tests/phase7b_smoke.sql`, `tests/discovery.test.ts`, Go-tests in `agent/discovery`, `e2e/network-scan.spec.ts`.
+
 ## Fase 7a (2026-12-10): Windows-agent en Apparaat aansluiten
 Migratie `supabase/migrations/20261215000000_phase7a_agent.sql` (ADR 0014).
 - **Nieuwe Windows-agent** (`agent/`, Go): draait als service, meldt elke minuut status en belasting en elke dag hardware en software. Bij een storing bewaart hij metingen tot 24 uur en stuurt ze later zonder dubbelen na. Bouwen: `sh agent/build.sh`.

@@ -11,6 +11,7 @@ const SECTIONS = [
   ["/infrastructure/network", "Netwerk"],
   ["/infrastructure/monitoring", "Monitoring"],
   ["/infrastructure/discovery", "Apparaat aansluiten"],
+  ["/infrastructure/network-scan", "Netwerkdetectie"],
   ["/infrastructure/history", "Geschiedenis"],
 ] as const;
 

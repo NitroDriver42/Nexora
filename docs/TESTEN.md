@@ -151,9 +151,21 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - `agent/dist/agent-tests.exe` op een Windows-pc: DPAPI, metingen, het echte inventarisscript en maprechten. De tests tonen geen gegevens van de computer.
 - `supabase/tests/phase7a_smoke.sql`: grenzen van `inventory.hardware`, niets overschrijven, signalen, rechten per rol, afmelden.
 - `e2e/agent.spec.ts`: een nagebootste agent van token tot alert en afmelden, met axe in Licht en Donker.
-- Met de hand, als administrator (niet geautomatiseerd):
+- Met de hand, als administrator (niet geautomatiseerd; zie ook de collector hieronder):
   1. `install`, en controleer dat het apparaat Online wordt en de service NEXORA Agent draait;
   2. herstart de pc, en controleer dat het apparaat vanzelf weer Online wordt;
   3. open `C:\Program Files\NEXORA Agent\data` als gewone gebruiker: dat moet worden geweigerd;
   4. zet het netwerk enkele minuten uit: daarna moeten de metingen zijn aangevuld;
   5. `uninstall`, en controleer dat service en map weg zijn en de sleutel bij Integraties is ingetrokken.
+
+## Collector en netwerkdetectie (Fase 7b)
+- `sh agent/build.sh` test ook `agent/discovery`, met een nagebootst netwerk: grenzen van subnetten (ook in een met de hand gewijzigd bestand), niets scannen zonder toestemming op de computer, tempo, stoppen (vanuit NEXORA, ingetrokken sleutel, `collector disable`, service stopt, tijdvenster), vondsten bewaren bij een storing, en geheimen die nergens leesbaar zijn.
+- `supabase/tests/phase7b_smoke.sql`: rollen, organisatiegrens, geen demo, tijdvensters (ook middernacht en zomertijd), planning, adressen buiten het subnet, herkennen zonder dubbelen, koppelen zonder overschrijven, opruimen.
+- `tests/discovery.test.ts` en `e2e/network-scan.spec.ts`: invoercontrole, en een nagebootste collector van aanwijzen tot uitzetten. Er wordt geen echt netwerk gescand.
+- SNMP tegen een echte `snmpd` (met de hand, in een eigen Docker-netwerk): start een container met Net-SNMP en de gebruikers uit `agent/discovery/snmp_real_test.go`, en draai in hetzelfde netwerk `NEXORA_SNMP_TARGET=<ip> go test -run TestRealSNMP ./discovery`.
+- Ping en ARP op Windows: `agent/dist/agent-tests.exe -test.run TestProber`. Met `NEXORA_NEIGHBOUR` (bijvoorbeeld het adres van WSL) en `NEXORA_ABSENT` (een leeg adres in hetzelfde virtuele netwerk) ook tegen een echte buur.
+- Met de hand op een echt netwerk, met toestemming:
+  1. `collector enable` en een subnet in NEXORA; controleer dat gevonden apparaten kloppen met de werkelijkheid;
+  2. een subnet alleen in NEXORA toevoegen: er mag niets gescand worden, en het staat als "Niet toegestaan op de computer";
+  3. een switch en een printer uitlezen met SNMPv3;
+  4. tijdens een scan op Uitzetten klikken: het logboek toont "Afgebroken".

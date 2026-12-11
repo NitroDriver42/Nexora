@@ -6,10 +6,10 @@ describe("aansluitmethoden", () => {
   it.each(["laptop", "desktop", "server", "virtual_machine"] as const)("biedt voor %s eerst de agent", (category) => {
     expect(connectMethods(category)[0]).toMatchObject({ key: "agent", available: true });
   });
-  it("biedt voor netwerkapparatuur geen agent en noemt de collector nog niet beschikbaar", () => {
+  it("biedt voor netwerkapparatuur geen agent maar de collector", () => {
     const methods = connectMethods("network_switch");
     expect(methods.map((m) => m.key)).not.toContain("agent");
-    expect(methods.find((m) => m.key === "collector")?.available).toBe(false);
+    expect(methods[0]).toMatchObject({ key: "collector", available: true });
   });
   it("heeft voor elke categorie een methode die nu werkt", () => {
     for (const { value } of HARDWARE_CATEGORIES) expect(connectMethods(value).some((m) => m.available)).toBe(true);
@@ -27,6 +27,6 @@ describe("aansluitmethoden", () => {
     expect(agentAccepts(origin)).toBe(expected);
   });
   it("benoemt de herkomst", () => {
-    expect(["agent", "integration", "demo", "manual"].map(inventorySource)).toEqual(["Agent", "API", "Demo (fictief)", "Handmatig"]);
+    expect(["agent", "integration", "collector", "demo", "manual"].map(inventorySource)).toEqual(["Agent", "API", "Netwerkdetectie", "Demo (fictief)", "Handmatig"]);
   });
 });

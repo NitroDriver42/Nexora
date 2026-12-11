@@ -490,6 +490,55 @@ export type Database = {
           },
         ];
       };
+      collectors: {
+        Row: {
+          component_id: string;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          last_contact_at: string | null;
+          local_subnets: unknown[] | null;
+          org_id: string;
+          snmp_subnets: unknown[] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          last_contact_at?: string | null;
+          local_subnets?: unknown[] | null;
+          org_id: string;
+          snmp_subnets?: unknown[] | null;
+        };
+        Update: {
+          component_id?: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          last_contact_at?: string | null;
+          local_subnets?: unknown[] | null;
+          org_id?: string;
+          snmp_subnets?: unknown[] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "collectors_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "collectors_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       component_workloads: {
         Row: {
           component_id: string;
@@ -804,6 +853,255 @@ export type Database = {
           },
           {
             foreignKeyName: "device_credentials_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      discovery_candidates: {
+        Row: {
+          category: string | null;
+          collector_id: string | null;
+          component_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          first_seen_at: string;
+          hostname: string | null;
+          id: string;
+          ip_address: unknown;
+          last_seen_at: string;
+          mac_address: string | null;
+          methods: string[];
+          model: string | null;
+          org_id: string;
+          scope_id: string | null;
+          serial: string | null;
+          status: string;
+          sys_descr: string | null;
+          sys_name: string | null;
+          vendor: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          collector_id?: string | null;
+          component_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          first_seen_at?: string;
+          hostname?: string | null;
+          id?: string;
+          ip_address: unknown;
+          last_seen_at?: string;
+          mac_address?: string | null;
+          methods?: string[];
+          model?: string | null;
+          org_id: string;
+          scope_id?: string | null;
+          serial?: string | null;
+          status?: string;
+          sys_descr?: string | null;
+          sys_name?: string | null;
+          vendor?: string | null;
+        };
+        Update: {
+          category?: string | null;
+          collector_id?: string | null;
+          component_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          first_seen_at?: string;
+          hostname?: string | null;
+          id?: string;
+          ip_address?: unknown;
+          last_seen_at?: string;
+          mac_address?: string | null;
+          methods?: string[];
+          model?: string | null;
+          org_id?: string;
+          scope_id?: string | null;
+          serial?: string | null;
+          status?: string;
+          sys_descr?: string | null;
+          sys_name?: string | null;
+          vendor?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discovery_candidates_collector_id_org_id_fkey";
+            columns: ["collector_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "collectors";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "discovery_candidates_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "discovery_candidates_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "discovery_candidates_scope_id_org_id_fkey";
+            columns: ["scope_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "discovery_scopes";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      discovery_scans: {
+        Row: {
+          cidr: unknown;
+          client_id: string;
+          collector_id: string;
+          error: string | null;
+          finished_at: string | null;
+          hosts_probed: number;
+          hosts_total: number;
+          id: string;
+          last_report_at: string;
+          new_candidates: number;
+          org_id: string;
+          responders: number;
+          scope_id: string | null;
+          scope_name: string;
+          started_at: string;
+          status: string;
+          trigger: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cidr: unknown;
+          client_id: string;
+          collector_id: string;
+          error?: string | null;
+          finished_at?: string | null;
+          hosts_probed?: number;
+          hosts_total?: number;
+          id?: string;
+          last_report_at?: string;
+          new_candidates?: number;
+          org_id: string;
+          responders?: number;
+          scope_id?: string | null;
+          scope_name: string;
+          started_at?: string;
+          status?: string;
+          trigger: string;
+        };
+        Update: {
+          cidr?: unknown;
+          client_id?: string;
+          collector_id?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          hosts_probed?: number;
+          hosts_total?: number;
+          id?: string;
+          last_report_at?: string;
+          new_candidates?: number;
+          org_id?: string;
+          responders?: number;
+          scope_id?: string | null;
+          scope_name?: string;
+          started_at?: string;
+          status?: string;
+          trigger?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discovery_scans_collector_id_org_id_fkey";
+            columns: ["collector_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "collectors";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "discovery_scans_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "discovery_scans_scope_id_org_id_fkey";
+            columns: ["scope_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "discovery_scopes";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      discovery_scopes: {
+        Row: {
+          cidr: unknown;
+          collector_id: string;
+          created_at: string;
+          enabled: boolean;
+          id: string;
+          interval_minutes: number;
+          name: string;
+          org_id: string;
+          rate_per_second: number;
+          scan_requested_at: string | null;
+          updated_at: string;
+          use_snmp: boolean;
+          window_end: string | null;
+          window_start: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          cidr: unknown;
+          collector_id: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          interval_minutes?: number;
+          name: string;
+          org_id: string;
+          rate_per_second?: number;
+          scan_requested_at?: string | null;
+          updated_at?: string;
+          use_snmp?: boolean;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Update: {
+          cidr?: unknown;
+          collector_id?: string;
+          created_at?: string;
+          enabled?: boolean;
+          id?: string;
+          interval_minutes?: number;
+          name?: string;
+          org_id?: string;
+          rate_per_second?: number;
+          scan_requested_at?: string | null;
+          updated_at?: string;
+          use_snmp?: boolean;
+          window_end?: string | null;
+          window_start?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discovery_scopes_collector_id_org_id_fkey";
+            columns: ["collector_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "collectors";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "discovery_scopes_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -1984,6 +2282,15 @@ export type Database = {
       };
     };
     Functions: {
+      accept_candidate: {
+        Args: {
+          p_candidate: string;
+          p_category: string;
+          p_name: string;
+          p_org: string;
+        };
+        Returns: string;
+      };
       acknowledge_alert: {
         Args: { p_alert: string; p_note?: string; p_org: string };
         Returns: undefined;
@@ -2027,9 +2334,64 @@ export type Database = {
           unknown_s: number;
         }[];
       };
+      candidate_counts: {
+        Args: { p_org: string };
+        Returns: {
+          bucket: string;
+          total: number;
+        }[];
+      };
+      candidate_list: {
+        Args: {
+          p_candidate?: string;
+          p_filter: string;
+          p_limit: number;
+          p_offset: number;
+          p_org: string;
+        };
+        Returns: {
+          bucket: string;
+          category: string;
+          collector_name: string;
+          component_id: string;
+          component_name: string;
+          first_seen_at: string;
+          hostname: string;
+          id: string;
+          ip: string;
+          last_seen_at: string;
+          mac_address: string;
+          match_kind: string;
+          methods: string[];
+          model: string;
+          scope_name: string;
+          serial: string;
+          sys_descr: string;
+          sys_name: string;
+          total: number;
+          vendor: string;
+        }[];
+      };
+      candidate_matches: {
+        Args: { p_org: string };
+        Returns: {
+          candidate_id: string;
+          component_id: string;
+          component_name: string;
+          kind: string;
+        }[];
+      };
       check_auth_rate_limit: {
         Args: { p_account_key: string; p_action: string; p_ip_key: string };
         Returns: number;
+      };
+      collector_config: {
+        Args: { p_info: Json; p_ip_key: string; p_token: string };
+        Returns: Json;
+      };
+      collector_report: {
+        Args: { p_ip_key: string; p_payload: Json; p_token: string };
+        Returns: Json;
       };
       consume_ai_quota: { Args: { p_org_id: string }; Returns: boolean };
       create_demo_organization: { Args: { p_org: string }; Returns: string };
@@ -2080,6 +2442,10 @@ export type Database = {
       ingest: {
         Args: { p_ip_key: string; p_payload: Json; p_token: string };
         Returns: Json;
+      };
+      link_candidate: {
+        Args: { p_candidate: string; p_component: string; p_org: string };
+        Returns: undefined;
       };
       maintenance_schedule: {
         Args: { p_org: string };
@@ -2136,6 +2502,10 @@ export type Database = {
       };
       seed_demo_environment: { Args: { p_org: string }; Returns: undefined };
       seed_demo_telemetry: { Args: { p_org: string }; Returns: undefined };
+      set_candidate_status: {
+        Args: { p_candidate: string; p_org: string; p_status: string };
+        Returns: undefined;
+      };
       simulate_discovery: { Args: { p_org: string }; Returns: undefined };
       snooze_alert: {
         Args: { p_alert: string; p_minutes: number; p_org: string };
