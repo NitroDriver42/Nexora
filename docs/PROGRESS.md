@@ -15,7 +15,7 @@
 | 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
 | 7b: collector, netwerkdetectie, SNMP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
 | 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echte switch getest | ADR 0016 |
-| 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Klaar voor beoordeling (branch `fase-8a`) | ADR 0017 |
+| 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Goedgekeurd 2026-12-11 (gemerged in `main`) | ADR 0017 |
 | 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
 | 8c: export en import (CSV) | Niet gestart | |
 | 9 t/m 11 | Niet gestart | |
@@ -27,4 +27,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-De lokale ontwikkeldatabase bijwerken (zeven migraties, Fase 4 tot en met 8a; alleen na akkoord) en controleren dat de applicatie draait en werkt. Fase 8b (meldingen naar buiten) is geparkeerd.
+De lokale ontwikkeldatabase is bijgewerkt tot en met 8a (2026-12-11, met back-up vooraf) en de applicatie draait lokaal. Volgende fase in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.
