@@ -159,6 +159,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Formulieracties gebruiken `flashError()` voor Nederlandse gebruikersmeldingen. Technische databasefouten worden alleen met `console.error` gelogd.
 - Client-aangeroepen acties retourneren `ActionResult = { ok, error?, id? }` en gooien geen fouten.
 - Nieuwe formulieren: gebruik `src/components/ActionForm.tsx` (`ActionForm`, `ActionButton`, `RowAction`) met een actie die `ActionResult` geeft. Na succes laadt de pagina opnieuw. Gebruik geen `revalidatePath` of `router.refresh()` om de pagina bij te werken: dat liet de client-router in de productiebuild hangen (R11, ADR 0013).
+- Een knop of veld dat alleen in de browser werkt (onClick, onSubmit met preventDefault, onChange) is uitgeschakeld tot `useHydrated()` uit `src/components/useHydrated.ts` true geeft. `ActionButton` en `RowAction` doen dat al. Anders verstuurt de browser het formulier zelf als GET, met alle velden in de URL.
 - Elke update/delete heeft naast RLS een `.eq("org_id", orgId)`-filter.
 - IDs, IP/MAC/CIDR, rollen, statussen en andere vaste waarden worden server-side gecontroleerd.
 

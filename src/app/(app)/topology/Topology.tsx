@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, type Connection, type Edge, type Node, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
 import InfraIcon from "@/components/InfraIcon";
 import { ConnectionStatus, HealthStatus } from "@/components/Status";
+import { useHydrated } from "@/components/useHydrated";
 import { impactOf } from "@/lib/graph";
 import { HEALTH, type Health } from "@/lib/health";
 import { deviceHref } from "@/lib/routes";
@@ -40,6 +41,8 @@ export default function Topology({ components, deps, connections, editable, init
   const [group, setGroup] = useState<GroupMode>(initial.group);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Filters en kaart werken pas in de browser; een eerdere keuze zou verloren gaan.
+  const ready = useHydrated();
   const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -173,11 +176,11 @@ export default function Topology({ components, deps, connections, editable, init
   return <>
     {notice && <p role="status" className="flash">{notice} <button type="button" className="ml-2 text-xs underline" onClick={() => setNotice("")}>Sluiten</button></p>}
     <div className="topology-toolbar" role="search" aria-label="Topologie filteren">
-      <input value={query} onChange={(e) => setQuery(e.target.value)} className="input h-9 min-w-48 py-1 text-sm" placeholder="Zoek naam, IP, locatie" aria-label="Zoek in topologie" maxLength={100} />
-      <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op type"><option value="all">Alle typen</option>{Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-      <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op status"><option value="all">Alle statussen</option>{Object.entries(HEALTH).map(([k, { label: l }]) => <option key={k} value={k}>{l}</option>)}</select>
+      <input value={query} disabled={!ready} onChange={(e) => setQuery(e.target.value)} className="input h-9 min-w-48 py-1 text-sm" placeholder="Zoek naam, IP, locatie" aria-label="Zoek in topologie" maxLength={100} />
+      <select value={typeFilter} disabled={!ready} onChange={(e) => setTypeFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op type"><option value="all">Alle typen</option>{Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      <select value={statusFilter} disabled={!ready} onChange={(e) => setStatusFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op status"><option value="all">Alle statussen</option>{Object.entries(HEALTH).map(([k, { label: l }]) => <option key={k} value={k}>{l}</option>)}</select>
       <label className="flex items-center gap-1.5 text-sm text-mu">Groeperen
-        <select value={group} onChange={(e) => setGroup(e.target.value as GroupMode)} className="input h-9 w-auto py-1 text-sm text-ink">{Object.entries(GROUP_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select value={group} disabled={!ready} onChange={(e) => setGroup(e.target.value as GroupMode)} className="input h-9 w-auto py-1 text-sm text-ink">{Object.entries(GROUP_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </label>
       {editable && layout && <button type="button" onClick={saveGroupedLayout} disabled={busy} className="btn">Indeling bewaren</button>}
       <span className="text-xs text-mu" aria-live="polite">{visible.length === components.length ? `${components.length} apparaten` : `${visible.length} van ${components.length} apparaten`}</span>
@@ -191,7 +194,8 @@ export default function Topology({ components, deps, connections, editable, init
         onPaneClick={() => setSel(null)} onConnect={onConnect} onInit={setFlow}>
         <Background gap={18} size={1} />
         <Controls showInteractive={false} />
-        <MiniMap pannable zoomable ariaLabel="Overzichtskaart" nodeColor={(n) => isGroupNode(n.id) ? "transparent" : n.id === sel ? "var(--da)" : "var(--ln2)"} maskColor="color-mix(in srgb, var(--bg) 70%, transparent)" />
+        {/* MiniMap kiest zijn weergave met window.chrome; alleen in de browser renderen voorkomt een verschil met de server-HTML. */}
+        {ready && <MiniMap pannable zoomable ariaLabel="Overzichtskaart" nodeColor={(n) => isGroupNode(n.id) ? "transparent" : n.id === sel ? "var(--da)" : "var(--ln2)"} maskColor="color-mix(in srgb, var(--bg) 70%, transparent)" />}
       </ReactFlow>
     </div>
     {group !== "none" && <p className="mt-1 text-xs text-mu">{group === "vlan" ? "VLAN's zijn afgeleid uit geregistreerde verbindingen; een apparaat met meerdere VLAN's staat bij het eerste. " : ""}In een groepering kun je niet slepen of verbinden. Kies Eigen indeling om dat weer te doen.</p>}

@@ -10,6 +10,10 @@ Migratie `supabase/migrations/20261218000000_phase8a_status_search_history.sql` 
 - **Geschiedenis**: één tijdlijn met filters op soort, apparaat, tekst en periode, en doorbladeren naar ouder. Wijzigingen tonen oud en nieuw en wie het deed, in plaats van een kort id.
 - **Nieuwe alertregel** "Verbinding weggevallen": een bevestigde verbinding is weg terwijl het apparaat aan de andere kant nog werkt. Staat voor elke organisatie aan, na 10 minuten.
 - **API** (met sessie): `GET /api/live` en `GET /api/search`.
+- **Opgelost**:
+  - een knop die je aanklikte terwijl de pagina nog laadde, deed niets; het formulier ging dan als adres met alle velden mee. Knoppen, filters en de omgevingswissel zijn nu uitgeschakeld tot de pagina klaar is;
+  - Verwijderen en Toegang intrekken konden in dat moment zonder bevestigingsvraag doorgaan;
+  - onterechte hydration-meldingen in de console over de nonce en de minikaart.
 - **Tests**: `supabase/tests/phase8a_smoke.sql`, `tests/health.test.ts`, `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`, `e2e/live.spec.ts` en nieuwe routes in de lektest.
 
 ## Fase 7c (2026-12-11): netwerkapparaten blijvend meten en verbindingen vinden

@@ -7,6 +7,7 @@
 // de nieuwe gegevens verschenen pas na herladen. Gemeten met Playwright; zie docs/adr/0013.
 import { createContext, useContext, useState, type ButtonHTMLAttributes, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
 import type { ActionResult } from "@/app/(app)/actions";
+import { useHydrated } from "./useHydrated";
 
 const FAILED = "De actie kon niet worden uitgevoerd.";
 
@@ -19,10 +20,11 @@ function reloadPage() {
 
 const Pending = createContext(false);
 
-/** Verzendknop binnen een ActionForm; is uitgeschakeld zolang de actie loopt. */
+/** Verzendknop binnen een ActionForm; is uitgeschakeld tot de pagina klaar is en zolang de actie loopt. */
 export function ActionButton({ children, className = "btn", disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   const pending = useContext(Pending);
-  return <button {...rest} disabled={pending || disabled} aria-busy={pending} className={`${className}${pending ? " is-pending" : ""}`}>{children}</button>;
+  const ready = useHydrated();
+  return <button {...rest} disabled={!ready || pending || disabled} aria-busy={pending} className={`${className}${pending ? " is-pending" : ""}`}>{children}</button>;
 }
 
 type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "action" | "onSubmit"> & {
@@ -61,6 +63,7 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const ready = useHydrated();
   const run = async () => {
     if (pending || (confirm && !window.confirm(confirm))) return;
     setPending(true);
@@ -75,7 +78,7 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
     setPending(false);
   };
   return <span className="inline-flex flex-col items-start gap-1">
-    <button type="button" disabled={pending} aria-busy={pending} className={className} onClick={run}>{pending ? busyLabel : label}</button>
+    <button type="button" disabled={!ready || pending} aria-busy={pending} className={className} onClick={run}>{pending ? busyLabel : label}</button>
     {error && <span role="alert" className="text-xs text-da">{error}</span>}
   </span>;
 }
