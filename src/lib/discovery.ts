@@ -3,10 +3,11 @@ import { z } from "zod";
 import { HARDWARE_CATEGORIES, type HardwareCategory } from "@/lib/hardware";
 
 /**
- * Netwerkdetectie (Fase 7b, docs/adr/0015): contract met de collector en hulpfuncties voor de pagina.
+ * Netwerkdetectie en meten (Fase 7b en 7c, docs/adr/0015 en 0016): contract met de collector en hulpfuncties voor de pagina.
  * De databasefuncties controleren alles opnieuw; ze zijn publiek aanroepbaar met een apparaatsleutel.
  */
 export const MAX_REPORT_BYTES = 300_000;
+export const MAX_MEASURE_BYTES = 1_000_000;
 export const MAX_HOSTS = 256;
 
 const uuid = z.uuid().transform((value) => value.toLowerCase());
@@ -28,6 +29,28 @@ export const collectorReportSchema = z.object({
     category: z.enum(HARDWARE_CATEGORIES.map((item) => item.value) as [HardwareCategory, ...HardwareCategory[]]).nullish(),
     methods: z.array(z.enum(["ping", "arp", "snmp", "dns"])).max(4).optional(),
   })).max(MAX_HOSTS).optional(),
+});
+
+const mbps = z.number().min(0).max(1e7).nullish();
+export const collectorMeasureSchema = z.object({
+  targets: z.boolean().optional(),
+  devices: z.array(z.object({
+    id: uuid,
+    reachable: z.boolean(),
+    problem: z.enum(["no_reply", "other_device"]).nullish(),
+    uptime_s: z.number().int().min(0).max(1e10).nullish(),
+    ports: z.array(z.object({
+      name: z.string().min(1).max(120), alias: text(120), status: z.enum(["up", "down", "disabled"]),
+      speed_mbps: z.number().int().min(0).max(1e7).nullish(), in_mbps: mbps, out_mbps: mbps,
+    })).max(128).nullish(),
+    neighbours: z.array(z.object({
+      port: z.string().min(1).max(120), protocol: z.enum(["lldp", "cdp"]), name: text(255),
+      mac: z.string().regex(/^[0-9a-fA-F]{2}([:-][0-9a-fA-F]{2}){5}$/, "ongeldig MAC-adres").nullish(), remote_port: text(120),
+    })).max(128).nullish(),
+  })).max(100).optional(),
+  metrics: z.array(z.object({
+    id: uuid, name: z.enum(["latency_ms", "packet_loss_percent", "cpu_percent", "temperature_c"]), value: z.number().min(-1e6).max(1e6), at: z.iso.datetime(),
+  })).max(1000).optional(),
 });
 
 // Subnetten --------------------------------------------------------------------------------------
@@ -104,6 +127,30 @@ export const CANDIDATE_FILTERS = [["nieuw", "Nieuw"], ["bekend", "Waarschijnlijk
 export type CandidateFilter = (typeof CANDIDATE_FILTERS)[number][0];
 export const parseFilter = (value: string | string[] | undefined): CandidateFilter =>
   CANDIDATE_FILTERS.find(([key]) => key === value)?.[0] ?? "nieuw";
+
+export const LINK_FILTERS = [["new", "Voorstellen"], ["accepted", "Bevestigd"], ["ignored", "Genegeerd"]] as const;
+export type LinkFilter = (typeof LINK_FILTERS)[number][0];
+export const parseLinkFilter = (value: string | string[] | undefined): LinkFilter => LINK_FILTERS.find(([key]) => key === value)?.[0] ?? "new";
+
+export const PORT_STATUS: Record<string, { label: string; severity: "ok" | "critical" | "unknown" }> = {
+  up: { label: "Verbonden", severity: "ok" }, down: { label: "Geen verbinding", severity: "critical" }, disabled: { label: "Uitgezet", severity: "unknown" },
+};
+/** "12,3 / 4 Mbps", of null zolang er geen twee metingen zijn. */
+export function trafficText(inMbps: number | null, outMbps: number | null): string | null {
+  if (inMbps === null || outMbps === null) return null;
+  const nl = (value: number) => value.toLocaleString("nl-NL", { maximumFractionDigits: value < 10 ? 2 : 0 });
+  return `${nl(inMbps)} in, ${nl(outMbps)} uit`;
+}
+export const speedText = (mbps: number | null) => !mbps ? null : mbps >= 1000 ? `${(mbps / 1000).toLocaleString("nl-NL")} Gbps` : `${mbps} Mbps`;
+
+/** Is deze agentversie minstens `need`? Onbekend telt als nee. */
+export function agentAtLeast(version: string | null | undefined, need: string): boolean {
+  const parts = (value: string) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  if (!version) return false;
+  const have = parts(version), want = parts(need);
+  for (let i = 0; i < want.length; i++) if ((have[i] ?? 0) !== want[i]) return (have[i] ?? 0) > want[i];
+  return true;
+}
 
 type Named = { sys_name: string | null; hostname: string | null; vendor: string | null; model: string | null; ip: string };
 /** Naamvoorstel voor een gevonden apparaat: de naam die het zelf opgeeft, anders fabrikant en model, anders het IP-adres. */

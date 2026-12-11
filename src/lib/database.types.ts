@@ -603,6 +603,7 @@ export type Database = {
       components: {
         Row: {
           cert_expires_on: string | null;
+          collector_monitoring: boolean;
           created_at: string;
           created_by: string | null;
           criticality: Database["public"]["Enums"]["criticality"];
@@ -639,6 +640,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           cert_expires_on?: string | null;
+          collector_monitoring?: boolean;
           created_at?: string;
           created_by?: string | null;
           criticality?: Database["public"]["Enums"]["criticality"];
@@ -674,6 +676,7 @@ export type Database = {
         };
         Update: {
           cert_expires_on?: string | null;
+          collector_monitoring?: boolean;
           created_at?: string;
           created_by?: string | null;
           criticality?: Database["public"]["Enums"]["criticality"];
@@ -1726,6 +1729,8 @@ export type Database = {
         Row: {
           candidate_count: number;
           candidate_state: string | null;
+          collector_checked_at: string | null;
+          collector_problem: string | null;
           component_id: string;
           evaluated_at: string | null;
           interval_s: number;
@@ -1739,6 +1744,8 @@ export type Database = {
         Insert: {
           candidate_count?: number;
           candidate_state?: string | null;
+          collector_checked_at?: string | null;
+          collector_problem?: string | null;
           component_id: string;
           evaluated_at?: string | null;
           interval_s?: number;
@@ -1751,6 +1758,8 @@ export type Database = {
         Update: {
           candidate_count?: number;
           candidate_state?: string | null;
+          collector_checked_at?: string | null;
+          collector_problem?: string | null;
           component_id?: string;
           evaluated_at?: string | null;
           interval_s?: number;
@@ -1770,6 +1779,138 @@ export type Database = {
           },
           {
             foreignKeyName: "monitoring_states_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      network_neighbours: {
+        Row: {
+          component_id: string;
+          connection_id: string | null;
+          decided_at: string | null;
+          decided_by: string | null;
+          first_seen_at: string;
+          id: string;
+          last_seen_at: string;
+          local_port: string;
+          org_id: string;
+          protocol: string;
+          remote_key: string;
+          remote_mac: string | null;
+          remote_name: string | null;
+          remote_port: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id: string;
+          connection_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          first_seen_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          local_port: string;
+          org_id: string;
+          protocol: string;
+          remote_key: string;
+          remote_mac?: string | null;
+          remote_name?: string | null;
+          remote_port?: string | null;
+          status?: string;
+        };
+        Update: {
+          component_id?: string;
+          connection_id?: string | null;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          first_seen_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          local_port?: string;
+          org_id?: string;
+          protocol?: string;
+          remote_key?: string;
+          remote_mac?: string | null;
+          remote_name?: string | null;
+          remote_port?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "network_neighbours_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "network_neighbours_connection_id_org_id_fkey";
+            columns: ["connection_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "topology_connections";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "network_neighbours_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      network_ports: {
+        Row: {
+          alias: string | null;
+          component_id: string;
+          in_mbps: number | null;
+          measured_at: string;
+          name: string;
+          org_id: string;
+          out_mbps: number | null;
+          speed_mbps: number | null;
+          status: string;
+          status_since: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          alias?: string | null;
+          component_id: string;
+          in_mbps?: number | null;
+          measured_at?: string;
+          name: string;
+          org_id: string;
+          out_mbps?: number | null;
+          speed_mbps?: number | null;
+          status: string;
+          status_since?: string;
+        };
+        Update: {
+          alias?: string | null;
+          component_id?: string;
+          in_mbps?: number | null;
+          measured_at?: string;
+          name?: string;
+          org_id?: string;
+          out_mbps?: number | null;
+          speed_mbps?: number | null;
+          status?: string;
+          status_since?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "network_ports_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "network_ports_org_id_fkey";
             columns: ["org_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -2291,6 +2432,10 @@ export type Database = {
         };
         Returns: string;
       };
+      accept_neighbour: {
+        Args: { p_component: string; p_neighbour: string; p_org: string };
+        Returns: string;
+      };
       acknowledge_alert: {
         Args: { p_alert: string; p_note?: string; p_org: string };
         Returns: undefined;
@@ -2389,6 +2534,10 @@ export type Database = {
         Args: { p_info: Json; p_ip_key: string; p_token: string };
         Returns: Json;
       };
+      collector_measure: {
+        Args: { p_ip_key: string; p_payload: Json; p_token: string };
+        Returns: Json;
+      };
       collector_report: {
         Args: { p_ip_key: string; p_payload: Json; p_token: string };
         Returns: Json;
@@ -2455,6 +2604,16 @@ export type Database = {
           next_start: string;
         }[];
       };
+      matching_connection: {
+        Args: {
+          p_a: string;
+          p_b: string;
+          p_org: string;
+          p_port_a: string;
+          p_port_b: string;
+        };
+        Returns: string;
+      };
       metric_series: {
         Args: {
           p_bucket: string;
@@ -2469,6 +2628,48 @@ export type Database = {
           metric: string;
           samples: number;
           total_value: number;
+        }[];
+      };
+      monitored_devices: {
+        Args: { p_org: string };
+        Returns: {
+          collector_id: string;
+          collector_name: string;
+          component_id: string;
+        }[];
+      };
+      neighbour_list: {
+        Args: { p_org: string; p_status: string };
+        Returns: {
+          component_id: string;
+          component_name: string;
+          existing: boolean;
+          id: string;
+          last_seen_at: string;
+          local_port: string;
+          match_kind: string;
+          port_status: string;
+          protocol: string;
+          remote_component_name: string;
+          remote_id: string;
+          remote_mac: string;
+          remote_name: string;
+          remote_port: string;
+        }[];
+      };
+      neighbour_matches: {
+        Args: { p_org: string };
+        Returns: {
+          component_id: string;
+          kind: string;
+          neighbour_id: string;
+        }[];
+      };
+      neighbour_mirrors: {
+        Args: { p_org: string };
+        Returns: {
+          mirror_id: string;
+          neighbour_id: string;
         }[];
       };
       reject_task: { Args: { p_task: string }; Returns: undefined };
@@ -2504,6 +2705,10 @@ export type Database = {
       seed_demo_telemetry: { Args: { p_org: string }; Returns: undefined };
       set_candidate_status: {
         Args: { p_candidate: string; p_org: string; p_status: string };
+        Returns: undefined;
+      };
+      set_neighbour_status: {
+        Args: { p_neighbour: string; p_org: string; p_status: string };
         Returns: undefined;
       };
       simulate_discovery: { Args: { p_org: string }; Returns: undefined };

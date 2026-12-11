@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import ActionForm, { ActionButton, RowAction } from "@/components/ActionForm";
 import Status from "@/components/Status";
-import { CANDIDATE_FILTERS, INTERVALS, MATCH_TEXT, METHODS, SCAN_STATUS, allowedLocally, contactLost, hostCount, intervalText, parseFilter, suggestName, type CandidateFilter } from "@/lib/discovery";
+import { CANDIDATE_FILTERS, INTERVALS, LINK_FILTERS, MATCH_TEXT, METHODS, SCAN_STATUS, agentAtLeast, allowedLocally, contactLost, hostCount, intervalText, parseFilter, parseLinkFilter, suggestName, type CandidateFilter, type LinkFilter } from "@/lib/discovery";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
 import { logError } from "@/lib/log";
 import { relativeTime } from "@/lib/monitoring-status";
@@ -14,6 +14,7 @@ import {
   acceptCandidate, addCollector, addScope, disableCollector, enableCollector, ignoreCandidate, linkCandidate, removeCollector, removeScope,
   requestScan, restoreCandidate, updateScope,
 } from "./actions";
+import LinksPanel, { type FoundLink } from "./LinksPanel";
 
 type Collector = { id: string; component_id: string; enabled: boolean; local_subnets: string[] | null; snmp_subnets: string[] | null; last_contact_at: string | null; components: { name: string } | null };
 type Scope = {
@@ -75,10 +76,12 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const pageNumber = Math.min(Math.max(Number.parseInt(String(params.pagina ?? "1"), 10) || 1, 1), 1000);
   const selectedId = typeof params.beoordeel === "string" && isUuid(params.beoordeel) ? params.beoordeel : null;
   const editingId = typeof params.wijzig === "string" ? params.wijzig : null;
+  const linkFilter = parseLinkFilter(params.verbindingen);
+  const linkId = typeof params.verbinding === "string" && isUuid(params.verbinding) ? params.verbinding : null;
   const editor = canEdit(role);
   const admin = role === "admin";
 
-  const [collectorsResult, scopesResult, scansResult, countsResult, listResult, selectedResult, agentsResult, devicesResult] = await Promise.all([
+  const [collectorsResult, scopesResult, scansResult, countsResult, listResult, selectedResult, agentsResult, devicesResult, monitoredResult, ...linkResults] = await Promise.all([
     supabase.from("collectors").select("id,component_id,enabled,local_subnets,snmp_subnets,last_contact_at,components(name)").eq("org_id", orgId).order("created_at"),
     supabase.from("discovery_scopes").select("id,collector_id,name,cidr,enabled,interval_minutes,rate_per_second,window_start,window_end,use_snmp,scan_requested_at").eq("org_id", orgId).order("cidr"),
     supabase.from("discovery_scans").select("id,scope_id,scope_name,cidr,trigger,status,hosts_total,hosts_probed,responders,new_candidates,error,started_at,finished_at").eq("org_id", orgId).order("started_at", { ascending: false }).limit(20),
@@ -86,9 +89,11 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
     supabase.rpc("candidate_list", { p_org: orgId, p_filter: filter, p_limit: PAGE_SIZE, p_offset: (pageNumber - 1) * PAGE_SIZE }),
     selectedId ? supabase.rpc("candidate_list", { p_org: orgId, p_filter: filter, p_limit: 1, p_offset: 0, p_candidate: selectedId }) : null,
     admin ? supabase.rpc("agent_overview", { p_org: orgId }) : null,
-    selectedId && editor ? supabase.from("components").select("id,name").eq("org_id", orgId).neq("status", "retired").order("name").limit(1000) : null,
+    (selectedId || linkId) && editor ? supabase.from("components").select("id,name").eq("org_id", orgId).neq("status", "retired").order("name").limit(1000) : null,
+    supabase.rpc("monitored_devices", { p_org: orgId }),
+    ...LINK_FILTERS.map(([status]) => supabase.rpc("neighbour_list", { p_org: orgId, p_status: status })),
   ]);
-  const failed = [collectorsResult, scopesResult, scansResult, countsResult, listResult, selectedResult, agentsResult, devicesResult].find((result) => result?.error);
+  const failed = [collectorsResult, scopesResult, scansResult, countsResult, listResult, selectedResult, agentsResult, devicesResult, monitoredResult, ...linkResults].find((result) => result?.error);
   if (failed?.error) {
     await logError("discovery.load_failed", failed.error);
     throw new Error("Netwerkdetectie kon niet worden geladen.");
@@ -100,15 +105,20 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const selected = (selectedResult?.data?.[0] ?? null) as Candidate | null;
   const counts = new Map((countsResult.data ?? []).map((row) => [row.bucket, row.total]));
   const agents = (agentsResult?.data ?? []).filter((agent) => !collectors.some((c) => c.component_id === agent.component_id));
+  const monitored = monitoredResult.data ?? [];
+  const links = LINK_FILTERS.map((_, index) => (linkResults[index].data ?? []) as FoundLink[]);
+  const linkCounts = Object.fromEntries(LINK_FILTERS.map(([key], index) => [key, links[index].length])) as Record<LinkFilter, number>;
   const total = candidates[0]?.total ?? 0;
   const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
   const collectorName = (id: string) => collectors.find((c) => c.id === id)?.components?.name ?? "Onbekend";
-  const href = (next: { toon?: CandidateFilter; pagina?: number; beoordeel?: string; wijzig?: string }) => {
+  const href = (next: { toon?: CandidateFilter; pagina?: number; beoordeel?: string; wijzig?: string; verbindingen?: LinkFilter; verbinding?: string }) => {
     const query = new URLSearchParams();
     if ((next.toon ?? filter) !== "nieuw") query.set("toon", next.toon ?? filter);
     if ((next.pagina ?? 1) > 1) query.set("pagina", String(next.pagina));
     if (next.beoordeel) query.set("beoordeel", next.beoordeel);
     if (next.wijzig) query.set("wijzig", next.wijzig);
+    if ((next.verbindingen ?? linkFilter) !== "new") query.set("verbindingen", next.verbindingen ?? linkFilter);
+    if (next.verbinding) query.set("verbinding", next.verbinding);
     return `/infrastructure/network-scan${query.size ? `?${query}` : ""}`;
   };
 
@@ -140,7 +150,8 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
         </dl>
         {selected.bucket === "toegevoegd" && selected.component_id ? <div className="space-y-3">
           <p>Hoort bij <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link> in de inventaris.</p>
-          <p className="text-mu">Detectie vult geen status of metingen aan. Het apparaat staat dus niet automatisch op Online.</p>
+          <p className="text-mu">{monitored.some((item) => item.component_id === selected.component_id) ? "De collector meet dit apparaat elke minuut. Uitzetten kan op de pagina van het apparaat."
+            : "De collector meet dit apparaat niet: het heeft een eigen agent, meten is uitgezet, of de collector of het subnet staat uit."}</p>
           {editor && <RowAction action={restoreCandidate} id={selected.id} label="Koppeling verbreken" busyLabel="Bezig…" confirm="De koppeling verbreken? Het apparaat zelf blijft in de inventaris." />}
         </div> : !editor ? <p className="text-mu">Alleen beheerders en engineers voegen gevonden apparaten toe.</p> : <div className="space-y-4">
           {selected.component_id && <p>Dit lijkt op <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link>: {MATCH_TEXT[selected.match_kind ?? ""] ?? "overeenkomst"}. Klopt dat, koppel het dan.</p>}
@@ -178,7 +189,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
       <div className="panel-head flex-wrap"><h2 id="gevonden" className="text-sm font-semibold">Gevonden apparaten</h2>
         <nav className="segmented max-w-full overflow-x-auto" aria-label="Toon gevonden apparaten">{CANDIDATE_FILTERS.map(([key, label]) =>
           <Link key={key} href={href({ toon: key })} aria-current={key === filter ? "true" : undefined} className="whitespace-nowrap">{label} ({counts.get(key) ?? 0})</Link>)}</nav></div>
-      <p className="px-4 py-3 text-sm text-mu">Deze lijst staat los van de inventaris: niets hiervan telt mee tot iemand het toevoegt of koppelt.</p>
+      <p className="px-4 py-3 text-sm text-mu">Deze lijst staat los van de inventaris: niets hiervan telt mee tot iemand het toevoegt of koppelt. Daarna meet de collector het apparaat elke minuut.</p>
       <div className="overflow-x-auto"><table className="data-table min-w-[760px]">
         <thead><tr><th scope="col">Adres</th><th scope="col">Naam</th><th scope="col">Fabrikant en model</th><th scope="col">Gevonden via</th><th scope="col">Laatst gezien</th><th scope="col">{filter === "nieuw" || filter === "genegeerd" ? "Subnet" : filter === "bekend" ? "Lijkt op" : "Apparaat"}</th><th scope="col"><span className="sr-only">Acties</span></th></tr></thead>
         <tbody>
@@ -200,6 +211,9 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
         {pageNumber < pages && <Link href={href({ pagina: pageNumber + 1 })} className={link}>Volgende</Link>}
       </nav>}
     </section>
+
+    <LinksPanel links={links[LINK_FILTERS.findIndex(([key]) => key === linkFilter)]} counts={linkCounts} filter={linkFilter} editor={editor} selected={linkId} devices={devicesResult?.data ?? []}
+      href={(next) => href({ pagina: pageNumber, ...next })} when={(iso) => <When iso={iso} />} />
 
     <section className="panel" aria-labelledby="subnetten">
       <div className="panel-head"><h2 id="subnetten" className="text-sm font-semibold">Subnetten</h2></div>
@@ -248,6 +262,8 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
       <div className="divide-y divide-ln border-t border-ln">
         {collectors.map((c) => {
           const own = scopes.filter((s) => s.collector_id === c.id).map((s) => s.cidr);
+          const measured = monitored.filter((item) => item.collector_id === c.id).length;
+          const version = agentsResult?.data?.find((agent) => agent.component_id === c.component_id)?.agent_version;
           const missing = own.some((cidr) => allowedLocally(cidr, c.local_subnets) !== true);
           return <div key={c.id} className="grid grid-cols-1 gap-3 p-4 text-sm lg:grid-cols-[16rem_minmax(0,1fr)]">
             <div className="space-y-1">
@@ -262,7 +278,9 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
             </div>
             <div className="min-w-0 space-y-3">
               <p>Toegestaan op de computer: {c.local_subnets?.length ? <span className="mono">{c.local_subnets.join(", ")}</span> : <span className="text-mu">{c.local_subnets ? "niets" : "nog niet gemeld"}</span>}
-                <br />SNMP-aanmelding voor: {c.snmp_subnets?.length ? <span className="mono">{c.snmp_subnets.join(", ")}</span> : <span className="text-mu">geen subnet</span>}</p>
+                <br />SNMP-aanmelding voor: {c.snmp_subnets?.length ? <span className="mono">{c.snmp_subnets.join(", ")}</span> : <span className="text-mu">geen subnet</span>}
+                <br />Meet {measured === 1 ? "1 apparaat" : `${measured} apparaten`}{measured > 0 ? " elke minuut" : ""}{measured > 500 ? "; hoogstens 500 tegelijk, gebruik een tweede collector" : ""}.</p>
+              {admin && measured > 0 && !agentAtLeast(version, "1.2.0") && <p className="text-wa">Voor blijvend meten is agent 1.2.0 nodig; hier draait {version ?? "een onbekende versie"}.</p>}
               {admin && own.length === 0 && <p className="text-mu">Voeg eerst een subnet toe; daarna staat hier de opdracht voor de computer.</p>}
               {admin && own.length > 0 && <details open={missing}><summary className="cursor-pointer font-medium">Instellen op de computer</summary>
                 <p className="mt-2">Open daar PowerShell als administrator en geef toestemming voor deze subnetten. De lijst vervangt de vorige.</p>
@@ -282,7 +300,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
             {agents.map((agent) => <option key={agent.component_id} value={agent.component_id}>{agent.component_name} (agent {agent.agent_version ?? "onbekend"})</option>)}
           </select></div>
         <ActionButton className={collectors.length ? "btn" : "btn-primary"}>Aanwijzen als collector</ActionButton>
-        <p className="w-full text-xs text-mu">Agent 1.1.0 of nieuwer is nodig.</p>
+        <p className="w-full text-xs text-mu">Agent 1.1.0 of nieuwer is nodig; voor blijvend meten 1.2.0.</p>
       </ActionForm> : !collectors.length && <p className="border-t border-ln p-4 text-sm">Sluit eerst een computer aan met de Windows-agent. <Link href="/infrastructure/discovery" className={link}>Apparaat aansluiten</Link></p>)}
     </section>
 

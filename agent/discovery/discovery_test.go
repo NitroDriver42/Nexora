@@ -59,6 +59,7 @@ type fakeNet struct {
 	delay   time.Duration
 	touched map[netip.Addr]int
 	snmp    []netip.Addr
+	poll    func(netip.Addr, Ask) (Reading, bool)
 }
 
 func (f *fakeNet) touch(a netip.Addr) {
@@ -75,10 +76,18 @@ func (f *fakeNet) count() int {
 	return len(f.touched)
 }
 func (f *fakeNet) OnLink(a netip.Addr) bool { return f.onLink.IsValid() && f.onLink.Contains(a) }
-func (f *fakeNet) Ping(_ context.Context, a netip.Addr) bool {
+func (f *fakeNet) Echo(_ context.Context, a netip.Addr) (time.Duration, bool) {
 	f.touch(a)
 	time.Sleep(f.delay)
-	return f.alive(a) && !f.OnLink(a) // binnen het eigen netwerk doen deze apparaten alsof ze ping blokkeren
+	return 1500 * time.Microsecond, f.alive(a) && !f.OnLink(a) // binnen het eigen netwerk doen deze apparaten alsof ze ping blokkeren
+}
+func (f *fakeNet) Poll(_ context.Context, a netip.Addr, _ Credential, ask *Ask) (Reading, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.poll == nil {
+		return Reading{}, false
+	}
+	return f.poll(a, *ask)
 }
 func (f *fakeNet) MAC(_ context.Context, a netip.Addr) string {
 	f.touch(a)
@@ -103,6 +112,11 @@ type fakeServer struct {
 	reports []report
 	answer  func(n int, r report) (int, any)
 	calls   int
+
+	targets  []target
+	measures []measureCall
+	refuse   int  // status voor meetberichten met inhoud; 0 is aannemen
+	down     bool // alles geeft 503
 }
 
 func newServer(t *testing.T, scopes ...scope) *fakeServer {
@@ -111,6 +125,10 @@ func newServer(t *testing.T, scopes ...scope) *fakeServer {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.calls++
+		if f.down {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 		if r.Header.Get("Authorization") != "Bearer "+testKey {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -130,6 +148,19 @@ func newServer(t *testing.T, scopes ...scope) *fakeServer {
 			f.reports = append(f.reports, m)
 			w.WriteHeader(status)
 			json.NewEncoder(w).Encode(body)
+		case "/api/v1/collector/measurements":
+			var m measureCall
+			json.NewDecoder(r.Body).Decode(&m)
+			if m.Targets {
+				json.NewEncoder(w).Encode(map[string]any{"collector": true, "targets": f.targets})
+				return
+			}
+			if f.refuse != 0 {
+				w.WriteHeader(f.refuse)
+				return
+			}
+			f.measures = append(f.measures, m)
+			json.NewEncoder(w).Encode(map[string]any{"collector": true})
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

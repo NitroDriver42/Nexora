@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Status, { ComponentStatus } from "@/components/Status";
-import { monitoringView, relativeTime } from "@/lib/monitoring-status";
+import { collectorNote, monitoringView, relativeTime } from "@/lib/monitoring-status";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
 import { isUuid } from "@/lib/validate";
@@ -18,7 +18,7 @@ export default async function DeviceLayout({ children, params }: { children: Rea
     supabase.from("components")
       .select("id,name,type,status,ip_address,hostname,location,criticality,locations!components_location_id_org_id_fkey(name),hardware_inventory(source)")
       .eq("org_id", orgId).eq("id", id).maybeSingle(),
-    supabase.from("monitoring_states").select("state,last_seen_at,interval_s,state_since").eq("org_id", orgId).eq("component_id", id).maybeSingle(),
+    supabase.from("monitoring_states").select("state,last_seen_at,interval_s,state_since,collector_checked_at,collector_problem").eq("org_id", orgId).eq("component_id", id).maybeSingle(),
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("component_id", id).neq("status", "resolved").is("suppressed_reason", null),
   ]);
   if (error || monitoring.error) {
@@ -29,6 +29,7 @@ export default async function DeviceLayout({ children, params }: { children: Rea
   const device = data as unknown as { id: string; name: string; type: string; status: string; ip_address: string | null; hostname: string | null; location: string | null; criticality: string; locations: { name: string } | null; hardware_inventory: { source: string } | null };
   const location = device.locations?.name ?? device.location;
   const watch = monitoringView(device.status, monitoring.data);
+  const reason = collectorNote(monitoring.data);
   return <div className="space-y-4">
     <div>
       <p className="mb-1 text-sm"><Link href={INVENTORY} className="text-ac hover:underline">← Inventaris</Link></p>
@@ -44,6 +45,7 @@ export default async function DeviceLayout({ children, params }: { children: Rea
         <span className="text-mu">Monitoring</span><Status severity={watch.severity} label={watch.label} />
         {watch.lastSeen ? <span className="text-mu">· laatst gezien <time dateTime={watch.lastSeen} title={new Date(watch.lastSeen).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(watch.lastSeen)}</time></span>
           : <span className="text-mu">· nog geen gegevens ontvangen</span>}
+        {reason && <span className="text-mu">· {reason}</span>}
         {!!alerts.count && <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="text-ac hover:underline">· {alerts.count} {alerts.count === 1 ? "actieve alert" : "actieve alerts"}</Link>}
       </p>
     </div>

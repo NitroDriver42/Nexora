@@ -153,7 +153,9 @@ func run(data string) error {
 		}
 		// Netwerkdetectie draait ernaast: een lange scan mag de eigen heartbeat niet ophouden.
 		var wg sync.WaitGroup
-		wg.Go(func() { discovery.NewLoop(store, &prober{}, log).Run(ctx) })
+		network := &prober{}
+		wg.Go(func() { discovery.NewLoop(store, network, log).Run(ctx) })
+		wg.Go(func() { discovery.NewMonitor(store, network, log).Run(ctx) })
 		runner.Run(ctx)
 		wg.Wait()
 		return nil

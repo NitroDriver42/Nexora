@@ -17,11 +17,27 @@ const workers = 64
 type Prober interface {
 	// OnLink: ligt het adres in een netwerk waar deze computer zelf in zit? Alleen dan bestaat er ARP.
 	OnLink(netip.Addr) bool
-	Ping(context.Context, netip.Addr) bool
+	// Echo stuurt één ping en geeft de reactietijd.
+	Echo(context.Context, netip.Addr) (time.Duration, bool)
 	// MAC geeft "" als niemand op het adres antwoordt.
 	MAC(context.Context, netip.Addr) string
 	Name(context.Context, netip.Addr) string
 	SNMP(context.Context, netip.Addr, Credential) (Device, bool)
+	// Poll leest een bevestigd apparaat uit voor monitoring.
+	Poll(context.Context, netip.Addr, Credential, *Ask) (Reading, bool)
+}
+
+// answers pingt hoogstens twee keer: één verloren pakket mag geen apparaat verbergen.
+func answers(ctx context.Context, p Prober, addr netip.Addr) bool {
+	for range 2 {
+		if ctx.Err() != nil {
+			return false
+		}
+		if _, ok := p.Echo(ctx, addr); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // Device is wat een apparaat via SNMP over zichzelf vertelt. Onbekend blijft leeg.
@@ -61,10 +77,10 @@ func probe(ctx context.Context, p Prober, addr netip.Addr, creds []Credential) (
 			return h, false
 		}
 		h.Methods = append(h.Methods, "arp")
-		if p.Ping(ctx, addr) {
+		if answers(ctx, p, addr) {
 			h.Methods = append(h.Methods, "ping")
 		}
-	} else if p.Ping(ctx, addr) {
+	} else if answers(ctx, p, addr) {
 		h.Methods = append(h.Methods, "ping")
 	} else {
 		return h, false

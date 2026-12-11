@@ -94,7 +94,7 @@ func (c *Client) post(ctx context.Context, path, credential string, body []byte)
 		return nil, err
 	}
 	defer res.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 64_000))
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	r := &reply{status: res.StatusCode, header: res.Header, raw: raw}
 	_ = json.Unmarshal(raw, &r.body)
 	r.message = fmt.Sprintf("HTTP %d", res.StatusCode)
