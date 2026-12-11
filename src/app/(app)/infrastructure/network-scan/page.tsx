@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import ActionForm, { ActionButton, RowAction } from "@/components/ActionForm";
 import Status from "@/components/Status";
@@ -73,6 +74,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const filter = parseFilter(params.toon);
   const pageNumber = Math.min(Math.max(Number.parseInt(String(params.pagina ?? "1"), 10) || 1, 1), 1000);
   const selectedId = typeof params.beoordeel === "string" && isUuid(params.beoordeel) ? params.beoordeel : null;
+  const editingId = typeof params.wijzig === "string" ? params.wijzig : null;
   const editor = canEdit(role);
   const admin = role === "admin";
 
@@ -101,11 +103,12 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const total = candidates[0]?.total ?? 0;
   const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
   const collectorName = (id: string) => collectors.find((c) => c.id === id)?.components?.name ?? "Onbekend";
-  const href = (next: { toon?: CandidateFilter; pagina?: number; beoordeel?: string }) => {
+  const href = (next: { toon?: CandidateFilter; pagina?: number; beoordeel?: string; wijzig?: string }) => {
     const query = new URLSearchParams();
     if ((next.toon ?? filter) !== "nieuw") query.set("toon", next.toon ?? filter);
     if ((next.pagina ?? 1) > 1) query.set("pagina", String(next.pagina));
     if (next.beoordeel) query.set("beoordeel", next.beoordeel);
+    if (next.wijzig) query.set("wijzig", next.wijzig);
     return `/infrastructure/network-scan${query.size ? `?${query}` : ""}`;
   };
 
@@ -188,7 +191,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
             <td>{c.component_id ? <><Link href={deviceHref(c.component_id)}>{c.component_name}</Link>{c.match_kind && <span className="sub">{MATCH_TEXT[c.match_kind]}</span>}</> : c.scope_name ?? <span className="text-mu">Verwijderd</span>}</td>
             <td><Link href={href({ pagina: pageNumber, beoordeel: c.id })}>{editor && c.bucket !== "toegevoegd" ? "Beoordelen" : "Bekijken"}<span className="sr-only"> {c.ip}</span></Link></td>
           </tr>)}
-          {!candidates.length && <tr><td colSpan={7} className="text-mu">{counts.size ? "Geen apparaten in deze lijst." : "Er zijn nog geen apparaten gevonden."}</td></tr>}
+          {!candidates.length && <tr><td colSpan={7} className="text-mu">{counts.size ? "Geen apparaten in deze lijst." : collectors.length ? "Er zijn nog geen apparaten gevonden." : <>Er is nog niets gezocht. Begin met <a href="#collectors" className={link}>een collector</a>.</>}</td></tr>}
         </tbody>
       </table></div>
       {pages > 1 && <nav className="flex items-center gap-4 border-t border-ln px-4 py-2 text-sm" aria-label="Pagina's">
@@ -203,7 +206,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
       <div className="overflow-x-auto"><table className="data-table min-w-[760px]">
         <thead><tr><th scope="col">Subnet</th><th scope="col">Collector</th><th scope="col">Rooster</th><th scope="col">Tempo</th><th scope="col">Stand</th>{admin && <th scope="col"><span className="sr-only">Acties</span></th>}</tr></thead>
         <tbody>
-          {scopes.map((s) => <tr key={s.id}>
+          {scopes.map((s) => <Fragment key={s.id}><tr>
             <th scope="row" className="font-medium">{s.name}<span className="sub mono">{s.cidr}</span></th>
             <td>{collectorName(s.collector_id)}</td>
             <td>{intervalText(s.interval_minutes)}{s.window_start && <span className="sub">tussen {hhmm(s.window_start)} en {hhmm(s.window_end)}</span>}</td>
@@ -211,17 +214,19 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
             <td>{scopeState(s)}</td>
             {admin && <td><div className="flex flex-wrap items-start gap-3">
               {s.enabled && <RowAction action={requestScan} id={s.id} label="Nu scannen" busyLabel="Bezig…" className="text-xs text-ac hover:underline" />}
-              <details className="text-xs"><summary className="cursor-pointer text-ac">Wijzigen</summary>
-                <ActionForm action={updateScope} className="mt-2 w-64 space-y-3 text-sm">
-                  <input type="hidden" name="id" value={s.id} />
-                  <ScopeFields scope={s} prefix={`s-${s.id}`} />
-                  <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={s.enabled} />Scannen staat aan</label>
-                  <ActionButton>Opslaan</ActionButton>
-                </ActionForm></details>
+              <Link href={editingId === s.id ? href({}) : href({ wijzig: s.id })} scroll={false} className="text-xs">{editingId === s.id ? "Sluiten" : "Wijzigen"}<span className="sr-only"> {s.name}</span></Link>
               <RowAction action={removeScope} id={s.id} label="Verwijderen" busyLabel="Bezig…" className="text-xs text-da hover:underline" confirm={`${s.name} (${s.cidr}) niet meer scannen? Gevonden apparaten blijven staan.`} />
             </div></td>}
-          </tr>)}
-          {!scopes.length && <tr><td colSpan={admin ? 6 : 5} className="text-mu">Er wordt niets gescand.</td></tr>}
+          </tr>
+          {admin && editingId === s.id && <tr><td colSpan={6}>
+            <ActionForm action={updateScope} className="grid gap-4 py-2 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-label={`${s.name} wijzigen`}>
+              <input type="hidden" name="id" value={s.id} />
+              <ScopeFields scope={s} prefix={`s-${s.id}`} />
+              <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={s.enabled} />Scannen staat aan</label>
+              <div className="sm:col-span-2 lg:col-span-3"><ActionButton className="btn-primary">Opslaan</ActionButton></div>
+            </ActionForm></td></tr>}
+          </Fragment>)}
+          {!scopes.length && <tr><td colSpan={admin ? 6 : 5} className="text-mu">{collectors.length ? "Er wordt nog niets gescand. Voeg een subnet toe." : "Er wordt niets gescand."}</td></tr>}
         </tbody>
       </table></div>
       {admin && collectors.length > 0 && <details className="border-t border-ln"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Subnet toevoegen</summary>

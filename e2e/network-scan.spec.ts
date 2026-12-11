@@ -59,7 +59,7 @@ test.describe("Netwerkdetectie", () => {
     await expect(subnets.getByRole("alert")).toContainText("Alleen privéadressen");
     await subnets.getByLabel("Subnet", { exact: true }).fill("10.250.77.9/24");
     await subnets.getByRole("button", { name: "Subnet toevoegen" }).click();
-    const scope = subnets.getByRole("row", { name: /Testnetwerk/ });
+    const scope = subnets.getByRole("row", { name: /Testnetwerk 10\.250/ });
     await expect(scope).toContainText("10.250.77.0/24");
     await expect(collectors.getByLabel("Opdracht om te scannen toe te staan")).toContainText("collector enable --subnet 10.250.77.0/24");
 
@@ -123,6 +123,15 @@ test.describe("Netwerkdetectie", () => {
 
     const linked = await supabase.from("components").select("vendor,model,hostname,ip_address").eq("name", "E2E-SWITCH").single();
     expect(linked.data).toMatchObject({ vendor: "Testmerk", model: "S-24", hostname: "sw-e2e", ip_address: "10.250.77.1" });
+
+    // Tempo wijzigen.
+    await scope.getByRole("link", { name: "Wijzigen Testnetwerk" }).click();
+    const edit = page.getByRole("form", { name: "Testnetwerk wijzigen" });
+    await edit.getByLabel("Adressen per seconde").fill("5");
+    await edit.getByRole("button", { name: "Opslaan" }).click();
+    await expect(scope).toContainText("5 per seconde");
+    await scope.getByRole("link", { name: "Sluiten Testnetwerk" }).click();
+    await expect(edit).toHaveCount(0);
 
     // Nu scannen, en uitzetten stopt alles.
     await scope.getByRole("button", { name: "Nu scannen" }).click();

@@ -82,6 +82,7 @@
 .data-table { position:relative; width:100%; border-collapse:collapse; font-size:.8125rem; }
 .data-table th { padding:.5rem .75rem; text-align:left; color:var(--mu); font-size:.75rem; font-weight:500; white-space:nowrap; border-bottom:1px solid var(--ln); }
 .data-table td { padding:.5rem .75rem; border-top:1px solid var(--ln); vertical-align:middle; }
+.data-table tbody th { color:inherit; font-size:inherit; border-top:1px solid var(--ln); border-bottom:0; }
 .data-table tbody tr:hover { background:var(--sf2); }
 .data-table a { color:var(--ac); }
 .data-table a:hover { text-decoration:underline; }
