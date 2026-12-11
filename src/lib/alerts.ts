@@ -9,8 +9,9 @@ export const ALERTS = "/alerts";
 export const alertHref = (id: string) => `${ALERTS}/${id}`;
 
 export const RULE_TYPES = {
-  offline: { label: "Apparaat offline", threshold: null, duration: true, help: "Gemeten via de agent of ingest-API: geen heartbeat meer." },
+  offline: { label: "Apparaat offline", threshold: null, duration: true, help: "Gemeten via de agent, de ingest-API of de collector: geen teken van leven meer." },
   heartbeat_missing: { label: "Heartbeat ontbreekt", threshold: null, duration: true, help: "Heartbeat is te laat, maar het apparaat telt nog niet als offline." },
+  connection_down: { label: "Verbinding weggevallen", threshold: null, duration: true, help: "Een bevestigde verbinding tussen twee apparaten is weg, terwijl het apparaat aan de andere kant nog werkt. Werkt alleen voor poorten die de collector via SNMP leest." },
   cpu_high: { label: "Hoge CPU-belasting", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
   memory_high: { label: "Hoog geheugengebruik", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
   disk_full: { label: "Schijf bijna vol", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Gebruikte opslag op of boven de drempel." },

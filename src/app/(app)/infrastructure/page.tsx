@@ -1,13 +1,14 @@
 import Link from "next/link";
 import MetricChart from "@/components/MetricChart";
+import type { Health } from "@/lib/health";
 import { getContext } from "@/lib/org";
 import { seriesFor } from "@/lib/monitoring";
 import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import EmptyProduction from "@/components/EmptyProduction";
-import { STATUS, TYPES, type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
+import { TYPES, type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
 
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
-type ComponentSummary = Pick<Component, "id" | "name" | "type" | "status">;
+type ComponentSummary = Pick<Component, "id" | "name" | "type">;
 
 function Stat({ label, value, href, note }: { label: string; value: number | string; href: string; note: string }) {
   return (
@@ -24,51 +25,48 @@ function dateLabel(value: string): string {
 export default async function InfrastructureOverview() {
   const { supabase, orgId, role, environment } = await getContext();
   const componentResult = await supabase.from("components")
-    .select("id,name,type,status", { count: "exact" })
+    .select("id,name,type", { count: "exact" })
     .eq("org_id", orgId).order("name");
   if (componentResult.error) throw new Error(componentResult.error.message);
   const components = (componentResult.data ?? []) as ComponentSummary[];
   const componentIds = components.map((item) => item.id);
 
+  const healthCount = (health: Health) => supabase.from("device_overview").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("health", health);
   const categories = HARDWARE_CATEGORIES.map((item) => item.value);
-  const [hardwareResults, softwareResult, agentResult, watchedResult, onlineResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
+  const [hardwareResults, softwareResult, agentResult, onlineResult, offlineResult, unmeasuredResult, scansResult, eventsResult, samplesResult, connectionResult] = await Promise.all([
     Promise.all(categories.map((category) => supabase.from("hardware_inventory")
       .select("id", { count: "exact", head: true })
       .eq("org_id", orgId).eq("category", category))),
     supabase.from("software_inventory").select("id", { count: "exact", head: true })
       .eq("org_id", orgId),
     supabase.rpc("agent_overview", { p_org: orgId }),
-    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId),
-    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId).eq("state", "online"),
+    healthCount("online"), healthCount("offline"), healthCount("unmeasured"),
     componentIds.length
       ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("scanned_at", { ascending: false }).limit(8)
+          .eq("org_id", orgId).order("scanned_at", { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("infrastructure_events").select("id, component_id, event_type, severity, message, source, created_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("created_at", { ascending: false }).limit(8)
+          .eq("org_id", orgId).not("component_id", "is", null).order("created_at", { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("metric_samples").select("id, component_id, metric, value, unit, source, recorded_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("recorded_at", { ascending: false }).limit(1000)
+          .eq("org_id", orgId).order("recorded_at", { ascending: false }).limit(1000)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("topology_connections").select("id", { count: "exact", head: true })
-          .eq("org_id", orgId).in("source_component_id", componentIds).in("target_component_id", componentIds)
+          .eq("org_id", orgId)
       : Promise.resolve({ count: 0, error: null }),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "active"),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "offline"),
   ]);
   for (const result of hardwareResults) if (result.error) throw new Error(result.error.message);
   if (softwareResult.error) throw new Error(softwareResult.error.message);
   if (agentResult.error) throw new Error(agentResult.error.message);
-  if (watchedResult.error) throw new Error(watchedResult.error.message);
   if (onlineResult.error) throw new Error(onlineResult.error.message);
   if (scansResult.error) throw new Error(scansResult.error.message);
   if (eventsResult.error) throw new Error(eventsResult.error.message);
   if (samplesResult.error) throw new Error(samplesResult.error.message);
   if (connectionResult.error) throw new Error(connectionResult.error.message);
-  if (activeResult.error) throw new Error(activeResult.error.message);
+  if (unmeasuredResult.error) throw new Error(unmeasuredResult.error.message);
   if (offlineResult.error) throw new Error(offlineResult.error.message);
 
   const hardwareCounts = new Map(categories.map((category, index) => [category, hardwareResults[index].count ?? 0]));
@@ -93,8 +91,6 @@ export default async function InfrastructureOverview() {
     ["Storage", hardwareCounts.get("nas") ?? 0],
   ] as const;
   const maxDevices = Math.max(1, ...deviceCounts.map(([, count]) => count));
-  const active = activeResult.count ?? 0;
-  const offline = offlineResult.count ?? 0;
   const totalComponents = componentResult.count ?? components.length;
 
   return (
@@ -102,7 +98,7 @@ export default async function InfrastructureOverview() {
       <div className="rounded-xl border border-ln bg-sf px-4 py-3 text-sm text-mu">
         {environment === "demo"
           ? "Alle cijfers hieronder komen uit de fictieve demo-inventaris en gesimuleerde metingen."
-          : "Alle cijfers hieronder komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een geregistreerd apparaat is niet automatisch online.
+          : "Alle cijfers hieronder komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een apparaat telt pas als online wanneer dat is gemeten.
       </div>
       {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
       <section>
@@ -110,9 +106,9 @@ export default async function InfrastructureOverview() {
         <div className="stat-grid">
           <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/environment?hardware=1" />
           <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
-          <Stat label="Actief gemarkeerd" value={active} note="Volgens de inventaris" href="/infrastructure/environment" />
-          <Stat label="Offline gemarkeerd" value={offline} note="Expliciet als offline geregistreerd" href="/infrastructure/environment" />
-          <Stat label="Nu online" value={onlineResult.count ?? 0} note={`Van ${watchedResult.count ?? 0} apparaten die zich melden`} href="/infrastructure/monitoring" />
+          <Stat label="Online" value={onlineResult.count ?? 0} note={environment === "demo" ? "Volgens de demodata" : "Gemeten"} href="/infrastructure/environment?status=online" />
+          <Stat label="Offline" value={offlineResult.count ?? 0} note={environment === "demo" ? "Volgens de demodata" : "Gemeten"} href="/infrastructure/environment?status=offline" />
+          <Stat label="Niet gemeten" value={unmeasuredResult.count ?? 0} note="Geen agent, API of collector" href="/infrastructure/environment?status=unmeasured" />
           <Stat label="Software-installaties" value={softwareResult.count ?? 0} note="Geregistreerde software-installaties" href="/infrastructure/software" />
           <Stat label="Aangesloten apparaten" value={agentResult.data?.length ?? 0} note="Met een eigen sleutel" href="/infrastructure/discovery" />
           <Stat label="Waarschuwingen" value={warningCount} note="In de meest recente gebeurtenissen" href="/infrastructure/history" />

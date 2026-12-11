@@ -2,17 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import EmptyProduction from "@/components/EmptyProduction";
 import Icon from "@/components/Icon";
-import Status, { ComponentStatus } from "@/components/Status";
+import Status, { HealthStatus } from "@/components/Status";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
-import { CRIT, STATUS, TYPES, canEdit } from "@/lib/types";
+import { HEALTH, toHealth } from "@/lib/health";
+import { CRIT, TYPES, canEdit } from "@/lib/types";
 import { PAGE_SIZE, SORTS, ilikeTerm, inventoryHref, looksLikeIp, parseInventoryParams, type SortKey } from "@/lib/inventory";
 import { deviceHref } from "@/lib/routes";
 import { addComponent, deleteComponent } from "../../actions";
 
 type Row = {
-  id: string; name: string; type: string; status: string; ip_address: string | null; hostname: string | null; location: string | null;
+  id: string; name: string; type: string; health: string | null; ip_address: string | null; hostname: string | null; location: string | null;
   criticality: string; owner_name: string | null; is_outdated: boolean;
   locations: { name: string } | null; hardware_inventory: { source: string } | null;
 };
@@ -41,11 +42,11 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   }
 
   const embed = `locations!components_location_id_org_id_fkey(name),hardware_inventory${params.hardware ? "!inner" : ""}(source)`;
-  let query = supabase.from("components")
-    .select(`id,name,type,status,ip_address,hostname,location,criticality,owner_name,is_outdated,${embed}`, { count: "exact" })
+  let query = supabase.from("device_overview")
+    .select(`id,name,type,health,ip_address,hostname,location,criticality,owner_name,is_outdated,${embed}`, { count: "exact" })
     .eq("org_id", orgId);
   if (params.type) query = query.eq("type", params.type);
-  if (params.status) query = query.eq("status", params.status);
+  if (params.status) query = query.eq("health", params.status);
   if (params.location) query = query.eq("location_id", params.location);
   if (params.q) {
     const term = ilikeTerm(params.q);
@@ -55,7 +56,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     query = query.or(ors.join(","));
   }
   const from = (params.page - 1) * PAGE_SIZE;
-  query = query.order(params.sort, { ascending: params.dir === "asc", nullsFirst: false });
+  query = query.order(params.sort === "status" ? "health_rank" : params.sort, { ascending: params.dir === "asc", nullsFirst: false });
   if (params.sort !== "name") query = query.order("name");
   const [result, locationsResult, totalResult] = await Promise.all([
     query.range(from, from + PAGE_SIZE - 1),
@@ -99,7 +100,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     <form className="panel grid gap-2 p-3 md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto_auto_auto]" role="search" aria-label="Inventaris filteren">
       <input name="q" defaultValue={params.q} maxLength={100} placeholder="Zoek naam, IP, hostname, eigenaar, service…" className="input" aria-label="Zoeken" />
       <select name="type" defaultValue={params.type} className="input w-auto" aria-label="Type"><option value="">Alle typen</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-      <select name="status" defaultValue={params.status} className="input w-auto" aria-label="Status"><option value="">Alle statussen</option>{Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+      <select name="status" defaultValue={params.status} className="input w-auto" aria-label="Status"><option value="">Alle statussen</option>{Object.entries(HEALTH).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}</select>
       <select name="location" defaultValue={params.location} className="input w-auto" aria-label="Locatie"><option value="">Alle locaties</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
       <label className="flex items-center gap-2 whitespace-nowrap px-1 text-sm"><input type="checkbox" name="hardware" value="1" defaultChecked={params.hardware} />Met hardwaregegevens</label>
       {params.sort !== "name" && <input type="hidden" name="sort" value={params.sort} />}{params.dir !== "asc" && <input type="hidden" name="dir" value={params.dir} />}
@@ -122,7 +123,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       <tbody>
         {rows.map((row) => <tr key={row.id}>
           <td><Link href={deviceHref(row.id)} className="font-medium" prefetch={false}>{row.name}</Link><span className="sub">{TYPES[row.type] ?? row.type}</span></td>
-          <td><ComponentStatus status={row.status} />{row.is_outdated && <span className="sub"><Status severity="warning" label="Verouderd" /></span>}</td>
+          <td><HealthStatus health={toHealth(row.health)} />{row.is_outdated && <span className="sub"><Status severity="warning" label="Verouderd" /></span>}</td>
           <td><span className="mono">{row.ip_address ?? "—"}</span>{row.hostname && <span className="sub mono">{row.hostname}</span>}</td>
           <td>{row.locations?.name ?? row.location ?? <span className="text-mu">—</span>}</td>
           <td>{row.hardware_inventory ? HARDWARE_SOURCE[row.hardware_inventory.source] ?? row.hardware_inventory.source : <span className="text-mu">—</span>}</td>

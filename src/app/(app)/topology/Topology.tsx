@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Background, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, type Connection, type Edge, type Node, type NodeChange, type ReactFlowInstance } from "@xyflow/react";
 import InfraIcon from "@/components/InfraIcon";
-import { ComponentStatus, ConnectionStatus } from "@/components/Status";
+import { ConnectionStatus, HealthStatus } from "@/components/Status";
 import { impactOf } from "@/lib/graph";
+import { HEALTH, type Health } from "@/lib/health";
 import { deviceHref } from "@/lib/routes";
 import { GROUP_MODES, dependencyOverview, groupedLayout, vlansByDevice, type GroupMode } from "@/lib/topology";
-import { CONNECTION_STATUS, CONNECTION_TYPES, CRIT, STATUS, TYPES, type TopologyConnection } from "@/lib/types";
+import { CONNECTION_STATUS, CONNECTION_TYPES, CRIT, TYPES, type TopologyConnection } from "@/lib/types";
 import { addDependency, removeDependency, removeTopologyConnection, updatePosition } from "../actions";
 
-type C = { id: string; name: string; type: string; criticality: string; status: string; ip_address: string | null; location: string | null; x: number; y: number };
+type C = { id: string; name: string; type: string; criticality: string; health: Health; ip_address: string | null; location: string | null; x: number; y: number };
 type D = { id: string; component_id: string; depends_on_id: string };
 type Relation = "dependency" | "physical" | "logical";
 export type TopologyView = { q: string; type: string; status: string; group: GroupMode; focus: string | null };
@@ -26,7 +27,7 @@ const isGroupNode = (id: string) => id.startsWith("groep:");
 function nodeLabel(c: C) {
   return <div className="topology-node">
     <div className="topology-node-icon"><InfraIcon type={c.type} /></div>
-    <div className="min-w-0"><b>{c.name}</b><span className="topology-node-meta">{typeLabel(c.type)}{c.ip_address ? ` · ${c.ip_address}` : ""}</span><ComponentStatus status={c.status} /></div>
+    <div className="min-w-0"><b>{c.name}</b><span className="topology-node-meta">{typeLabel(c.type)}{c.ip_address ? ` · ${c.ip_address}` : ""}</span><HealthStatus health={c.health} /></div>
   </div>;
 }
 
@@ -52,7 +53,7 @@ export default function Topology({ components, deps, connections, editable, init
 
   const visible = useMemo(() => components.filter((c) => {
     const text = `${c.name} ${c.ip_address ?? ""} ${c.location ?? ""} ${typeLabel(c.type)}`.toLowerCase();
-    return (!query || text.includes(query.toLowerCase())) && (typeFilter === "all" || c.type === typeFilter) && (statusFilter === "all" || c.status === statusFilter);
+    return (!query || text.includes(query.toLowerCase())) && (typeFilter === "all" || c.type === typeFilter) && (statusFilter === "all" || c.health === statusFilter);
   }), [components, query, typeFilter, statusFilter]);
   const visibleIds = useMemo(() => new Set(visible.map((c) => c.id)), [visible]);
   const vlans = useMemo(() => vlansByDevice(connections), [connections]);
@@ -60,7 +61,7 @@ export default function Topology({ components, deps, connections, editable, init
 
   const base = useMemo<Node[]>(() => components.map((c) => ({
     id: c.id, position: { x: c.x, y: c.y }, data: { label: nodeLabel(c) },
-    sourcePosition: "right" as never, targetPosition: "left" as never, className: "nx", ariaLabel: `${c.name}, ${typeLabel(c.type)}, ${STATUS[c.status] ?? c.status}`,
+    sourcePosition: "right" as never, targetPosition: "left" as never, className: "nx", ariaLabel: `${c.name}, ${typeLabel(c.type)}, ${HEALTH[c.health].label}`,
   })), [components]);
   const edgesBase = useMemo<Edge[]>(() => [
     ...deps.map((dep) => ({ id: `dependency:${dep.id}`, source: dep.component_id, target: dep.depends_on_id, label: "afhankelijk", data: { relation: "dependency" as Relation }, style: { stroke: STROKE.dependency, strokeWidth: 1.5 }, labelStyle: { fill: STROKE.dependency, fontSize: 10 } })),
@@ -77,8 +78,11 @@ export default function Topology({ components, deps, connections, editable, init
   const [edges, setEdges] = useEdgesState<Edge>(edgesBase);
   // Gemeten afmetingen meenemen: zonder afmetingen vergeet React Flow de aansluitpunten en tekent het geen lijnen.
   useEffect(() => setNodes((current) => {
-    const measured = new Map(current.map((n) => [n.id, n.measured]));
-    return base.map((n) => measured.get(n.id) ? { ...n, measured: measured.get(n.id) } : n);
+    const known = new Map(current.map((n) => [n.id, n]));
+    return base.map((n) => {
+      const old = known.get(n.id);
+      return old?.measured ? { ...n, measured: old.measured, position: saveTimers.current.has(n.id) ? old.position : n.position } : n;
+    });
   }), [base, setNodes]);
   useEffect(() => setEdges(edgesBase), [edgesBase, setEdges]);
   useEffect(() => () => { for (const timer of saveTimers.current.values()) clearTimeout(timer); }, []);
@@ -124,11 +128,13 @@ export default function Topology({ components, deps, connections, editable, init
       if (change.type !== "position" || change.dragging !== false || !change.position || isGroupNode(change.id)) continue;
       const { id, position } = change;
       clearTimeout(saveTimers.current.get(id));
-      saveTimers.current.set(id, setTimeout(async () => {
-        saveTimers.current.delete(id);
+      // Pas na het opslaan vergeten: zolang de plek onderweg is, mag live bijwerken het apparaat niet terugzetten.
+      const timer = setTimeout(async () => {
         const result = await updatePosition(id, position.x, position.y);
+        if (saveTimers.current.get(id) === timer) saveTimers.current.delete(id);
         if (!result.ok) setNotice(result.error ?? "De positie kon niet worden opgeslagen.");
-      }, 400));
+      }, 400);
+      saveTimers.current.set(id, timer);
     }
   }
 
@@ -169,7 +175,7 @@ export default function Topology({ components, deps, connections, editable, init
     <div className="topology-toolbar" role="search" aria-label="Topologie filteren">
       <input value={query} onChange={(e) => setQuery(e.target.value)} className="input h-9 min-w-48 py-1 text-sm" placeholder="Zoek naam, IP, locatie" aria-label="Zoek in topologie" maxLength={100} />
       <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op type"><option value="all">Alle typen</option>{Object.entries(TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-      <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op status"><option value="all">Alle statussen</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+      <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input h-9 w-auto py-1 text-sm" aria-label="Filter op status"><option value="all">Alle statussen</option>{Object.entries(HEALTH).map(([k, { label: l }]) => <option key={k} value={k}>{l}</option>)}</select>
       <label className="flex items-center gap-1.5 text-sm text-mu">Groeperen
         <select value={group} onChange={(e) => setGroup(e.target.value as GroupMode)} className="input h-9 w-auto py-1 text-sm text-ink">{Object.entries(GROUP_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       </label>
@@ -195,7 +201,7 @@ export default function Topology({ components, deps, connections, editable, init
         <div>
           <p className="section-kicker">Geselecteerd apparaat</p>
           <h2>{selected.name}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-mu"><ComponentStatus status={selected.status} /><span>{typeLabel(selected.type)}{selected.location ? ` · ${selected.location}` : ""}</span></p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-mu"><HealthStatus health={selected.health} /><span>{typeLabel(selected.type)}{selected.location ? ` · ${selected.location}` : ""}</span></p>
           <p className="mt-2 text-sm">{hit.size ? `Bij uitval geraakt: ${hit.size} ${hit.size === 1 ? "apparaat" : "apparaten"} (${[...hit].map(name).join(", ")}).` : "Geen andere apparaten hangen hiervan af."}</p>
           {(selectedDeps.length > 0 || selectedConnections.length > 0) && <ul className="mt-3 divide-y divide-ln border-y border-ln text-sm">
             {selectedDeps.map((d) => { const text = d.component_id === sel ? `Hangt af van ${name(d.depends_on_id)}` : `Gebruikt door ${name(d.component_id)}`;
@@ -216,7 +222,7 @@ export default function Topology({ components, deps, connections, editable, init
           <tbody>
             {visible.map((c) => <tr key={c.id}>
               <th scope="row" className="font-medium"><Link className="hover:underline" href={deviceHref(c.id)}>{c.name}</Link><div className="sub">{typeLabel(c.type)}</div></th>
-              <td><ComponentStatus status={c.status} /></td>
+              <td><HealthStatus health={c.health} /></td>
               <td>{overview.dependsOn.get(c.id)?.map(name).join(", ") || <span className="text-mu">Niets</span>}</td>
               <td>{overview.usedBy.get(c.id)?.map(name).join(", ") || <span className="text-mu">Niemand</span>}</td>
               <td><button type="button" className="text-xs text-ac hover:underline" onClick={() => setSel(c.id)}>Selecteer</button></td>

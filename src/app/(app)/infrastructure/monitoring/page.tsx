@@ -55,7 +55,7 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-mu">Alleen opgeslagen metingen en expliciet geregistreerde status. Een geregistreerd apparaat zonder recente meting heeft status onbekend.</p>
+      <p className="text-sm text-mu">Alleen opgeslagen metingen. Een apparaat waarvan de metingen uitblijven staat op onbekend; een apparaat dat nooit is gemeten op niet gemeten.</p>
       {failed && <p role="alert" className="flash text-sm">Niet alle metingen of gebeurtenissen konden worden geladen. Vernieuw de pagina of probeer het later opnieuw.</p>}
       <MonitoringPanel period={period} selectedComponent={selected ?? "all"} devices={components} charts={charts} columns={2} />
       <section className="panel" aria-labelledby="mon-availability">

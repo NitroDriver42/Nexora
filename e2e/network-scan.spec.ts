@@ -174,7 +174,7 @@ test.describe("Netwerkdetectie", () => {
     expect((await reading("down")).status()).toBe(200);
     expect(await connection()).toEqual([{ source_interface: "Gi1", target_interface: "eth0", status: "offline" }]);
     await page.goto(`/infrastructure/environment/${switchId}`);
-    await expect(page.locator("p", { hasText: /^Monitoring\s*Online/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "E2E-SWITCH" }).locator("..")).toContainText("Online");
     await expect(page.getByRole("row", { name: /Gi1 hal/ })).toContainText("Geen verbinding");
     await expect(page.getByText("Verbinding via Gi1 met E2E-PRINTER is weggevallen.")).toBeVisible();
     for (const mode of ["light", "dark"] as const) {

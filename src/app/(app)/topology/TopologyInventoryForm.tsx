@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CONNECTION_TYPES, CRIT, STATUS, TYPES, WORKLOAD_TYPES } from "@/lib/types";
+import { CONNECTION_TYPES, CRIT, TYPES, WORKLOAD_TYPES } from "@/lib/types";
+import { statusField } from "@/lib/health";
+import type { Environment } from "@/lib/environment";
 import { createTopologyComponent, type TopologyDevicePayload } from "../actions";
 
 type Device = { id: string; name: string; type: string };
@@ -11,7 +13,8 @@ type WorkloadDraft = TopologyDevicePayload["workloads"][number];
 const blankConnection = (): ConnectionDraft => ({ targetId: "", kind: "physical", connectionType: "ethernet", sourceInterface: "", targetInterface: "", label: "", vlan: "", subnet: "" });
 const blankWorkload = (): WorkloadDraft => ({ kind: "service", name: "", version: "", status: "registered", description: "" });
 
-export default function TopologyInventoryForm({ devices }: { devices: Device[] }) {
+export default function TopologyInventoryForm({ devices, environment }: { devices: Device[]; environment: Environment }) {
+  const usage = statusField(environment);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -48,7 +51,7 @@ export default function TopologyInventoryForm({ devices }: { devices: Device[] }
         <label>Model<input name="model" className="input mt-1" placeholder="PowerEdge R650" /></label>
         <label>OS / versie<input name="version" className="input mt-1" placeholder="Ubuntu Server 24.04" /></label>
         <label>Eigenaar<input name="owner" className="input mt-1" placeholder="Platformteam" /></label>
-        <label>Status<select name="status" className="input mt-1">{Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label>{usage.label}<select name="status" className="input mt-1">{Object.entries(usage.options).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label>Kritiek<select name="criticality" className="input mt-1">{Object.entries(CRIT).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
       </div><label className="mt-2 block">Omschrijving<textarea name="description" className="input mt-1 min-h-20" placeholder="Rol, verantwoordelijkheden of relevante configuratie." /></label></fieldset>
       <fieldset><div className="flex items-center justify-between gap-2"><div><legend>Verbindingen</legend><p className="text-xs text-mu">Een fysieke of logische relatie met bestaande apparaten.</p></div><button type="button" className="btn" onClick={() => setConnections((items) => [...items, blankConnection()])}>Verbinding toevoegen</button></div>

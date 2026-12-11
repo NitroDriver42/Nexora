@@ -62,9 +62,8 @@ test.describe("apparaat aansluiten en ingest", () => {
 
     // De apparaatpagina toont de gemeten status.
     await page.goto(`/infrastructure/environment/${device.data.id}`);
-    const monitoringLine = page.locator("p", { hasText: "laatst gezien" });
-    await expect(monitoringLine).toContainText("Online");
-    await expect(monitoringLine).toContainText("zojuist");
+    await expect(page.getByRole("heading", { name: "E2E-SRV-01" }).locator("..")).toContainText("Online");
+    await expect(page.locator("p", { hasText: "Laatst gezien" })).toContainText("zojuist");
 
     // Na verversen staat het geheim nergens meer op de pagina.
     await page.goto("/integrations");

@@ -4,8 +4,9 @@ import { ConnectionStatus } from "@/components/Status";
 import MetricChart from "@/components/MetricChart";
 import { seriesFromRollup } from "@/lib/monitoring";
 import { loadRollup } from "@/lib/metrics-server";
+import { statusField } from "@/lib/health";
 import { getContext } from "@/lib/org";
-import { CONNECTION_TYPES, CRIT, RISK_STATUS, STATUS, TYPES, WORKLOAD_TYPES, canEdit, type Component, type Dep, type Finding, type MonitoringEvent, type Risk, type TopologyConnection, type Workload } from "@/lib/types";
+import { CONNECTION_TYPES, CRIT, RISK_STATUS, TYPES, WORKLOAD_TYPES, canEdit, type Component, type Dep, type Finding, type MonitoringEvent, type Risk, type TopologyConnection, type Workload } from "@/lib/types";
 import { addDependencyForm, addTopologyConnection, addWorkload, deleteComponent, deleteWorkload, removeDependencyForm, removeTopologyConnectionForm, updateComponent, updateTopologyConnection } from "@/app/(app)/actions";
 import NetworkMonitoring from "./NetworkMonitoring";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
@@ -13,7 +14,7 @@ import { sourceLabel } from "@/lib/types";
 
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, orgId, role } = await getContext();
+  const { supabase, orgId, role, environment } = await getContext();
   const [componentResult, allResult, depsResult, impactResult, risksResult, findingsResult, connectionsResult, workloadsResult, metricsResult, eventsResult] = await Promise.all([
     supabase.from("components").select("*").eq("id", id).eq("org_id", orgId).maybeSingle(),
     supabase.from("components").select("id,name,type").eq("org_id", orgId).order("name"),
@@ -40,6 +41,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   const metrics = metricsResult ?? [];
   const events = (eventsResult.data ?? []) as MonitoringEvent[];
   const edit = canEdit(role);
+  const usage = statusField(environment, comp.status);
   const charts = seriesFromRollup(metrics, [{ key: "cpu_percent", label: "CPU", color: "", field: "avg_value" }, { key: "memory_percent", label: "Geheugen", color: "", field: "avg_value" }, { key: "storage_used_percent", label: "Opslag", color: "var(--wa)", field: "avg_value" }]);
   return <>
     <div className="grid gap-3 xl:grid-cols-2">
@@ -54,7 +56,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           <label>Eigenaar<input name="owner" defaultValue={comp.owner_name ?? ""} disabled={!edit} className="input mt-1" /></label>
           <label>Versie / OS<input name="version" defaultValue={comp.os_or_version ?? ""} disabled={!edit} className="input mt-1" /></label>
           <label>Kritiek<select name="criticality" defaultValue={comp.criticality} disabled={!edit} className="input mt-1">{Object.entries(CRIT).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
-          <label>Status<select name="status" defaultValue={comp.status} disabled={!edit} className="input mt-1">{Object.entries(STATUS).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
+          <label>{usage.label}<select name="status" defaultValue={usage.value} disabled={!edit} className="input mt-1">{Object.entries(usage.options).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
           <label>Certificaat verloopt op<input type="date" name="cert" defaultValue={comp.cert_expires_on ?? ""} disabled={!edit} className="input mt-1" /></label>
           <label className="flex items-center gap-2 self-end pb-2"><input type="checkbox" name="outdated" defaultChecked={comp.is_outdated} disabled={!edit} /> Verouderde software</label>
           <label className="md:col-span-2">Omschrijving<textarea name="description" defaultValue={comp.description ?? ""} disabled={!edit} className="input mt-1 min-h-20" /></label>
