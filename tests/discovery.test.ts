@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedLocally, collectorReportSchema, contactLost, hostCount, intervalText, parseFilter, parseSubnet, scopeSchema, suggestName } from "@/lib/discovery";
+import { agentAtLeast, allowedLocally, collectorMeasureSchema, collectorReportSchema, contactLost, hostCount, intervalText, parseFilter, parseSubnet, scopeSchema, speedText, suggestName, trafficText } from "@/lib/discovery";
 
 describe("parseSubnet", () => {
   it.each([["192.168.1.17/24", "192.168.1.0/24"], [" 10.7.15.200/20 ", "10.7.0.0/20"], ["172.31.255.255/32", "172.31.255.255/32"], ["172.16.0.0/24", "172.16.0.0/24"]])(
@@ -60,4 +60,31 @@ it("kent vaste filters en intervallen", () => {
   expect(parseFilter("onzin")).toBe("nieuw");
   expect(intervalText(1440)).toBe("Elke dag");
   expect(intervalText(45)).toBe("Elke 45 minuten");
+});
+
+describe("collectorMeasureSchema", () => {
+  const id = "F7C00000-0000-4000-8000-0000000000C1";
+  it("neemt een gewoon bericht aan", () => {
+    expect(collectorMeasureSchema.safeParse({ targets: true }).success).toBe(true);
+    const parsed = collectorMeasureSchema.parse({
+      devices: [{ id, reachable: true, uptime_s: 5, ports: [{ name: "Gi1", status: "up" }], neighbours: [{ port: "Gi1", protocol: "lldp", mac: "02:7c:00:00:00:01" }], snmp_community: "geheim" }],
+      metrics: [{ id, name: "latency_ms", value: 0.4, at: "2026-12-11T12:00:00.123Z" }],
+    });
+    expect(parsed.devices![0].id).toBe(id.toLowerCase());
+    expect(JSON.stringify(parsed)).not.toContain("geheim");
+  });
+  it.each([
+    { devices: [{ id, reachable: "ja" }] }, { devices: [{ id, reachable: true, ports: [{ name: "Gi1", status: "kapot" }] }] }, { devices: [{ id, reachable: true, ports: [{ name: "Gi1", status: "up", in_mbps: -1 }] }] },
+    { metrics: [{ id, name: "wachtwoord", value: 1, at: "2026-12-11T12:00:00Z" }] }, { metrics: [{ id, name: "latency_ms", value: 1, at: "gisteren" }] },
+    { devices: Array.from({ length: 101 }, () => ({ id, reachable: true })) },
+  ])("weigert %#", (value) => expect(collectorMeasureSchema.safeParse(value).success).toBe(false));
+});
+
+it("toont verkeer en snelheid pas als ze bekend zijn", () => {
+  expect([trafficText(null, 1), trafficText(0.126, 1234.5)]).toEqual([null, "0,13 in, 1.235 uit"]);
+  expect([speedText(null), speedText(0), speedText(100), speedText(2500)]).toEqual([null, null, "100 Mbps", "2,5 Gbps"]);
+});
+
+it("vergelijkt agentversies", () => {
+  expect([agentAtLeast("1.2.0", "1.2.0"), agentAtLeast("1.10.0", "1.2.0"), agentAtLeast("2.0", "1.2.0"), agentAtLeast("1.1.9", "1.2.0"), agentAtLeast(null, "1.2.0")]).toEqual([true, true, true, false, false]);
 });

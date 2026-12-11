@@ -1,5 +1,17 @@
 # Changelog
 
+## Fase 7c (2026-12-11): netwerkapparaten blijvend meten en verbindingen vinden
+Migratie `supabase/migrations/20261217000000_phase7c_collector_monitoring.sql` (ADR 0016).
+- **Blijvend meten**: elk gevonden apparaat dat iemand toevoegt of koppelt, meet de collector vanzelf elke minuut. Met status, reactietijd en pakketverlies, en via SNMP ook CPU, temperatuur en de poorten naar andere netwerkapparaten. Uit te zetten per apparaat.
+- **Eerlijke status**: valt de collector stil, dan worden zijn apparaten onbekend in plaats van offline, met één alert bij de collector. Antwoordt er een ander apparaat op het adres, dan staat dat erbij.
+- **Gevonden verbindingen** (Netwerkdetectie): voorstellen uit LLDP en CDP. Na bevestigen staat de verbinding op de kaart en volgt zij de poort.
+- **Status van verbindingen** is nu zichtbaar op de kaart, op de apparaatpagina en in de netwerklijst. Dat was alleen in de database te zien, of als Engels woord.
+- **Bewaartermijn**: losse metingen in productie worden na 30 dagen definitief verwijderd. Voorheen bleven ze altijd staan, al beweerde `PRIVACY.md` anders.
+- **Agent 1.2.0**: meten door de collector. Zonder collectorrol verandert er niets.
+- **Opgelost**: de topologiekaart toonde soms geen enkele lijn (ADR 0016).
+- **API**: `POST /api/v1/collector/measurements`.
+- **Tests**: `supabase/tests/phase7c_smoke.sql`, Go-tests in `agent/discovery`, uitbreidingen in `tests/discovery.test.ts`, `tests/monitoring-status.test.ts` en `e2e/network-scan.spec.ts`.
+
 ## Fase 7b (2026-12-11): collector en netwerkdetectie
 Migratie `supabase/migrations/20261216000000_phase7b_discovery.sql` (ADR 0015).
 - **Netwerkdetectie** (nieuw tabblad onder Infrastructuur): een computer met de agent zoekt apparaten in subnetten die een beheerder toestaat, in NEXORA én op de computer zelf. Met rooster, tempo, optioneel tijdvenster en "Nu scannen".

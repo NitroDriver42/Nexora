@@ -169,3 +169,14 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
   2. een subnet alleen in NEXORA toevoegen: er mag niets gescand worden, en het staat als "Niet toegestaan op de computer";
   3. een switch en een printer uitlezen met SNMPv3;
   4. tijdens een scan op Uitzetten klikken: het logboek toont "Afgebroken".
+
+## Blijvend meten en verbindingen (Fase 7c)
+- `supabase/tests/phase7c_smoke.sql`: wie op de meetlijst staat, geen meting buiten die lijst, stille collector geeft onbekend, ander apparaat op het adres, poorten en verbindingen, twee kanten van één kabel, rechten, demo, opruimen na 30 dagen.
+- `sh agent/build.sh`: het meetritme, gemiddelden, MAC-controle, de buffer bij een storing en het weglaten van computers en telefoons, met een nagebootst netwerk.
+- `e2e/network-scan.spec.ts`: een nagebootste collector meet, iemand bevestigt een verbinding, de poort valt weg en de kaart toont "verbroken".
+- LLDP tegen echte software (met de hand, in een eigen Docker-netwerk): start containers met `snmpd` en `lldpd`, waarvan één zich als switch meldt en één als gewone computer. Draai in hetzelfde netwerk `NEXORA_LLDP_TARGET=<ip> go test -run TestRealPoll ./discovery`. De switch moet gevonden worden, de computer niet.
+- Met de hand op een echt netwerk, met toestemming:
+  1. werk de collector bij naar 1.2.0 en voeg een switch toe: binnen twee minuten staat hij op Online;
+  2. vergelijk de poorten en het verkeer met de beheerpagina van de switch;
+  3. bevestig een verbinding, trek de kabel eruit en steek hem terug: de kaart volgt;
+  4. stop de service op de collector: de apparaten worden onbekend en er komt één alert.

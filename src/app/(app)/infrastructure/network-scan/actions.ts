@@ -111,3 +111,28 @@ export async function ignoreCandidate(id: string): Promise<ActionResult> {
 export async function restoreCandidate(id: string): Promise<ActionResult> {
   return run("editor", [id], ({ supabase, orgId }) => supabase.rpc("set_candidate_status", { p_org: orgId, p_candidate: id, p_status: "new" }));
 }
+
+// Verbindingen en meten --------------------------------------------------------------------------
+
+export async function confirmLink(form: FormData): Promise<ActionResult> {
+  const id = value(form, "id"), component = value(form, "component_id");
+  if (!component) return fail("Kies een apparaat uit de inventaris.");
+  return run("editor", [id, component], ({ supabase, orgId }) => supabase.rpc("accept_neighbour", { p_org: orgId, p_neighbour: id, p_component: component }));
+}
+
+export async function ignoreLink(id: string): Promise<ActionResult> {
+  return run("editor", [id], ({ supabase, orgId }) => supabase.rpc("set_neighbour_status", { p_org: orgId, p_neighbour: id, p_status: "ignored" }));
+}
+
+export async function restoreLink(id: string): Promise<ActionResult> {
+  return run("editor", [id], ({ supabase, orgId }) => supabase.rpc("set_neighbour_status", { p_org: orgId, p_neighbour: id, p_status: "new" }));
+}
+
+/** Het id is dat van het apparaat in de inventaris. */
+export async function startMonitoring(id: string): Promise<ActionResult> {
+  return run("editor", [id], ({ supabase, orgId }) => supabase.from("components").update({ collector_monitoring: true }).eq("id", id).eq("org_id", orgId));
+}
+
+export async function stopMonitoring(id: string): Promise<ActionResult> {
+  return run("editor", [id], ({ supabase, orgId }) => supabase.from("components").update({ collector_monitoring: false }).eq("id", id).eq("org_id", orgId));
+}

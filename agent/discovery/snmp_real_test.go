@@ -31,3 +31,35 @@ func TestRealSNMP(t *testing.T) {
 		}
 	}
 }
+
+// TestRealPoll leest een echte snmpd met lldpd uit, zoals beschreven in docs/TESTEN.md: poort "kabel-a" met een
+// switch erachter, poort "kabel-b" met een pc.
+func TestRealPoll(t *testing.T) {
+	target := os.Getenv("NEXORA_LLDP_TARGET")
+	if target == "" {
+		t.Skip("geen NEXORA_LLDP_TARGET")
+	}
+	addr, c := netip.MustParseAddr(target), Credential{Version: "3", User: "u-sha256", Auth: "sha256", AuthPass: "auth-test-1", Priv: "aes", PrivPass: "priv-test-1"}
+	ask := Ask{Sensors: true, Neighbours: true, Ports: []string{"lo", "bestaat-niet"}}
+	r, ok := Poll(t.Context(), addr, SNMPPort, c, &ask)
+	if !ok || r.UptimeS <= 0 || r.CPU == nil {
+		t.Fatalf("uitlezen mislukt: %v %+v", ok, r)
+	}
+	if len(r.Neighbours) != 1 || r.Neighbours[0].Port != "kabel-a" || r.Neighbours[0].Name != "switch-2" || r.Neighbours[0].RemotePort != "poort-2" || r.Neighbours[0].MAC == "" {
+		t.Errorf("buren: %+v", r.Neighbours)
+	}
+	if len(r.Ports) != 2 || r.Ports[0].Name != "kabel-a" || r.Ports[0].Status != "up" || !r.Ports[0].Counted || r.Ports[1].Name != "lo" {
+		t.Errorf("poorten: %+v", r.Ports)
+	}
+	// De tweede keer zonder tabellen: de nummers zijn onthouden. Een verschoven nummer wordt herkend.
+	before := r.Ports[0].In
+	ask.Neighbours, ask.Sensors, ask.Ports = false, false, []string{"kabel-a"}
+	ask.index["kabel-a"] = ask.index["lo"]
+	if r, ok = Poll(t.Context(), addr, SNMPPort, c, &ask); !ok || len(r.Ports) != 1 || r.Ports[0].In < before || r.CPU != nil {
+		t.Errorf("tweede keer: %v %+v", ok, r)
+	}
+	c.AuthPass = "verkeerd-1"
+	if _, ok := Poll(t.Context(), addr, SNMPPort, c, &ask); ok {
+		t.Error("een verkeerd wachtwoord hoort niets te geven")
+	}
+}

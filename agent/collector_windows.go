@@ -29,11 +29,12 @@ func collectorCommand(store *core.Store, action string, subnets string) error {
 		if err := discovery.SaveSettings(store, discovery.Settings{Subnets: list}); err != nil {
 			return err
 		}
-		fmt.Println("Deze computer mag nu apparaten zoeken in:")
+		fmt.Println("Deze computer mag nu apparaten zoeken en meten in:")
 		for _, p := range list {
 			fmt.Println("  ", p)
 		}
 		fmt.Println("Er wordt pas gescand als een beheerder hetzelfde subnet in NEXORA heeft toegevoegd.")
+		fmt.Println("Apparaten die iemand in NEXORA bevestigt, worden daarna elke minuut gemeten.")
 		return nil
 	case "disable":
 		if err := discovery.Disable(store); err != nil {

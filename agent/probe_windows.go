@@ -22,6 +22,9 @@ var (
 	procIcmpCreateFile  = iphlpapi.NewProc("IcmpCreateFile")
 	procIcmpCloseHandle = iphlpapi.NewProc("IcmpCloseHandle")
 	procIcmpSendEcho    = iphlpapi.NewProc("IcmpSendEcho")
+
+	procCounter   = kernel32.NewProc("QueryPerformanceCounter")
+	procFrequency = kernel32.NewProc("QueryPerformanceFrequency")
 )
 
 // prober gebruikt de gewone Windows-functies voor ping en ARP. Die werken zonder beheerdersrechten en zonder
@@ -96,27 +99,34 @@ type echoReply struct {
 	Address, Status, RoundTrip uint32
 }
 
-func (p *prober) Ping(ctx context.Context, addr netip.Addr) bool {
+// ticks leest de nauwkeurige klok van Windows; de gewone klok van Go springt hier met halve milliseconden.
+func ticks(proc *windows.LazyProc) (n int64) {
+	proc.Call(uintptr(unsafe.Pointer(&n)))
+	return n
+}
+
+func (p *prober) Echo(_ context.Context, addr netip.Addr) (time.Duration, bool) {
 	handle, _, _ := procIcmpCreateFile.Call()
 	if windows.Handle(handle) == windows.InvalidHandle {
-		return false
+		return 0, false
 	}
 	defer procIcmpCloseHandle.Call(handle)
 	data := []byte("NEXORA collector")
 	reply := make([]uint64, 32) // uitgelijnd en ruim groter dan de structuur plus data
-	for range 2 {               // één verloren pakket mag geen apparaat verbergen
-		if ctx.Err() != nil {
-			return false
-		}
-		n, _, _ := procIcmpSendEcho.Call(handle, networkOrder(addr), uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)), 0,
-			uintptr(unsafe.Pointer(&reply[0])), uintptr(len(reply)*8), 1000)
-		// Een router kan ook antwoorden met "onbereikbaar"; alleen status 0 van het adres zelf telt.
-		first := (*echoReply)(unsafe.Pointer(&reply[0]))
-		if n > 0 && first.Status == 0 && uintptr(first.Address) == networkOrder(addr) {
-			return true
-		}
+	start := ticks(procCounter)
+	n, _, _ := procIcmpSendEcho.Call(handle, networkOrder(addr), uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)), 0,
+		uintptr(unsafe.Pointer(&reply[0])), uintptr(len(reply)*8), 1000)
+	took := time.Duration(float64(ticks(procCounter)-start) / float64(max(ticks(procFrequency), 1)) * float64(time.Second))
+	// Een router kan ook antwoorden met "onbereikbaar"; alleen status 0 van het adres zelf telt.
+	first := (*echoReply)(unsafe.Pointer(&reply[0]))
+	if n == 0 || first.Status != 0 || uintptr(first.Address) != networkOrder(addr) {
+		return 0, false
 	}
-	return false
+	// Windows meldt hele milliseconden; onder de 1 ms is onze eigen klok nauwkeuriger.
+	if first.RoundTrip > 0 {
+		return time.Duration(first.RoundTrip) * time.Millisecond, true
+	}
+	return min(took, time.Millisecond), true
 }
 
 func (p *prober) Name(ctx context.Context, addr netip.Addr) string {
@@ -141,4 +151,8 @@ func (p *prober) Name(ctx context.Context, addr netip.Addr) string {
 
 func (p *prober) SNMP(ctx context.Context, addr netip.Addr, c discovery.Credential) (discovery.Device, bool) {
 	return discovery.ReadDevice(ctx, addr, discovery.SNMPPort, c)
+}
+
+func (p *prober) Poll(ctx context.Context, addr netip.Addr, c discovery.Credential, ask *discovery.Ask) (discovery.Reading, bool) {
+	return discovery.Poll(ctx, addr, discovery.SNMPPort, c, ask)
 }

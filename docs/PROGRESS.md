@@ -13,8 +13,8 @@
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
 | 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
-| 7b: collector, netwerkdetectie, SNMP | Klaar voor beoordeling (branch `fase-7b`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
-| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Niet gestart | ADR 0015 |
+| 7b: collector, netwerkdetectie, SNMP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
+| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Klaar voor beoordeling (branch `fase-7c`); nog niet op een echte switch getest | ADR 0016 |
 | 8 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -24,4 +24,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Lokaal `npx supabase migration up --local` draaien. De agent op een Windows-pc installeren volgens `docs/WINDOWS_AGENT.md` (nog niet getest als service). Daarna, na akkoord, Fase 7b (collector).
+Lokaal `npx supabase migration up --local` draaien. De agent op een Windows-pc installeren of bijwerken naar 1.2.0 volgens `docs/WINDOWS_AGENT.md` (nog niet getest als service), en de collector proberen op een echt netwerk met toestemming. Daarna, na akkoord, Fase 8 (dashboards).

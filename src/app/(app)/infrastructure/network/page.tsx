@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConnectionStatus } from "@/components/Status";
 import { getContext } from "@/lib/org";
 
 type NetworkDevice = {
@@ -102,7 +103,7 @@ export default async function NetworkInfrastructure() {
             <td className="td">{connection.kind} · {connection.connection_type}</td>
             <td className="td">{connection.source_interface ?? "?"} ↔ {connection.target_interface ?? "?"}</td>
             <td className="td">{connection.vlan ? `VLAN ${connection.vlan}` : "—"} · {connection.subnet ?? "—"}</td>
-            <td className="td">{connection.status}</td>
+            <td className="td"><ConnectionStatus status={connection.status} /></td>
           </tr>)}
           {!connections.length && <tr><td className="td text-mu" colSpan={5}>Geen verbindingen met netwerkcomponenten geregistreerd.</td></tr>}
         </tbody></table></div>

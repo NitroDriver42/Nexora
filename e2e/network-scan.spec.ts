@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * Fase 7b (master prompt §8.4): een beheerder wijst een collector aan en voegt een subnet toe; een nagebootste
- * collector meldt gevonden apparaten. Er wordt in deze test geen enkel echt netwerk gescand.
+ * collector meldt gevonden apparaten. Fase 7c: bevestigde apparaten worden gemeten en een gevonden verbinding wordt bevestigd. Er wordt in deze test geen enkel echt netwerk gescand.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -133,6 +133,71 @@ test.describe("Netwerkdetectie", () => {
     await scope.getByRole("link", { name: "Sluiten Testnetwerk" }).click();
     await expect(edit).toHaveCount(0);
 
+    // Meten: alleen de twee bevestigde apparaten staan op de lijst; het genegeerde niet.
+    const measure = async (data: object, auth: Record<string, string> = headers) => request.post("/api/v1/collector/measurements", { headers: auth, data });
+    const targets = async () => (await (await measure({ targets: true })).json()).targets as { id: string; ip: string; mac: string | null }[];
+    expect((await measure({ targets: true }, {})).status()).toBe(401);
+    expect((await measure({ devices: [{ id: "x", reachable: true }] })).status()).toBe(400);
+    const list = await targets();
+    expect(list.map((item) => item.ip).sort()).toEqual(["10.250.77.1", "10.250.77.2"]);
+    const [switchId, printerId] = ["10.250.77.1", "10.250.77.2"].map((ip) => list.find((item) => item.ip === ip)!.id);
+    const at = new Date().toISOString();
+    const reading = (status: string) => measure({
+      devices: [
+        { id: switchId, reachable: true, uptime_s: 3600, ports: [{ name: "Gi1", alias: "hal", status, speed_mbps: 1000, in_mbps: 12.5, out_mbps: 3 }],
+          neighbours: [{ port: "Gi1", protocol: "lldp", name: "printer-hal", mac: "3C:52:82:00:10:02", remote_port: "eth0" }, { port: "Gi2", protocol: "cdp", name: "vreemd-ap" }] },
+        { id: printerId, reachable: false, problem: "other_device" },
+        { id: collectorId, reachable: true },
+      ],
+      metrics: [{ id: switchId, name: "latency_ms", value: 1.2, at }, { id: switchId, name: "cpu_percent", value: 18, at }],
+    });
+    const result = await reading("up");
+    expect(result.status(), await result.text()).toBe(200);
+    expect(await result.json()).toMatchObject({ accepted: 2, rejected: 1 });
+
+    await page.goto("/infrastructure/network-scan");
+    await expect(collectors).toContainText("Meet 2 apparaten elke minuut");
+    await expect(collectors).toContainText("Voor blijvend meten is agent 1.2.0 nodig");
+    const found2 = page.getByRole("region", { name: "Gevonden verbindingen" });
+    await expect(found2.getByRole("row", { name: /vreemd-ap/ })).toContainText("Niet herkend");
+    await expect(found2.getByRole("row", { name: /E2E-PRINTER/ })).toContainText("zelfde MAC-adres");
+    await found2.getByRole("button", { name: /^Bevestigen E2E-SWITCH Gi1/ }).click();
+    await expect(found2.getByRole("link", { name: "Bevestigd (1)" })).toBeVisible();
+    await found2.getByRole("link", { name: /Apparaat kiezen voor E2E-SWITCH Gi2/ }).click();
+    await expect(found2.getByLabel("Apparaat op Gi2")).toBeVisible();
+    const scanAxe = await new AxeBuilder({ page }).analyze();
+    expect(scanAxe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+    const connection = async () => (await supabase.from("topology_connections").select("source_interface,target_interface,status").eq("org_id", orgId)).data;
+    expect(await connection()).toEqual([{ source_interface: "Gi1", target_interface: "eth0", status: "active" }]);
+
+    // De kabel gaat eruit: de verbinding in de topologie volgt.
+    expect((await reading("down")).status()).toBe(200);
+    expect(await connection()).toEqual([{ source_interface: "Gi1", target_interface: "eth0", status: "offline" }]);
+    await page.goto(`/infrastructure/environment/${switchId}`);
+    await expect(page.locator("p", { hasText: /^Monitoring\s*Online/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Gi1 hal/ })).toContainText("Geen verbinding");
+    await expect(page.getByText("Verbinding via Gi1 met E2E-PRINTER is weggevallen.")).toBeVisible();
+    for (const mode of ["light", "dark"] as const) {
+      await page.context().addCookies([{ name: "nexora_theme", value: mode, url: new URL(page.url()).origin }]);
+      await page.reload();
+      const results = await new AxeBuilder({ page }).include("main").analyze();
+      expect(results.violations.map((v) => `${mode}: ${v.id} (${v.nodes.length}×) ${v.nodes[0]?.target}`)).toEqual([]);
+    }
+    // De kaart tekent de lijn, elke keer opnieuw, en noemt de verbroken verbinding bij naam.
+    for (let i = 0; i < 8; i++) {
+      await page.goto(`/topology?focus=${switchId}`);
+      await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+    }
+    await expect(page.locator(".react-flow__edge")).toContainText("verbroken");
+    await expect(page.getByRole("region", { name: "Geselecteerd apparaat" }).getByRole("listitem")).toContainText(/Fysiek verbonden met E2E-PRINTER via Gi1\s*Verbroken/);
+    await page.goto(`/infrastructure/environment/${printerId}`);
+    await expect(page.getByText("op dit adres antwoordt een ander apparaat")).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Stoppen met meten" }).click();
+    await expect(page.getByRole("button", { name: "Weer meten" })).toBeVisible();
+    expect((await targets()).map((item) => item.ip)).toEqual(["10.250.77.1"]);
+    await page.goto("/infrastructure/network-scan");
+
     // Nu scannen, en uitzetten stopt alles.
     await scope.getByRole("button", { name: "Nu scannen" }).click();
     await expect(scope).toContainText("Aangevraagd");
@@ -140,5 +205,6 @@ test.describe("Netwerkdetectie", () => {
     await collectors.getByRole("button", { name: "Uitzetten" }).click();
     await expect(collectors.getByText("Uitgezet")).toBeVisible();
     expect(await config()).toMatchObject({ collector: false, scopes: [] });
+    expect(await targets()).toEqual([]);
   });
 });

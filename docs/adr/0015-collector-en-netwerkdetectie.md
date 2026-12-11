@@ -36,7 +36,7 @@ De nieuwe pagina bleef bij elke klik op een filter hangen, en "Apparaat aansluit
 De navigatiecijfers gaan over drie plekken met elk evenveel klikken. Bij opslaan is het verschil klein en kan het toeval zijn. De server antwoordde in de bekeken gevallen binnen 100 ms; de pagina toonde het antwoord niet. Zonder het gedeelde laadscherm blijft de vorige pagina staan tot de nieuwe klaar is, lokaal na ongeveer 60 ms. Een onbekend apparaat geeft nu ook een echte 404 in plaats van 200. De diepere oorzaak in Next of React is niet vastgesteld. Het herladen na acties (ADR 0013) blijft voorlopig staan.
 
 ## Gevolgen
-- Een toegevoegd apparaat krijgt nog geen status of metingen. Dat staat er in de interface bij en volgt in 7c.
+- Een toegevoegd apparaat krijgt nog geen status of metingen. Dat volgt in 7c; zie [ADR 0016](0016-blijvend-meten-en-verbindingen.md).
 - Zonder SNMP is van een apparaat buiten het eigen netwerk van de collector alleen het IP-adres bekend, en soms de naam. Wisselt het van adres, dan verschijnt het als nieuwe vondst.
 - SNMPv2c stuurt de community leesbaar naar elk gevonden apparaat in het subnet (R29).
 - Het scanlogboek en vondsten die niet zijn toegevoegd, verdwijnen na 90 dagen.

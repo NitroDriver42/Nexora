@@ -31,7 +31,7 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Topologie: impactweergave ook voor fysieke verbindingen (nu alleen software-afhankelijkheden) | 5 | Vraagt een regel welke fysieke verbinding een storing doorgeeft |
 | Ondertekende verzoeken (HMAC, tijdstempel) of mTLS voor apparaatsleutels | 6a / 7a (§8.2, "zou moeten") | Vraagt een tweede geheim of certificaten per apparaat: ontwerpkeuze nodig (R18) |
 | Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Besloten in 7a: alleen een token per apparaat (ADR 0014). De collector heeft sinds 7b een kandidatenlijst; de ingest-API nog niet |
-| Monitoringstatus in de inventarislijst en op het dashboard | 6a | Fase 8 (monitoring-UI), samen met R20 |
+| Monitoringstatus in de inventarislijst, op de topologiekaart en op het dashboard | 6a / 7c | Fase 8 (monitoring-UI), samen met R20 |
 | Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
 | Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |
 | Verzender voor de outbox (e-mail) en webhooks met HMAC-ondertekening | 6b | Fase 8; externe dienst en kosten: akkoord nodig |
@@ -46,9 +46,15 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Agent downloaden vanuit NEXORA | 7a | Pas zinvol met een ondertekend bestand |
 | Meerdere tokens tegelijk maken voor een uitrol | 7a | Nu één token per apparaat met de hand |
 | Windows-tests van de agent in CI (Windows-runner) | 7a | Virtuele runners missen hardwaregegevens; nu met de hand op een pc |
-| Gevonden apparaten blijvend meten (SNMP, ping) en verbindingen uit LLDP/CDP | 7b | Fase 7c, na akkoord |
+| ~~Gevonden apparaten blijvend meten (SNMP, ping) en verbindingen uit LLDP/CDP~~ | 7b | Opgelost in Fase 7c |
 | Fabrikant afleiden uit het MAC-adres (IEEE-lijst) | 7b | Extra databestand dat bijgehouden moet worden |
 | Meerdere vondsten tegelijk toevoegen of negeren | 7b | Eerst zien hoe groot de lijsten in de praktijk zijn |
 | Waarschuwen als een nieuw, onbekend apparaat verschijnt | 7b | Alertregel; past bij Fase 8 |
 | Voortgangsbalk bij navigeren op een trage verbinding | 7b (R32) | Klein; meten dat R11 er niet door terugkomt |
 | IPv6 en het eigen netwerk van Linux- of macOS-collectors | 7b | De agent is nu alleen voor Windows; IPv6 vraagt een andere zoekmethode |
+| Grafiek van het verkeer per poort (nu alleen de laatste waarde) | 7c | Vraagt een meetreeks per poort; past bij Fase 8 |
+| Alertregel voor een weggevallen verbinding (nu alleen een gebeurtenis en de kaart) | 7c | Nieuwe soort regel; past bij Fase 8 |
+| CPU, geheugen en temperatuur uit merkeigen MIB's | 7c | Per merk apart, en alleen met een apparaat om op te testen |
+| Afhankelijkheden voorstellen uit bevestigde verbindingen | 7c | Vraagt een regel voor de richting van een storing |
+| Dag- of uurgemiddelden langer dan 30 dagen bewaren | 7c (R34) | Nieuwe tabel; eerst kijken of het gemist wordt |
+| Meer dan 500 apparaten per collector | 7c | Nu: een tweede collector |
