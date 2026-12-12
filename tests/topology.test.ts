@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GROUP_COLUMN_WIDTH, GROUP_HEADER, GROUP_MAX_ROWS, GROUP_ROW_HEIGHT, dependencyOverview, groupKey, groupedLayout, parseGroupMode, vlansByDevice } from "@/lib/topology";
+import { translator } from "@/lib/i18n";
+
+const nl = translator("nl");
 
 const label = (t: string) => t.toUpperCase();
 const a = { id: "a", name: "Alpha", type: "server", location: "Utrecht" };
@@ -26,13 +29,13 @@ describe("topologie-hulpfuncties", () => {
   });
 
   it("geeft apparaten zonder waarde een eigen groep", () => {
-    expect(groupKey(b, "location", new Map(), label)).toBe("Geen locatie");
-    expect(groupKey(b, "vlan", new Map(), label)).toBe("Geen VLAN");
-    expect(groupKey(b, "type", new Map(), label)).toBe("SWITCH");
+    expect(groupKey(b, "location", new Map(), label, nl)).toBe("Geen locatie");
+    expect(groupKey(b, "vlan", new Map(), label, nl)).toBe("Geen VLAN");
+    expect(groupKey(b, "type", new Map(), label, nl)).toBe("SWITCH");
   });
 
   it("zet groepen in kolommen met de lege groep achteraan", () => {
-    const { headers, positions } = groupedLayout([a, b, c], "location", new Map(), label);
+    const { headers, positions } = groupedLayout([a, b, c], "location", new Map(), label, nl);
     expect(headers.map((h) => h.key)).toEqual(["Amsterdam", "Utrecht", "Geen locatie"]);
     expect(positions.get("b")!.x).toBeGreaterThan(positions.get("a")!.x);
     expect(positions.size).toBe(3);
@@ -40,7 +43,7 @@ describe("topologie-hulpfuncties", () => {
 
   it("breekt een grote groep af over meerdere kolommen", () => {
     const many = Array.from({ length: GROUP_MAX_ROWS + 3 }, (_, i) => ({ id: `w${i}`, name: `WS-${String(i).padStart(2, "0")}`, type: "workstation", location: "Utrecht" }));
-    const { headers, positions } = groupedLayout([...many, c], "location", new Map(), label);
+    const { headers, positions } = groupedLayout([...many, c], "location", new Map(), label, nl);
     expect(headers[1].key).toBe("Utrecht");
     expect(headers[1].width).toBe(2 * GROUP_COLUMN_WIDTH - 20);
     expect(Math.max(...many.map((d) => positions.get(d.id)!.y))).toBeLessThan(GROUP_HEADER + GROUP_MAX_ROWS * GROUP_ROW_HEIGHT);

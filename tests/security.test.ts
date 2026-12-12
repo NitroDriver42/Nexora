@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { authRateLimitKeys, clientIp, safeNext, sha256Hex, waitMessage } from "@/lib/security";
+import { translator } from "@/lib/i18n";
+
+const nl = translator("nl");
 
 const headers = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
 
@@ -49,7 +52,7 @@ describe("authRateLimitKeys", () => {
 
 describe("waitMessage", () => {
   it("rondt naar boven af op hele minuten", () => {
-    expect(waitMessage(1)).toBe("Te veel pogingen. Probeer het over 1 minuut opnieuw.");
-    expect(waitMessage(61)).toBe("Te veel pogingen. Probeer het over 2 minuten opnieuw.");
+    expect(waitMessage(1, nl)).toBe("Te veel pogingen. Probeer het over 1 minuut opnieuw.");
+    expect(waitMessage(61, nl)).toBe("Te veel pogingen. Probeer het over 2 minuten opnieuw.");
   });
 });

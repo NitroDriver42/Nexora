@@ -1,7 +1,9 @@
 // Pure helpers voor de topologiekaart: groeperen, VLAN-afleiding en het tekstoverzicht.
 // Bewust zonder React zodat ze los te testen zijn.
 
-export const GROUP_MODES = { none: "Eigen indeling", location: "Locatie", type: "Type", vlan: "VLAN" } as const;
+import { m, type T } from "@/lib/i18n";
+
+export const GROUP_MODES = { none: m("Eigen indeling"), location: m("Locatie"), type: m("Type"), vlan: m("VLAN") } as const;
 export type GroupMode = keyof typeof GROUP_MODES;
 
 export function parseGroupMode(value: string | null | undefined): GroupMode {
@@ -26,10 +28,10 @@ export function vlansByDevice(connections: Link[]): Map<string, string[]> {
   return new Map([...out].map(([id, set]) => [id, [...set].sort((a, b) => a.localeCompare(b, "nl", { numeric: true }))]));
 }
 
-export function groupKey(device: Device, mode: GroupMode, vlans: Map<string, string[]>, typeLabel: (type: string) => string): string {
-  if (mode === "location") return device.location?.trim() || "Geen locatie";
+export function groupKey(device: Device, mode: GroupMode, vlans: Map<string, string[]>, typeLabel: (type: string) => string, t: T): string {
+  if (mode === "location") return device.location?.trim() || t("Geen locatie");
   if (mode === "type") return typeLabel(device.type);
-  if (mode === "vlan") { const list = vlans.get(device.id); return list?.length ? `VLAN ${list[0]}` : "Geen VLAN"; }
+  if (mode === "vlan") { const list = vlans.get(device.id); return list?.length ? `VLAN ${list[0]}` : t("Geen VLAN"); }
   return "";
 }
 
@@ -44,17 +46,18 @@ const GROUP_GAP = 40;
  * Een groep met meer dan GROUP_MAX_ROWS apparaten krijgt extra kolommen, zodat geen eindeloze strook ontstaat.
  * Lege groepen ontstaan niet: alleen aangeleverde apparaten tellen.
  */
-export function groupedLayout(devices: Device[], mode: GroupMode, vlans: Map<string, string[]>, typeLabel: (type: string) => string) {
+export function groupedLayout(devices: Device[], mode: GroupMode, vlans: Map<string, string[]>, typeLabel: (type: string) => string, t: T) {
   const groups = new Map<string, Device[]>();
   for (const d of devices) {
-    const key = groupKey(d, mode, vlans, typeLabel);
+    const key = groupKey(d, mode, vlans, typeLabel, t);
     groups.set(key, [...(groups.get(key) ?? []), d]);
   }
-  const keys = [...groups.keys()].sort((a, b) => Number(a.startsWith("Geen ")) - Number(b.startsWith("Geen ")) || a.localeCompare(b, "nl", { numeric: true }));
+  const none = new Set([t("Geen locatie"), t("Geen VLAN")]);
+  const keys = [...groups.keys()].sort((a, b) => Number(none.has(a)) - Number(none.has(b)) || a.localeCompare(b, t.locale, { numeric: true }));
   const positions = new Map<string, { x: number; y: number }>();
   let x = 0;
   const headers = keys.map((key) => {
-    const members = groups.get(key)!.slice().sort((a, b) => a.name.localeCompare(b.name, "nl"));
+    const members = groups.get(key)!.slice().sort((a, b) => a.name.localeCompare(b.name, t.locale));
     const columns = Math.ceil(members.length / GROUP_MAX_ROWS);
     members.forEach((d, i) => positions.set(d.id, { x: x + Math.floor(i / GROUP_MAX_ROWS) * GROUP_COLUMN_WIDTH, y: GROUP_HEADER + (i % GROUP_MAX_ROWS) * GROUP_ROW_HEIGHT }));
     const header = { key, count: members.length, x, y: 0, width: columns * GROUP_COLUMN_WIDTH - 20 };

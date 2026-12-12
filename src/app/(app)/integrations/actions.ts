@@ -7,17 +7,18 @@ import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
 import { friendlyDbError, isUuid } from "@/lib/validate";
 import type { ActionResult } from "@/app/(app)/actions";
+import { m } from "@/lib/i18n";
 
 export type SecretResult = ActionResult & { token?: string; expiresAt?: string | null };
 
 async function adminContext() {
   try {
     const ctx = await getContext();
-    if (ctx.role !== "admin") return { error: "Alleen beheerders beheren sleutels en apparaatkoppelingen." } as const;
-    if (ctx.environment !== "production") return { error: "In de demo-omgeving worden geen sleutels gemaakt. Schakel naar Productie." } as const;
+    if (ctx.role !== "admin") return { error: m("Alleen beheerders beheren sleutels en apparaatkoppelingen.") } as const;
+    if (ctx.environment !== "production") return { error: m("In de demo-omgeving worden geen sleutels gemaakt. Schakel naar Productie.") } as const;
     return ctx;
   } catch {
-    return { error: "De actie kon niet worden uitgevoerd." } as const;
+    return { error: m("De actie kon niet worden uitgevoerd.") } as const;
   }
 }
 
@@ -27,7 +28,7 @@ function failed(error: { message?: string; code?: string }): ActionResult {
 }
 
 const keySchema = z.object({
-  name: z.string().trim().min(1, "Geef de sleutel een naam.").max(80, "Hoogstens 80 tekens."),
+  name: z.string().trim().min(1, m("Geef de sleutel een naam.")).max(80, m("Hoogstens 80 tekens.")),
   validDays: z.union([z.literal(""), z.coerce.number().int().min(1).max(730)]),
 });
 
@@ -35,7 +36,7 @@ export async function createIntegrationKey(name: string, validDays: string): Pro
   const ctx = await adminContext();
   if ("error" in ctx) return { ok: false, error: ctx.error };
   const parsed = keySchema.safeParse({ name, validDays });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ongeldige invoer." };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? m("Ongeldige invoer.") };
   const { data, error } = await ctx.supabase.rpc("create_integration_key", {
     p_org: ctx.orgId, p_name: parsed.data.name, p_valid_days: parsed.data.validDays === "" ? undefined : parsed.data.validDays,
   });
@@ -49,8 +50,8 @@ const MINUTES = new Set([15, 60, 1440]);
 export async function createEnrollmentToken(componentId: string, minutes: number): Promise<SecretResult> {
   const ctx = await adminContext();
   if ("error" in ctx) return { ok: false, error: ctx.error };
-  if (!isUuid(componentId)) return { ok: false, error: "Kies een apparaat." };
-  if (!MINUTES.has(minutes)) return { ok: false, error: "Kies een geldigheid." };
+  if (!isUuid(componentId)) return { ok: false, error: m("Kies een apparaat.") };
+  if (!MINUTES.has(minutes)) return { ok: false, error: m("Kies een geldigheid.") };
   const { data, error } = await ctx.supabase.rpc("create_enrollment_token", { p_org: ctx.orgId, p_component: componentId, p_valid_minutes: minutes });
   if (error) return failed(error);
   const result = data as { id: string; token: string; expires_at: string };
@@ -67,7 +68,7 @@ const REVOKE = {
 export async function revoke(kind: Revocable, id: string): Promise<ActionResult> {
   const ctx = await adminContext();
   if ("error" in ctx) return { ok: false, error: ctx.error };
-  if (!Object.hasOwn(REVOKE, kind) || !isUuid(id)) return { ok: false, error: "Het gekozen id is ongeldig." };
+  if (!Object.hasOwn(REVOKE, kind) || !isUuid(id)) return { ok: false, error: m("Het gekozen id is ongeldig.") };
   const { error } = await ctx.supabase.rpc(REVOKE[kind], { p_org: ctx.orgId, p_id: id });
   if (error) return failed(error);
   return { ok: true };

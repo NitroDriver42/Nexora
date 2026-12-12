@@ -8,8 +8,10 @@
 import { createContext, useContext, useState, type ButtonHTMLAttributes, type FormEvent, type FormHTMLAttributes, type ReactNode } from "react";
 import type { ActionResult } from "@/app/(app)/actions";
 import { useHydrated } from "./useHydrated";
+import { useT } from "./I18nProvider";
+import { m } from "@/lib/i18n";
 
-const FAILED = "De actie kon niet worden uitgevoerd.";
+const FAILED = m("De actie kon niet worden uitgevoerd.");
 
 /** Laadt de huidige pagina opnieuw, zonder een oude foutmelding in de URL. */
 function reloadPage() {
@@ -36,6 +38,7 @@ type FormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "action" | "onSubmit"
 export default function ActionForm({ action, children, ...rest }: FormProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const t = useT();
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
@@ -53,7 +56,7 @@ export default function ActionForm({ action, children, ...rest }: FormProps) {
   };
   return <form {...rest} onSubmit={submit}>
     <Pending.Provider value={pending}>{children}</Pending.Provider>
-    {error && <p role="alert" className="text-sm text-da">{error}</p>}
+    {error && <p role="alert" className="text-sm text-da">{t.loose(error)}</p>}
   </form>;
 }
 
@@ -64,6 +67,7 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const ready = useHydrated();
+  const t = useT();
   const run = async () => {
     if (pending || (confirm && !window.confirm(confirm))) return;
     setPending(true);
@@ -79,6 +83,6 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
   };
   return <span className="inline-flex flex-col items-start gap-1">
     <button type="button" disabled={!ready || pending} aria-busy={pending} className={className} onClick={run}>{pending ? busyLabel : label}</button>
-    {error && <span role="alert" className="text-xs text-da">{error}</span>}
+    {error && <span role="alert" className="text-xs text-da">{t.loose(error)}</span>}
   </span>;
 }

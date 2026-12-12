@@ -220,3 +220,10 @@ Een vierde thema, alleen voor wie het kiest. Windows Vista Aero is de bron en Fr
 - `prefers-reduced-transparency` geeft effen glas.
 - Grafieken houden de gevalideerde reeksen van Licht.
 - Statussen blijven icoon plus woord. De Vista-statusiconen zijn bollen met een teken: vinkje, kruis, i of ?. Een waarschuwing is een amber driehoek.
+
+## 16. Taal (ADR 0021)
+- Nederlands is de brontaal en de standaard; Engels is een keuze per account (Instellingen → Weergave → Taal).
+- Schrijf nooit een losse tekst in een component. Gebruik `t("…")` (server: `getT()`, client: `useT()`) en zet de Engelse vertaling in het passende bestand in `src/lib/i18n/en/`.
+- Datums en getallen alleen via `t.date`, `t.time`, `t.dateTime` en `t.num`, nooit met een vaste `nl-NL`.
+- Engels is gemiddeld langer dan Nederlands. Knoppen en labels mogen dus niet op een vaste breedte rekenen; controleer nieuwe schermen op 390 px in beide talen.
+- De taalkeuze toont elke taal in haar eigen taal (`lang` op het label), zodat iemand haar ook herkent als hij de andere taal niet leest.

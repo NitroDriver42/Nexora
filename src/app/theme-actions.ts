@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { logError } from "@/lib/log";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, THEME_MODES, type ThemeMode } from "@/lib/theme";
 import type { ActionResult } from "./(app)/actions";
+import { getT } from "@/lib/i18n/server";
 
 async function writeThemeCookie(mode: ThemeMode) {
   (await cookies()).set(THEME_COOKIE, mode, { path: "/", sameSite: "lax", maxAge: THEME_COOKIE_MAX_AGE, secure: process.env.NODE_ENV === "production" });
@@ -15,7 +16,8 @@ async function writeThemeCookie(mode: ThemeMode) {
  * gebruiker is ingelogd, in diens profiel zodat de keuze meegaat naar andere apparaten.
  */
 export async function setThemeMode(mode: ThemeMode): Promise<ActionResult> {
-  if (!THEME_MODES.includes(mode)) return { ok: false, error: "Kies Systeem, Licht, Donker of Windows Vista Aero." };
+  const t = await getT();
+  if (!THEME_MODES.includes(mode)) return { ok: false, error: t("Kies Systeem, Licht, Donker of Windows Vista Aero.") };
   await writeThemeCookie(mode);
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
@@ -24,7 +26,7 @@ export async function setThemeMode(mode: ThemeMode): Promise<ActionResult> {
   const { error } = await supabase.from("profiles").update({ theme_mode: mode }).eq("id", data.user.id);
   if (error) {
     await logError("theme.save_failed", error);
-    return { ok: false, error: "De weergave is op dit apparaat bewaard, maar niet in je profiel." };
+    return { ok: false, error: t("De weergave is op dit apparaat bewaard, maar niet in je profiel.") };
   }
   return { ok: true };
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Taal: Nederlands of English (2026-12-12)
+Migratie `supabase/migrations/20261220000000_profile_locale.sql` (alleen een nieuwe kolom `profiles.locale`, standaard `nl`). Verder geen wijziging in monitoring, automatisering, API of rechten (ADR 0021).
+- **Taalkeuze** in Instellingen onder Weergave: Nederlands of English. De keuze wordt direct toegepast, per account bewaard en na het inloggen overgenomen.
+- **Vertaald**: alle schermen, knoppen, labels, meldingen en foutteksten, de assistent, en datums en getallen (`en-GB`). Nederlands blijft de standaard.
+- **Blijft Nederlands**: tekst die al in de database staat (alerttitels, gebeurtenissen, risico's, taken, demodata) en meldingen van de machine-API's.
+- **Reparatie**: de kolom Hardware in de inventaris was altijd leeg, en het tabblad Hardware op de apparaatpagina stond er ook zonder gegevens. Beide tonen nu de juiste stand.
+- **Tests**: `tests/i18n.test.ts`, `supabase/tests/locale_smoke.sql` en `e2e/locale.spec.ts` (met axe op twintig routes in het Engels).
+
 ## Thema Windows Vista Aero (2026-12-12)
 Migratie `supabase/migrations/20261219000000_theme_vista_aero.sql` (alleen de toegestane waarden van `profiles.theme_mode`). Verder geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0020).
 - **Nieuw thema "Windows Vista Aero"** in Instellingen onder Weergave, naast Systeem, Licht en Donker. Het wordt direct toegepast, per account bewaard en is nooit donker, ook niet op een donker systeem.

@@ -4,19 +4,21 @@ import { useState, useTransition } from "react";
 import { switchDestination, type Environment } from "@/lib/environment";
 import { switchEnvironment } from "@/app/(app)/environment-actions";
 import { useHydrated } from "./useHydrated";
+import { useT } from "./I18nProvider";
 
 /** Wisselt tussen productie en de demo-omgeving (een aparte organisatie, ADR 0001). */
 export default function EnvironmentSwitch({ current }: { current: Environment }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const ready = useHydrated();
+  const t = useT();
 
   const select = (next: Environment) => {
     if (next === current || pending) return;
     setError(null);
     startTransition(async () => {
       const result = await switchEnvironment(next);
-      if (!result.ok) { setError(result.error ?? "Wisselen is niet gelukt."); return; }
+      if (!result.ok) { setError(result.error ?? t("Wisselen is niet gelukt.")); return; }
       // Volledig herladen: een andere organisatie mag niets van de vorige in de clientcache, in open
       // formulieren of in een nog lopende actie achterlaten. Filters vervallen; de pagina bevestigt de wissel.
       window.location.assign(switchDestination(window.location.pathname, next));
@@ -30,11 +32,11 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
 
   return (
     <div className="relative">
-      <div className="segmented" role="group" aria-label="Omgeving kiezen" aria-busy={pending}>
-        {button("demo", "Demo")}
-        {button("production", "Productie")}
+      <div className="segmented" role="group" aria-label={t("Omgeving kiezen")} aria-busy={pending}>
+        {button("demo", t("Demo"))}
+        {button("production", t("Productie"))}
       </div>
-      {pending && <p role="status" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md border border-ln bg-sf px-3 py-2 text-xs text-mu">Bezig met wisselen… De eerste keer wordt de demo-omgeving aangemaakt; dat duurt enkele seconden.</p>}
+      {pending && <p role="status" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md border border-ln bg-sf px-3 py-2 text-xs text-mu">{t("Bezig met wisselen… De eerste keer wordt de demo-omgeving aangemaakt; dat duurt enkele seconden.")}</p>}
       {error && <p role="alert" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md bg-das px-3 py-2 text-xs text-da">{error}</p>}
     </div>
   );
