@@ -18,7 +18,7 @@ function KeyState({ revokedAt, expiresAt }: { revokedAt: string | null; expiresA
 export default async function Integrations({ searchParams }: { searchParams: Promise<{ apparaat?: string | string[] }> }) {
   const { apparaat } = await searchParams;
   const { supabase, orgId, role, environment } = await getContext();
-  const intro = <div className="page-heading"><div><h1>Integraties</h1><p className="lead mb-0">Apparaten en systemen die zelf gegevens aan NEXORA leveren, en de sleutels waarmee dat gebeurt.</p></div></div>;
+  const intro = <div className="page-heading"><div><p className="page-kicker">Beheer</p><h1>Integraties</h1><p className="lead mb-0">Apparaten en systemen die zelf gegevens aan NEXORA leveren, en de sleutels waarmee dat gebeurt.</p></div></div>;
   if (environment !== "production") return <>{intro}<section className="panel panel-body text-sm">In de demo-omgeving komen geen echte gegevens binnen en worden geen sleutels gemaakt. Schakel naar Productie om apparaten aan te sluiten.</section></>;
   if (role !== "admin") return <>{intro}<section className="panel panel-body text-sm">Alleen beheerders zien en beheren sleutels en apparaatkoppelingen.</section></>;
 

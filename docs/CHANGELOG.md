@@ -1,5 +1,15 @@
 # Changelog
 
+## Layout Update 2.0 (2026-12-12): achtergronden, navigatie en bovenbalk
+Geen migratie. Geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0019).
+- **Inlogscherm en onboarding**: nieuw ontwerp. Links staan een korte omschrijving en een illustratie die bij het thema past, rechts het formulier. De formulieren werken zoals voorheen.
+- **Achtergronden**: twee eigen ontwerpen door de hele applicatie. Licht is een tekentafel met een puntraster en hoogtelijnen, Donker een printplaat met sporen. Panelen blijven dicht, zodat tekst altijd goed leesbaar is.
+- **Bovenbalk**: loopt over de volle breedte, met het logo (link naar het overzicht), de organisatie, zoeken, de omgeving, het account en Uitloggen.
+- **Linkernavigatie**: nieuwe vormgeving in hetzelfde donkere frame als de bovenbalk. Het actieve item heeft een accentbalk en groepen zijn gescheiden door een lijn. De items en de werking zijn niet gewijzigd.
+- **Thema**: de wisselaar rechtsboven is weg. Je kiest het thema nu in Instellingen onder Weergave (Systeem, Licht of Donker), met een voorbeeldje per keuze. Het wordt direct toegepast en bewaard zoals voorheen.
+- **Paginakoppen**: boven de titel staat de groep uit de navigatie (Opvolging, Inzicht, Beheer, Infrastructuur).
+- **Tests**: `e2e/theme.spec.ts` kiest het thema in Instellingen en controleert dat de bovenbalk geen themaknoppen meer heeft.
+
 ## Layout Update (2026-12-11): ontwerpsysteem Meetstaat
 Geen migratie. Geen wijziging in gegevens, acties of rechten (ADR 0018).
 - **Nieuwe uitstraling** op alle pagina's: IBM Plex als lettertype, vlakke panelen, tabellen met een ernstrand, tijdlijnen en tijden en getallen in monospace. De linkernavigatie is ongewijzigd.

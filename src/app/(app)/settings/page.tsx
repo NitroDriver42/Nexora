@@ -33,7 +33,7 @@ export default async function Settings() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Instellingen" description={admin ? "Beheer je organisatie, analyseregels en leden." : "Alleen beheerders kunnen instellingen wijzigen."} />
+      <PageHeader section="Beheer" title="Instellingen" description={admin ? "Beheer je organisatie, analyseregels en leden." : "Alleen beheerders kunnen instellingen wijzigen."} />
       <div className="settings">
         <section className="settings-row" aria-labelledby="org-kop">
           <div className="settings-intro"><h2 id="org-kop">Organisatie en analyseregels</h2><p>De naam van de organisatie en welke regels risico’s vinden in de inventaris.</p></div>

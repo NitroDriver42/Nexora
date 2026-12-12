@@ -52,6 +52,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
   return <>
     <div className="page-heading">
       <div>
+        <p className="page-kicker">Beheer</p>
         <h1>Toegang en rechten</h1>
         <p className="lead mb-0">Accounts, rollen en de rechten die binnen deze organisatie gelden.{environment === "demo" && " Dezelfde leden en rollen gelden in de demo-omgeving."}</p>
       </div>

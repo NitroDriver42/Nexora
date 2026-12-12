@@ -9,12 +9,12 @@ const label = (r: AuditRow) => {
 
 export default async function Audit() {
   const { supabase, orgId, role } = await getContext();
-  if (!canEdit(role)) return <PageHeader title="Auditlog" description="Alleen beheerders en engineers kunnen de auditlog bekijken." />;
+  if (!canEdit(role)) return <PageHeader section="Inzicht" title="Auditlog" description="Alleen beheerders en engineers kunnen de auditlog bekijken." />;
   // Ook verwijderde apparaten: hun laatste regel zegt juist wie ze verwijderde.
   const rows = ((await supabase.from("audit_log").select("*").eq("org_id", orgId).eq("table_name", "components").order("created_at", { ascending: false }).limit(100)).data ?? []) as AuditRow[];
   return (
     <div className="space-y-5">
-      <PageHeader title="Auditlog" description="De laatste 100 wijzigingen, automatisch vastgelegd door de database." />
+      <PageHeader section="Inzicht" title="Auditlog" description="De laatste 100 wijzigingen, automatisch vastgelegd door de database." />
       <div className="panel overflow-x-auto">
         <table className="data-table min-w-[520px]"><thead><tr><th scope="col" className="w-48">Tijd</th><th scope="col">Wijziging</th><th scope="col" className="w-32">Gebruiker</th></tr></thead>
           <tbody>

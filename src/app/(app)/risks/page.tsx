@@ -29,7 +29,7 @@ export default async function Risks() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Risico's" description="Regelrisico’s verdwijnen vanzelf zodra je de gegevens aanpast. Handmatige risico’s volg je zelf op." />
+      <PageHeader section="Opvolging" title="Risico's" description="Regelrisico’s verdwijnen vanzelf zodra je de gegevens aanpast. Handmatige risico’s volg je zelf op." />
       <dl className="facts is-count">
         <div><dt>Kritiek, door regels</dt><dd className="font-mono">{byPriority("critical")}</dd></div>
         <div><dt>Hoog, door regels</dt><dd className="font-mono">{byPriority("high")}</dd></div>

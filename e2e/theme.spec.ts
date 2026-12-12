@@ -36,7 +36,10 @@ test.describe("weergave per gebruiker", () => {
     const page = await first.newPage();
     await login(page, email, password);
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.getByRole("radio", { name: "Donker" }).first().click();
+    // De keuze staat alleen nog in Instellingen, niet meer in de bovenbalk (ADR 0019).
+    await expect(page.getByRole("banner").getByRole("radio")).toHaveCount(0);
+    await page.goto("/settings");
+    await page.getByRole("radio", { name: "Donker" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     // Opslaan gebeurt na de wissel; wacht tot het cookie er is.
     await expect.poll(async () => (await first.cookies()).find((cookie) => cookie.name === "nexora_theme")?.value).toBe("dark");
