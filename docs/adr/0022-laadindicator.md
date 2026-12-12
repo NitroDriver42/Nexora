@@ -1,6 +1,6 @@
 # ADR 0022: Laadindicator
 
-Status: voorgesteld (2026-12-12). Wacht op akkoord voor de merge. Bouwt voort op ADR 0021 (de tekst is vertaald).
+Status: goedgekeurd en gemerged in `main` (2026-12-12). Bouwt voort op ADR 0021 (de tekst is vertaald).
 
 ## Context
 De gebruiker vroeg om een eigen laadindicator die past bij het thema en de huisstijl van NEXORA, en die in beeld komt
