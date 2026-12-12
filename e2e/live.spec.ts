@@ -46,7 +46,8 @@ test.describe("status, live, zoeken en geschiedenis", () => {
 
     // Status: niets is gemeten, dus niets is online.
     await expect(page.locator(".summary")).toContainText("60 apparaten worden niet gemeten.");
-    await expect(page.getByRole("link", { name: /^Online/ })).toContainText("60 van 60 niet gemeten");
+    await expect(page.getByRole("link", { name: /^Gemeten/ })).toContainText("60 niet gemeten");
+    await expect(page.getByRole("link", { name: /^Online/ })).toHaveText(/^Online\s*0$/);
     await page.goto("/infrastructure/environment?status=active");
     await expect(page.getByText("0 van 60 apparaten")).toBeVisible();
     await page.goto("/infrastructure/environment?status=unmeasured&q=LIVE-07");

@@ -229,7 +229,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Lektest**: nieuwe pagina's toevoegen aan `ROUTES` in `e2e/leak.spec.ts`.
 
 ## 10e. Fase 4 (2026-12-09): ontwerpsysteem en thema
-- Ontwerp: `docs/DESIGN.md` (gekozen: mix van A/B/C, §12). Nieuwe schermen: `panel`/`panel-head`, `data-table`, `segmented`, `stat-grid`, `feed`; IP-adressen en waarden met `mono`.
+- Ontwerp: `docs/DESIGN.md` §13 en ADR 0018 (Meetstaat, IBM Plex). Elke pagina begint met `PageHeader` (`src/components/PageHeader.tsx`; `sub` binnen tabbladen). Verder: `panel`/`panel-head`, `data-table` met `tr[data-sev]` voor ernst, `feed` met `.node`, `facts`, `kv`, `disclosure` voor bewerken, `filter-bar`, `settings-row`. Geen tellerkaarten als eerste blok. IP-adressen, tijden en waarden in `mono`. De linkernavigatie (`Nav.tsx`) niet aanpassen zonder akkoord.
 - Migratie `20261212000000_phase4_theme_and_metric_series.sql`: `profiles.theme_mode` en `public.metric_series(org, metrics[], from, bucket, component?)` (security definer, controleert `app.is_member` één keer; max. 1000 tijdvakken, 31 dagen, 4 meetwaarden). Test: `supabase/tests/phase4_smoke.sql`.
 - UI-teksten Nederlands; navigatie in `src/components/Nav.tsx`, tabbladen infrastructuur in `InfrastructureTabs.tsx`.
 

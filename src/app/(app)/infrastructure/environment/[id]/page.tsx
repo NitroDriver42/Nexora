@@ -107,7 +107,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
 
       <div className="space-y-5">
         <section className="panel" aria-labelledby="relaties-kop">
-          <div className="panel-head"><h2 id="relaties-kop">Afhankelijkheden</h2><Link href={`/topology?focus=${id}`}>In topologie</Link></div>
+          <div className="panel-head"><h2 id="relaties-kop">Afhankelijkheden</h2><Link href={`/topology?focus=${id}`}>Bekijk op de kaart</Link></div>
           <div className="relation-group"><h3>Hangt af van</h3>
             {dependsOn.length ? <ul className="text-sm">{dependsOn.map((dep) => <li key={dep.id} className="flex items-center justify-between gap-2 py-0.5"><Link href={`/infrastructure/environment/${dep.depends_on_id}`} className="mono text-ac hover:underline">{names[dep.depends_on_id]}</Link>{edit && <form action={removeDependencyForm}><input type="hidden" name="dep" value={dep.id} /><button className="text-xs text-mu hover:text-da hover:underline">Ontkoppel</button></form>}</li>)}</ul> : <p className="text-sm text-mu">Niet geregistreerd.</p>}
             {edit && free.length > 0 && <form action={addDependencyForm} className="mt-2 flex gap-2"><input type="hidden" name="id" value={id} /><select name="target" className="input" aria-label="Hangt af van">{free.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button className="btn">Koppel</button></form>}
