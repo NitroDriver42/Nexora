@@ -20,7 +20,7 @@
 | 8c: export en import (CSV) | Niet gestart | |
 | Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
 | Layout Update 2.0: achtergronden, navigatie, bovenbalk | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0019, `docs/DESIGN.md` §14 |
-| Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); de migratie op de lokale ontwikkeldatabase wacht nog op akkoord | ADR 0020, `docs/DESIGN.md` §15 |
+| Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0020, `docs/DESIGN.md` §15 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -30,4 +30,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-De Layout Update staat in `main` (2026-12-12). Layout Update 2.0 (achtergronden, frame, thema in Instellingen) staat ook in `main` (2026-12-12). De lokale ontwikkeldatabase is bijgewerkt tot en met 8a (2026-12-11, met back-up vooraf); de Layout Update raakt de database niet. Daarna in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.
+De Layout Update staat in `main` (2026-12-12). Layout Update 2.0 (achtergronden, frame, thema in Instellingen) staat ook in `main` (2026-12-12). Het thema Windows Vista Aero staat ook in `main` (2026-12-12). De lokale ontwikkeldatabase is bijgewerkt tot en met de migratie `20261219000000_theme_vista_aero` (2026-12-12, met back-up vooraf); de Layout Updates raken de database niet. Open risico: het aanmaken van een demo zit op de grens van de statement-timeout (R39). Daarna in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.
