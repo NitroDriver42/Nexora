@@ -29,7 +29,7 @@ export default async function Automation() {
   const stamp = (at: string) => new Date(at).toLocaleString("nl-NL");
 
   return <div className="space-y-5">
-    <PageHeader title="Automatisering" description="Veilige interne voorstellen op basis van de gegevens in NEXORA. Er worden nooit externe systemen aangepast."
+    <PageHeader section="Opvolging" title="Automatisering" description="Veilige interne voorstellen op basis van de gegevens in NEXORA. Er worden nooit externe systemen aangepast."
       actions={admin && <>
         <form action={runAutomations}><button className="btn">Regels nu uitvoeren</button></form>
         <form action={simulateDiscovery}><button className="btn">Netwerkscan starten (gesimuleerd)</button></form>

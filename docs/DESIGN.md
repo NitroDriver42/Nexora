@@ -171,3 +171,30 @@ Een meetstaat: een rustig vlak waarop metingen, gebeurtenissen en besluiten als 
 Grafiekreeksen: `--chart-1` en `--chart-2`, per modus gecontroleerd op kleurenblindheid en contrast. In elke grafiekkop staat de laatste waarde per reeks, met een kleurstreepje en de naam. Kleur alleen is dus nooit de enige aanwijzing. Statussen blijven icoon plus woord (§7).
 
 Schermafbeeldingen van alle routes zijn bekeken in Licht, Donker en op 390 px. Op 390 px loopt geen enkele pagina breder dan het scherm.
+
+## 14. Frame en achtergronden (Layout Update 2.0, ADR 0019)
+
+§13 blijft gelden voor de inhoud. Deze paragraaf gaat over wat eromheen staat: het frame, de achtergrond en het inlogscherm.
+
+**Frame**: bovenbalk en navigatie vormen één donker L-vormig frame, in Licht en in Donker. Het frame heeft eigen tokens (`--frame`, `--frame-2`, `--frame-3`, `--frame-ln`, `--frame-ink`, `--frame-mu`, `--frame-ac`). Inhoud gebruikt nooit frametokens, en het frame gebruikt nooit `--sf` of `--ink`.
+- De bovenbalk bevat het logo, de organisatie, zoeken, de omgeving, het account en Uitloggen. Er zit geen themaknop in.
+- In de navigatie staan de groepskoppen in mono. Het actieve item heeft een accentbalk links en een accentkleurig icoon. Tot 860 px is de navigatie een horizontale strook.
+
+**Achtergrond**: elk thema heeft een eigen ontwerp, op één vaste laag (`body::before`) achter alles.
+
+| | Licht: tekentafel | Donker: printplaat en scoop |
+|---|---|---|
+| Raster | punten om de 12 px, hoofdlijn om de 96 px, kruisjes | lijnen om de 24 px, hoofdlijn om de 120 px, knooppunten |
+| Motief | hoogtelijnen rechtsboven en linksonder | sporen met knopen langs de randen |
+| Licht | koelere band bovenaan | gloed linksboven, onder 5 % dekking |
+
+**Regels**
+- Tekst staat altijd op een dicht vlak: panelen gebruiken `--sf`. Stroken met kerngegevens op de pagina (`.facts`, `.stat-grid`) gebruiken `--band`.
+- Geen animatie en geen JavaScript voor de achtergrond. De SVG's zijn samen 3,8 KB.
+- Een nieuwe achtergrond hoort in `src/app/backdrops/` en wordt per thema aangewezen in `globals.css`. Gebruik nooit inline stijl per pagina.
+
+**Inlogscherm**: links het verhaal (logo, korte omschrijving, vier echte functies, een illustratie per thema), rechts het formulier op een dicht vlak. Onboarding gebruikt dezelfde opbouw.
+
+**Paginakop**: met `PageHeader` en `section` staat de navigatiegroep als mono-kicker boven de titel.
+
+**Thema**: alleen in Instellingen, onder Weergave, met Systeem, Licht en Donker en een voorbeeldje per keuze.
