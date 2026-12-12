@@ -7,6 +7,7 @@ import { statusField } from "@/lib/health";
 import type { Environment } from "@/lib/environment";
 import { createTopologyComponent, type TopologyDevicePayload } from "../actions";
 import { useT } from "@/components/I18nProvider";
+import { useActivity } from "@/components/useActivity";
 
 type Device = { id: string; name: string; type: string };
 type ConnectionDraft = TopologyDevicePayload["connections"][number];
@@ -20,6 +21,7 @@ export default function TopologyInventoryForm({ devices, environment }: { device
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  useActivity(pending);
   const [error, setError] = useState("");
   const [connections, setConnections] = useState<ConnectionDraft[]>([]);
   const [workloads, setWorkloads] = useState<WorkloadDraft[]>([]);
@@ -78,7 +80,7 @@ export default function TopologyInventoryForm({ devices, environment }: { device
           <button type="button" className="btn text-da" onClick={() => setWorkloads((items) => items.filter((_, current) => current !== index))}>{t("Verwijder")}</button>
         </div>)}</div>{!workloads.length && <p className="mt-2 text-sm text-mu">{t("Nog geen geregistreerde software of services.")}</p>}</fieldset>
       {error && <p role="alert" className="rounded-md bg-das px-3 py-2 text-sm text-da">{error}</p>}
-      <button disabled={pending} className="btn-primary">{pending ? t("Opslaan…") : t("Apparaat, verbindingen en workloads opslaan")}</button>
+      <button disabled={pending} aria-busy={pending} className={`btn-primary${pending ? " is-pending" : ""}`}>{pending ? t("Opslaan…") : t("Apparaat, verbindingen en workloads opslaan")}</button>
     </form>}
   </section>;
 }

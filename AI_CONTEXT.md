@@ -303,3 +303,8 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Meervoud: `t.plural(n, "1 alert", "{n} alerts")`. Heeft een Nederlandse tekst per plek een andere Engelse vertaling nodig, gebruik dan een contextsleutel (`"Bevestigen§alert"`).
 - Tekst uit de database en meldingen van de machine-API's blijven Nederlands (BACKLOG).
 - `hardware_inventory` komt via PostgREST als lijst terug (koppeling over twee kolommen). Lees altijd zowel lijst als object.
+
+## 10n. Laadindicator (2026-12-12)
+- ADR 0022. `src/lib/activity.ts` houdt navigatie en activiteit bij en zet `data-navigating` / `data-busy` op `<html>`. `RouteLoader` (in de root-layout) toont de sluier en luistert naar kliks op links, GET-formulieren en terug/vooruit.
+- Nieuwe client-code die gegevens ophaalt: `activity.track(fetch(…))` of `useActivity(pending)`. Een `router.push` naar een andere pagina: eerst `activity.startNavigation()` (zie `leavesPage`).
+- Geen `loading.tsx` toevoegen: streaming maakt van een 404 een 200 en van een redirect een client-redirect.

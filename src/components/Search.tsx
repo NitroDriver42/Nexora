@@ -6,6 +6,8 @@ import Icon from "@/components/Icon";
 import { localHits, normaliseQuery, type SearchHit } from "@/lib/search";
 import type { Role } from "@/lib/types";
 import { useT } from "@/components/I18nProvider";
+import { Spinner } from "@/components/Loader";
+import { activity, leavesPage } from "@/lib/activity";
 
 /** Globaal zoeken (Ctrl+K): apparaten, software, pagina's en snelle acties. Volledig met het toetsenbord te bedienen. */
 export default function Search({ role }: { role: Role }) {
@@ -36,7 +38,7 @@ export default function Search({ role }: { role: Role }) {
     const abort = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: abort.signal, redirect: "manual", cache: "no-store" });
+        const response = await activity.track(fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: abort.signal, redirect: "manual", cache: "no-store" }));
         if (response.type === "opaqueredirect" || response.status === 401) {
           // Sessie voorbij: volledig laden, zodat er niets van de vorige sessie in de clientcache blijft.
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -65,7 +67,7 @@ export default function Search({ role }: { role: Role }) {
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [selected, hits.length]);
 
   const onClose = () => { setIsOpen(false); setQuery(""); setFound({ q: "", hits: [] }); setActive(0); };
-  const go = (hit: SearchHit | undefined) => { if (!hit) return; dialog.current?.close(); router.push(hit.href); };
+  const go = (hit: SearchHit | undefined) => { if (!hit) return; dialog.current?.close(); if (leavesPage(hit.href, window.location.href)) activity.startNavigation(); router.push(hit.href); };
   const onKeyDown = (event: React.KeyboardEvent) => {
     const move = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (move && hits.length) { event.preventDefault(); setActive((selected + move + hits.length) % hits.length); }
@@ -93,7 +95,7 @@ export default function Search({ role }: { role: Role }) {
           </div>)}
         </div>)}
       </div>
-      <p className="search-status" role="status">{status}</p></>}
+      <p className="search-status" role="status">{searching && <Spinner className="mr-2" />}{status}</p></>}
     </dialog>
   </>;
 }

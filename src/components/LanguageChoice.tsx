@@ -5,6 +5,8 @@ import { setLocale } from "@/app/locale-actions";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n";
 import { useT } from "@/components/I18nProvider";
 import { useHydrated } from "@/components/useHydrated";
+import { useActivity } from "@/components/useActivity";
+import { Spinner } from "@/components/Loader";
 
 /** Toelichting per taal, in die taal zelf: wie de huidige taal niet leest, herkent de eigen taal toch. */
 const NOTES: Record<Locale, string> = { nl: "Standaard", en: "Interface in English" };
@@ -19,6 +21,7 @@ export default function LanguageChoice({ initial }: { initial: Locale }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const ready = useHydrated();
+  useActivity(pending);
 
   function choose(next: Locale) {
     if (next === locale || pending) return;
@@ -39,7 +42,7 @@ export default function LanguageChoice({ initial }: { initial: Locale }) {
         <span className="theme-option-note" lang={item}>{NOTES[item]}</span>
       </button>)}
     </div>
-    {pending && <p role="status" className="mt-2 text-xs text-mu">{t("Bezig met opslaan…")}</p>}
+    {pending && <p role="status" className="mt-2 text-xs text-mu"><Spinner className="mr-1.5" />{t("Bezig met opslaan…")}</p>}
     {error && <p role="alert" className="mt-2 text-xs text-da">{error}</p>}
   </div>;
 }

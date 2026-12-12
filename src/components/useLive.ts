@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { activity } from "@/lib/activity";
+import { useActivity } from "./useActivity";
 import { useRouter } from "next/navigation";
 import { announceAlerts, isBusy, nextDelay, parseLiveResponse, type LiveState } from "@/lib/live";
 import type { T } from "@/lib/i18n";
@@ -16,6 +18,9 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
   const [counts, setCounts] = useState(initial);
   const [announcement, setAnnouncement] = useState("");
   const seen = useRef(initial.stamp);
+  // Verversen telt als ophalen: het logo pulseert tot de nieuwe stand er is.
+  const [refreshing, startRefresh] = useTransition();
+  useActivity(refreshing);
 
   // De layout is opnieuw gerenderd: dat is de nieuwste stand.
   const [rendered, setRendered] = useState(initial.stamp);
@@ -38,7 +43,7 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
     async function poll() {
       try {
         // Zonder sessie stuurt de middleware door naar /login: niet volgen, maar stoppen.
-        const response = await fetch("/api/live", { redirect: "manual", cache: "no-store" });
+        const response = await activity.track(fetch("/api/live", { redirect: "manual", cache: "no-store" }));
         if (response.type === "opaqueredirect" || response.status === 401) { stopped = true; return; }
         const state = response.ok ? parseLiveResponse(await response.json()) : null;
         if (!state) throw new Error("geen geldige stand");
@@ -51,7 +56,7 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
         } else {
           if (state.alerts !== alerts) { alerts = state.alerts; setAnnouncement(announceAlerts(state, t)); }
           setCounts(state);
-          if (state.stamp !== seen.current) { seen.current = state.stamp; due = () => router.refresh(); }
+          if (state.stamp !== seen.current) { seen.current = state.stamp; due = () => startRefresh(() => router.refresh()); }
         }
         applyWhenIdle();
       } catch { failures += 1; }

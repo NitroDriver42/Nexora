@@ -3,6 +3,8 @@ import { useState } from "react";
 import { saveFeedback } from "../actions";
 import { useHydrated } from "@/components/useHydrated";
 import { useT } from "@/components/I18nProvider";
+import { Spinner } from "@/components/Loader";
+import { activity } from "@/lib/activity";
 import { m } from "@/lib/i18n";
 
 type Turn = { q: string; a: string; rated?: boolean };
@@ -30,7 +32,7 @@ export default function Chat() {
     setBusy(true); setQ("");
     let a = "";
     try {
-      const r = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      const r = await activity.track(fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) }));
       const j = await r.json();
       a = j.answer ?? t("Risico: {error}", { error: j.error ?? (r.ok ? t("onbekende fout") : t("de assistent kon het verzoek niet verwerken")) });
     } catch { a = t("Risico: de assistent is niet bereikbaar."); }
@@ -58,7 +60,7 @@ export default function Chat() {
             </div>
           </div>
         ))}
-        {busy && <p className="px-4 py-3 text-sm text-mu">{t("Even denken…")}</p>}
+        {busy && <p className="px-4 py-3 text-sm text-mu"><Spinner className="mr-2" />{t("Even denken…")}</p>}
       </div>
       <form className="flex gap-2 border-t border-ln bg-sf2 p-3" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} className="input bg-sf" placeholder={t("Stel een vraag over je IT-omgeving")} aria-label={t("Vraag")} maxLength={500} />

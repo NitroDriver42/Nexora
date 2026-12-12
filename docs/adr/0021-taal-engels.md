@@ -1,6 +1,6 @@
 # ADR 0021: Taal van de interface, Nederlands of Engels
 
-Status: voorgesteld (2026-12-12). Wacht op akkoord voor de merge en voor de migratie op de lokale ontwikkeldatabase.
+Status: goedgekeurd en gemerged in `main` (2026-12-12). De migratie is op 2026-12-12 uitgevoerd op de lokale ontwikkeldatabase, met een back-up vooraf.
 
 Verruimt de regel "Bewaar Nederlandse UI-teksten" uit `CLAUDE.md`: Nederlands blijft de brontaal en de standaard, Engels is een keuze per account.
 
