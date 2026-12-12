@@ -1,5 +1,16 @@
 # Changelog
 
+## Thema Windows Vista Aero (2026-12-12)
+Migratie `supabase/migrations/20261219000000_theme_vista_aero.sql` (alleen de toegestane waarden van `profiles.theme_mode`). Verder geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0020).
+- **Nieuw thema "Windows Vista Aero"** in Instellingen onder Weergave, naast Systeem, Licht en Donker. Het wordt direct toegepast, per account bewaard en is nooit donker, ook niet op een donker systeem.
+- **Bureaublad**: een eigen aurora-achtergrond, diepblauw met turquoise en groene lichtbanen.
+- **Glas**: bovenbalk en navigatie zijn van glas, met reflectie en een gloed op het actieve item. De werkruimte is een venster met een glasrand.
+- **Iconen**: elk object- en statusicoon heeft een gekleurde Vista-variant met glans, waaronder het vierkleurige schild bij Risico's.
+- **Bediening**: knoppen, velden, keuzelijsten, schakelaars, tabbladen, tabellen, selecties en voortgangsbalken in Vista-stijl. Het lettertype is Segoe UI, met IBM Plex als terugval.
+- **Inloggen en onboarding**: het formulier staat in een venster op de aurora.
+- **Toegankelijkheid**: axe geeft in Vista geen schendingen. Wie minder doorzichtigheid instelt, krijgt effen glas.
+- **Tests**: `tests/theme.test.ts`, `e2e/theme.spec.ts` (axe in Vista en een nieuw scenario) en `supabase/tests/vista_theme_smoke.sql`.
+
 ## Layout Update 2.0 (2026-12-12): achtergronden, navigatie en bovenbalk
 Geen migratie. Geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0019).
 - **Inlogscherm en onboarding**: nieuw ontwerp. Links staan een korte omschrijving en een illustratie die bij het thema past, rechts het formulier. De formulieren werken zoals voorheen.

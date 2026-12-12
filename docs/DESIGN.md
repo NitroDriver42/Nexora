@@ -198,3 +198,25 @@ Schermafbeeldingen van alle routes zijn bekeken in Licht, Donker en op 390 px. O
 **Paginakop**: met `PageHeader` en `section` staat de navigatiegroep als mono-kicker boven de titel.
 
 **Thema**: alleen in Instellingen, onder Weergave, met Systeem, Licht en Donker en een voorbeeldje per keuze.
+
+## 15. Thema Windows Vista Aero (ADR 0020)
+
+Een vierde thema, alleen voor wie het kiest. Windows Vista Aero is de bron en Frutiger Aero een aanvulling. Licht, Donker en Systeem (§13 en §14) veranderen niet.
+
+| Onderdeel | Vista |
+|---|---|
+| Bureaublad | eigen aurora (`vista-aurora.svg`): diepblauw, turquoise en groene lichtbanen |
+| Frame | glas: donkerblauwe tint, blur, reflectie in de bovenste helft, heldere randen, tekst met schaduw |
+| Werkruimte | wit venster met afgeronde hoeken en een glasrand |
+| Navigatie | zoals het startmenu: helder glas bij zweven, blauw glas met gloed voor het actieve item |
+| Koppen | Segoe UI, regulier, `#003399`; groepskoppen `#1e3287` met een verlopende lijn |
+| Bediening | tweekleurige glans (`--v-btn*`), hoofdknop in blauw glas, velden met Vista-randen, echte tabbladen |
+| Selectie | zoals in Verkenner: lichtblauw verloop met een rand (`--v-select`, `--v-hot`) |
+| Iconen | gekleurd met verloop, omtrek en glans (`aero-icons.tsx`); bedieningstekens blijven lijnen |
+
+**Regels**
+- Elke regel staat onder `:root.vista`. Gebruik de `--v-*`-variabelen en geen losse kleuren in componenten.
+- Tekst staat op wit of op voldoende donker glas. Voor tekst op glas is `--frame` minstens 74 % dekkend.
+- `prefers-reduced-transparency` geeft effen glas.
+- Grafieken houden de gevalideerde reeksen van Licht.
+- Statussen blijven icoon plus woord. De Vista-statusiconen zijn bollen met een teken: vinkje, kruis, i of ?. Een waarschuwing is een amber driehoek.

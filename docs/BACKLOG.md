@@ -64,3 +64,4 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Auditlog-pagina: zelfde weergave als de geschiedenis (oud en nieuw, namen) | 8a | De geschiedenis toont alleen infrastructuur; Toegang en Instellingen staan alleen in de auditlog |
 | Kaart: na een filter inzoomen op de overgebleven apparaten (nu blijft bij 500 apparaten de hele kaart in beeld en zijn 10 offline apparaten één stip) | 8a (schermafbeelding) | Bestond al; filteren op status is sinds 8a zinvoller |
 | Melding in de applicatie zelf (pop-up) bij een nieuwe alert | 8b | Mag volgens de gebruiker wel; kan voortbouwen op live bijwerken (`useLive`) |
+| Eigen 404-pagina (`src/app/not-found.tsx`) in het Nederlands en in de stijl van elk thema; nu toont Next.js zijn Engelse standaardpagina op een wit vlak, in alle thema's | Vista Aero (ADR 0020) | Bestond al vóór het thema; klein, eigen stap |

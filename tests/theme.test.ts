@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildCsp, THEME_SCRIPT_HASH } from "@/lib/csp";
-import { parseThemeMode, themeInitScript } from "@/lib/theme";
+import { parseThemeMode, themeClass, themeInitScript } from "@/lib/theme";
 
 describe("thema-initscript", () => {
   it("staat met zijn sha256-hash in de CSP, anders blokkeert de browser het script", () => {
@@ -18,10 +18,22 @@ describe("thema-initscript", () => {
 });
 
 describe("parseThemeMode", () => {
-  it("accepteert alleen light en dark; al het andere is Systeem", () => {
+  it("accepteert alleen light, dark en vista; al het andere is Systeem", () => {
     expect(parseThemeMode("light")).toBe("light");
     expect(parseThemeMode("dark")).toBe("dark");
-    for (const value of ["system", "aero", "auto", "", undefined, null, "DARK"]) expect(parseThemeMode(value)).toBe("system");
+    expect(parseThemeMode("vista")).toBe("vista");
+    for (const value of ["system", "aero", "auto", "", undefined, null, "DARK", "Vista"]) expect(parseThemeMode(value)).toBe("system");
+  });
+
+  it("zet de klasse voor Donker en Vista al op de server; Systeem beslist in de browser", () => {
+    expect(themeClass("dark")).toBe("dark");
+    expect(themeClass("vista")).toBe("vista");
+    expect(themeClass("light")).toBeUndefined();
+    expect(themeClass("system")).toBeUndefined();
+  });
+
+  it("maakt Vista nooit donker, ook niet als het systeem donker is", () => {
+    expect(themeInitScript).toContain('t!=="vista"');
   });
 });
 

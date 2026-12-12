@@ -574,7 +574,7 @@ label { font-size:.8125rem; }
 
 /* Themakeuze in Instellingen (ADR 0019): drie keuzes met een klein voorbeeld van het frame en de achtergrond.
    De voorbeelden tonen altijd hun eigen thema, los van het thema dat nu actief is. */
-.theme-choice { display:grid; grid-template-columns:repeat(3, minmax(0, 11rem)); gap:.75rem; }
+.theme-choice { display:grid; grid-template-columns:repeat(auto-fit, minmax(7.5rem, 1fr)); gap:.75rem; }
 .theme-option { display:flex; flex-direction:column; gap:.4rem; min-width:0; padding:.5rem .5rem .65rem; border:1px solid var(--ln2); border-radius:var(--r-lg); background:var(--sf); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .12s, box-shadow .12s; }
 .theme-option:hover { border-color:var(--mu); }
 .theme-option[aria-checked="true"] { border-color:var(--ac); box-shadow:inset 0 0 0 1px var(--ac); }
@@ -597,3 +597,228 @@ label { font-size:.8125rem; }
 .theme-swatch.is-system .theme-swatch-top, .theme-swatch.is-system .theme-swatch-side { background:#131a23; }
 .theme-swatch.is-system .theme-swatch-panel { background:linear-gradient(135deg, #ffffff 0 50%, #14171b 50% 100%); border:1px solid #c6ccd3; }
 @media (max-width:640px) { .theme-choice { grid-template-columns:minmax(0,1fr); } }
+.theme-swatch.is-vista { background:url("./backdrops/vista-aurora.svg") center / cover no-repeat, #04193a; }
+.theme-swatch.is-vista .theme-swatch-top, .theme-swatch.is-vista .theme-swatch-side { background:linear-gradient(180deg, rgb(255 255 255 / .32), rgb(255 255 255 / .06) 50%, rgb(255 255 255 / 0) 51%), rgb(10 34 66 / .72); }
+.theme-swatch.is-vista .theme-swatch-panel { background:#fff; border:1px solid #0a2347; border-radius:3px; box-shadow:0 0 0 2px rgb(160 205 245 / .5); }
+
+/* ==========================================================================
+   Thema Windows Vista Aero (ADR 0020, docs/DESIGN.md §15). Actief met de klasse vista op <html>.
+   Glas voor het frame (bovenbalk en navigatie), een aurora als bureaublad, de werkruimte als venster
+   met een glasrand, en de bedieningselementen met de tweekleurige glans. Alle kleuren staan hier als
+   variabelen of in dit blok; Licht, Donker en Systeem veranderen niet.
+   ========================================================================== */
+.aero-defs { position:absolute; width:0; height:0; overflow:hidden; }
+.i-aero { display:none; }
+:root.vista .i-aero { display:inline; }
+:root.vista .i-line { display:none; }
+
+:root.vista {
+  --bg:#f3f7fc; --sf:#ffffff; --sf2:#eef4fb; --ink:#1b1b1b; --mu:#4b5869; --ln:#d6e0eb; --ln2:#a7b7c9;
+  --ac:#0066cc; --acs:#dcebfc; --ac-ink:#ffffff;
+  --ok:#1a7a3c; --oks:#e5f5e9; --wa:#935500; --was:#fff4d6; --da:#c0281c; --das:#fde8e6; --unk:#5b6775; --unks:#edf1f5; --inf:#0066cc; --infs:#e3effc;
+  --demo:#935500; --demos:#fff1d4;
+  --console:#0d2c52; --console-2:#173f70; --console-ink:#ffffff; --console-mu:#bcd4ef; --console-ln:#2b5384;
+  --console-ok:#7fe3a6; --console-wa:#ffc75a; --console-da:#ff9d92; --console-unk:#c6d2df; --console-inf:#a2d2ff;
+  --frame:rgb(10 34 66 / .74); --frame-2:rgb(255 255 255 / .12); --frame-3:rgb(255 255 255 / .2); --frame-ln:rgb(255 255 255 / .2);
+  --frame-ink:#ffffff; --frame-mu:#d2e4f7; --frame-ac:#8fdcff;
+  --r-sm:2px; --r-md:3px; --r-lg:6px; --r-nav:4px; --r-nav-sm:3px;
+  --shadow:0 1px 3px rgb(0 30 70 / .16);
+  --shadow-pop:0 18px 50px rgb(0 15 40 / .5);
+  --focus:0 0 0 1px #fff, 0 0 0 3px rgb(51 153 255 / .85);
+  --font-family:"Segoe UI","IBM Plex Sans",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --font-mono:Consolas,"IBM Plex Mono",ui-monospace,"Cascadia Mono",Menlo,monospace;
+  --chart-grid:#e1e9f2;
+  /* Vista-glans: bovenste helft licht, harde overgang in het midden. */
+  --v-btn:linear-gradient(180deg, #f8f8f8 0%, #ececec 49%, #dddddd 50%, #d1d1d1 100%);
+  --v-btn-hover:linear-gradient(180deg, #eaf6fd 0%, #d9f0fc 49%, #bee6fd 50%, #a7d9f5 100%);
+  --v-btn-active:linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #68b3db 100%);
+  --v-btn-ln:#707070; --v-btn-ln-hover:#3c7fb1; --v-btn-ln-active:#2c628b;
+  --v-primary:linear-gradient(180deg, #5fa8ec 0%, #2f7ed4 49%, #1a62b6 50%, #2a7acb 100%);
+  --v-primary-hover:linear-gradient(180deg, #78bbf5 0%, #3f90e2 49%, #2272c8 50%, #3a8ddc 100%);
+  --v-primary-active:linear-gradient(180deg, #2a72c4 0%, #1a5ba8 49%, #124a90 50%, #1e64b4 100%);
+  --v-primary-ln:#174a85;
+  --v-glass:linear-gradient(180deg, rgb(255 255 255 / .32) 0%, rgb(255 255 255 / .12) 49%, rgb(0 0 0 / .1) 50%, rgb(255 255 255 / .1) 100%);
+  --v-glass-hot:linear-gradient(180deg, rgb(160 220 255 / .6) 0%, rgb(80 170 240 / .5) 49%, rgb(30 110 200 / .55) 50%, rgb(70 160 235 / .55) 100%);
+  --v-glass-sheen:linear-gradient(180deg, rgb(255 255 255 / .3) 0%, rgb(255 255 255 / .1) 48%, rgb(255 255 255 / 0) 50%, rgb(255 255 255 / .06) 100%);
+  --v-amber:linear-gradient(180deg, #ffe7a6 0%, #f7c046 49%, #eda51e 50%, #f5c35a 100%);
+  --v-red:linear-gradient(180deg, #ffb6ab 0%, #e8533e 49%, #cf301c 50%, #e65d48 100%);
+  --v-head:linear-gradient(180deg, #ffffff 0%, #f3f7fc 49%, #e6eef8 50%, #edf3fa 100%);
+  --v-head-ln:#b7c9de;
+  --v-col:linear-gradient(180deg, #ffffff 0%, #ffffff 50%, #f1f4f8 51%, #f6f8fa 100%);
+  --v-toolbar:linear-gradient(180deg, #fbfdff 0%, #eaf2fb 49%, #dde9f7 50%, #e6eff9 100%);
+  --v-pane:linear-gradient(180deg, #fbfdff 0%, #e9f1fa 100%);
+  --v-select:linear-gradient(180deg, #f2f8fe 0%, #d5e7fb 100%); --v-select-ln:#7da2ce;
+  --v-hot:linear-gradient(180deg, #fafdff 0%, #e8f2fd 100%); --v-hot-ln:#b8d6fb;
+  --v-progress:linear-gradient(180deg, rgb(255 255 255 / .62) 0%, rgb(255 255 255 / .2) 50%, rgb(0 0 0 / .07) 51%, rgb(255 255 255 / .16) 100%);
+  --v-trough:linear-gradient(180deg, #e2e2e2 0%, #f4f4f4 100%);
+  --v-window-ring:inset 0 0 0 1px rgb(255 255 255 / .9), 0 0 0 6px rgb(160 205 245 / .32), 0 0 0 7px rgb(6 24 50 / .42), 0 16px 44px rgb(0 10 30 / .45);
+  --v-heading:#003399; --v-heading-2:#1e395b; --v-group:#1e3287;
+  --v-text-glass:0 1px 2px rgb(0 0 0 / .5);
+  background-color:#04193a;
+  color-scheme:light;
+}
+:root.vista body::before { background:url("./backdrops/vista-aurora.svg") center / cover no-repeat, #04193a; }
+:root.vista ::selection { background:#3399ff; color:#fff; }
+:root.vista h1 { font-weight:400; color:var(--v-heading); letter-spacing:0; }
+:root.vista .brand-mark > rect { fill:url(#nxa-blue); stroke:#0e4a8f; stroke-width:1; }
+
+/* Labels: Vista kent geen kapitalen in mono; groepskoppen zijn blauw met een verlopende lijn. */
+:root.vista .page-kicker, :root.vista .eyebrow, :root.vista .section-kicker, :root.vista .stat-label, :root.vista .facts dt, :root.vista .hardware-spec-grid dt,
+:root.vista .relation-group h3, :root.vista .console-label, :root.vista .feed-day, :root.vista .search-group, :root.vista .data-table th, :root.vista .th,
+:root.vista .nav-heading, :root.vista .react-flow__node.nx-group { font-family:var(--font-family); text-transform:none; letter-spacing:0; }
+:root.vista .stat-label, :root.vista .facts dt, :root.vista .hardware-spec-grid dt, :root.vista .relation-group h3, :root.vista .feed-day, :root.vista .search-group { font-size:.75rem; }
+:root.vista .stat-value, :root.vista .console-value, :root.vista .facts.is-count dd, :root.vista .flow-counts b, :root.vista .chart-now b { font-family:var(--font-family); font-weight:400; letter-spacing:0; }
+:root.vista .page-heading { border-bottom:0; background:linear-gradient(90deg, #9dbbe0, rgb(157 187 224 / 0) 85%) left bottom / 100% 1px no-repeat; }
+:root.vista .page-heading .page-kicker { color:var(--ac); font-size:.75rem; font-weight:400; }
+:root.vista .page-sub h2, :root.vista .settings-intro h2 { color:var(--v-heading); font-weight:400; }
+:root.vista .settings-intro h2 { font-size:1rem; }
+:root.vista .section-head h2 { color:var(--v-group); }
+:root.vista .section-head::after { border-top:0; height:1px; background:linear-gradient(90deg, #a9c2e2, rgb(169 194 226 / 0)); }
+:root.vista .panel-head a:hover, :root.vista .section-head a:hover, :root.vista .data-table a:hover, :root.vista .link-list a:hover { color:#3399ff; }
+
+/* Frame: glas over de aurora, met een reflectie schuin over de navigatie. */
+:root.vista .shell { background:none; }
+:root.vista .topbar { background:var(--v-glass-sheen), var(--frame); -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); border-bottom:1px solid rgb(0 10 30 / .65); box-shadow:inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(255 255 255 / .14), 0 2px 10px rgb(0 10 30 / .35); text-shadow:var(--v-text-glass); }
+:root.vista .sidebar { background:linear-gradient(112deg, rgb(255 255 255 / .16) 0, rgb(255 255 255 / .05) 34%, rgb(255 255 255 / 0) 35%), var(--frame); -webkit-backdrop-filter:blur(14px) saturate(1.4); backdrop-filter:blur(14px) saturate(1.4); border-right:1px solid rgb(0 10 30 / .65); box-shadow:inset -1px 0 0 rgb(255 255 255 / .16); text-shadow:var(--v-text-glass); scrollbar-color:rgb(255 255 255 / .35) transparent; }
+:root.vista .topbar-brand { border-right-color:rgb(255 255 255 / .16); }
+:root.vista .topbar .brand-word { color:#fff; font-weight:600; letter-spacing:.12em; text-shadow:0 0 10px rgb(120 200 255 / .8), 0 1px 2px rgb(0 0 0 / .5); }
+:root.vista .topbar-org b { color:#fff; }
+
+/* Navigatie: zoals het startmenu. Zweven is helder glas, het actieve item blauw glas met een gloed. */
+:root.vista .nav-heading { margin-top:.45rem; color:#bfe2ff; font-size:.75rem; font-weight:600; }
+:root.vista .nav-group + .nav-group { border-top:1px solid rgb(0 10 30 / .45); box-shadow:inset 0 1px 0 rgb(255 255 255 / .12); }
+:root.vista .nav-link { border:1px solid transparent; color:#fff; }
+:root.vista .nav-link .icon { width:1.15rem; height:1.15rem; }
+:root.vista .nav-link:hover { background:linear-gradient(180deg, rgb(255 255 255 / .24) 0%, rgb(255 255 255 / .09) 49%, rgb(255 255 255 / .03) 50%, rgb(255 255 255 / .1) 100%); border-color:rgb(255 255 255 / .38); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .12); color:#fff; }
+:root.vista .nav-link[aria-current="page"] { background:linear-gradient(180deg, rgb(140 205 255 / .72) 0%, rgb(60 140 225 / .62) 49%, rgb(25 95 190 / .74) 50%, rgb(60 145 230 / .66) 100%); border-color:rgb(170 220 255 / .8); box-shadow:inset 0 1px 0 rgb(255 255 255 / .45), 0 0 9px rgb(110 190 255 / .5); color:#fff; }
+:root.vista .nav-link[aria-current="page"]::before { display:none; }
+:root.vista .nav-count { border:1px solid #8f5d00; background:var(--v-amber); color:#3a2500; font-family:var(--font-family); font-weight:600; text-shadow:none; }
+:root.vista .nav-count.is-critical { border-color:#7d1207; background:var(--v-red); color:#fff; text-shadow:0 1px 1px rgb(0 0 0 / .4); }
+
+/* Werkruimte: een venster op het bureaublad, met een glasrand eromheen. */
+:root.vista .page { width:auto; max-width:none; min-height:calc(100vh - var(--topbar-h) - 2.25rem); margin:1rem 1rem 1.25rem; border:1px solid rgb(6 24 50 / .75); border-radius:7px; background:linear-gradient(180deg, #ffffff 0, var(--bg) 18rem); box-shadow:var(--v-window-ring); }
+
+/* Panelen, kaarten en instellingen: Vista-groepen met een glanzende kop. */
+:root.vista .panel, :root.vista .settings, :root.vista .card { border-color:#a7b9cf; border-radius:5px; box-shadow:0 1px 3px rgb(0 40 90 / .12); }
+:root.vista .panel-head { border-bottom-color:var(--v-head-ln); border-radius:4px 4px 0 0; background:var(--v-head); }
+:root.vista .panel-head h2 { color:var(--v-heading-2); }
+:root.vista .panel-foot { background:var(--v-pane); }
+:root.vista .settings-row { border-top-color:#dde6f0; }
+:root.vista .facts, :root.vista .stat-grid { border:1px solid #b7c9de; border-radius:4px; background:var(--v-pane); }
+:root.vista .stat-card { border-right-color:#c9d8ea; }
+:root.vista a.stat-card:hover, :root.vista .flow-counts a:hover, :root.vista a.empty-action:hover, :root.vista a.empty-action:focus-visible { background:var(--v-hot); }
+:root.vista .filter-bar, :root.vista .topology-toolbar { border-color:#b7c9de; border-radius:4px; background:var(--v-toolbar); box-shadow:inset 0 1px 0 #fff; }
+:root.vista .summary:not(.console-state) { border-radius:5px; background:var(--v-pane); }
+
+/* Tabellen: kolomkoppen zoals Verkenner, rijen lichten op bij zweven. */
+:root.vista .data-table th, :root.vista .th { border-bottom-color:#d5dfe9; background:var(--v-col); color:#4c607a; font-size:.75rem; font-weight:400; }
+:root.vista .data-table thead th + th { border-left:1px solid #e3e8ee; }
+:root.vista .data-table tbody tr:hover { background:transparent; }
+:root.vista .data-table tbody tr:hover > * { background:var(--v-hot); }
+
+/* Knoppen en velden */
+:root.vista .btn { border-color:var(--v-btn-ln); border-radius:3px; background:var(--v-btn); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .75); color:#1b1b1b; }
+:root.vista .btn:hover { border-color:var(--v-btn-ln-hover); background:var(--v-btn-hover); }
+:root.vista .btn:active, :root.vista .disclosure[open] > summary.btn { border-color:var(--v-btn-ln-active); background:var(--v-btn-active); box-shadow:inset 0 1px 2px rgb(0 40 80 / .25); }
+:root.vista .btn-primary { border-color:var(--v-primary-ln); border-radius:3px; background:var(--v-primary); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .3); color:#fff; text-shadow:0 1px 1px rgb(0 0 0 / .35); }
+:root.vista .btn-primary:hover { background:var(--v-primary-hover); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .35), 0 0 7px rgb(80 170 255 / .8); }
+:root.vista .btn-primary:active { background:var(--v-primary-active); }
+:root.vista .input { border-color:#8e97a3 #b9c3ce #c9d2dc; border-radius:2px; background:#fff; }
+:root.vista .input:hover { border-color:#5794bf #b7d5ea #c7e2f1; }
+:root.vista .input:focus { border-color:#3d7bad #a4c9e3 #b5cfe7; box-shadow:0 0 0 2px rgb(61 123 173 / .18); }
+:root.vista select.input { border:1px solid var(--v-btn-ln); background:var(--v-btn); color:#1b1b1b; }
+:root.vista select.input:hover { border-color:var(--v-btn-ln-hover); background:var(--v-btn-hover); }
+:root.vista input[type="checkbox"], :root.vista input[type="radio"] { accent-color:#2a7ed2; }
+:root.vista .segmented { border-color:var(--v-btn-ln); border-radius:3px; background:var(--v-btn); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .7); }
+:root.vista .segmented button, :root.vista .segmented a { color:#1b1b1b; }
+:root.vista .segmented button + button, :root.vista .segmented a + a { border-left-color:#a9a9a9; }
+:root.vista .segmented button:hover, :root.vista .segmented a:hover { background:var(--v-btn-hover); color:#1b1b1b; }
+:root.vista .segmented button[aria-checked="true"], :root.vista .segmented button[aria-pressed="true"], :root.vista .segmented a[aria-current="true"] { background:var(--v-btn-active); box-shadow:inset 0 1px 2px rgb(0 40 80 / .25); color:#0b2f57; }
+:root.vista .period-button.is-active { border-color:var(--v-btn-ln-active); background:var(--v-btn-active); color:#0b2f57; }
+:root.vista .period-button:hover { background:var(--v-hot); }
+
+/* Tabbladen: echte tabs met een glanzende bovenkant; het actieve tabblad sluit aan op het venster. */
+:root.vista .hardware-tabs { gap:2px; padding:0 .35rem; border-bottom:1px solid #8ea9c6; }
+:root.vista .hardware-tabs a { margin-bottom:-1px; padding:.38rem .85rem .34rem; border:1px solid #a9b8c9; border-bottom-color:#8ea9c6; border-radius:3px 3px 0 0; background:linear-gradient(180deg, #fdfdfd 0%, #f0f0f0 49%, #e3e6ea 50%, #eceff2 100%); color:#1b1b1b; font-weight:400; }
+:root.vista .hardware-tabs a:hover { border-color:#3c7fb1; border-bottom-color:#8ea9c6; background:var(--v-btn-hover); color:#1b1b1b; }
+:root.vista .hardware-tabs a[aria-current="page"] { border-color:#8ea9c6; border-bottom-color:#fff; background:#fff; box-shadow:inset 0 2px 0 #3c8fe0; font-weight:600; }
+
+/* Labels, meldingen en voortgang */
+:root.vista .tag { border-color:#b5bfcb; border-radius:3px; background:linear-gradient(180deg, #ffffff, #e9edf2); color:#34414f; }
+:root.vista .tag-wa { border-color:#d9a640; background:linear-gradient(180deg, #fffbea, #ffe9b0); color:#7a4600; }
+:root.vista .tag-da { border-color:#e08a80; background:linear-gradient(180deg, #fff3f2, #fdd3ce); color:#a01d12; }
+:root.vista .tag-ok { border-color:#7cc292; background:linear-gradient(180deg, #f3fcf5, #cdeed6); color:#14632f; }
+:root.vista .tag-inf { border-color:#88b2e2; background:linear-gradient(180deg, #f4f9ff, #d6e8fc); color:#0b4f9e; }
+:root.vista .flash { border:1px solid #e3a39b; border-radius:3px; background:linear-gradient(180deg, #fff6f5, #fde3e0); color:#9b1b11; }
+:root.vista .login-message, :root.vista .switch-notice { border:1px solid #d6cf8f; border-radius:3px; background:#ffffe1; color:#1b1b1b; }
+:root.vista .meter-track, :root.vista .distribution-track, :root.vista .location-row .bar { height:9px; border:1px solid #b2b2b2; border-radius:3px; background:var(--v-trough); }
+:root.vista .health-bar { height:.7rem; border:1px solid #051730; border-radius:3px; background:linear-gradient(180deg, #0a2245, #143766); }
+:root.vista .meter-track i, :root.vista .distribution-track i, :root.vista .location-row .bar i, :root.vista .health-bar i { position:relative; }
+:root.vista .meter-track i::after, :root.vista .distribution-track i::after, :root.vista .location-row .bar i::after, :root.vista .health-bar i::after { content:""; position:absolute; inset:0; background:var(--v-progress); }
+:root.vista .feed .node::before { border-left-color:#b7c9de; }
+
+/* Statusband van het overzicht: donker glas met een reflectie in de bovenste helft. */
+:root.vista .console { border:1px solid #061a33; border-radius:6px; background:linear-gradient(180deg, rgb(255 255 255 / .18) 0%, rgb(255 255 255 / .05) 38%, rgb(255 255 255 / 0) 39%), linear-gradient(160deg, #164a85 0%, #0d2f5a 55%, #0a2547 100%); box-shadow:inset 0 1px 0 rgb(255 255 255 / .4), inset 0 0 0 1px rgb(255 255 255 / .08), 0 3px 10px rgb(0 20 50 / .3); text-shadow:0 1px 2px rgb(0 0 0 / .35); }
+:root.vista .console-link { border-color:rgb(0 10 30 / .6); border-radius:3px; background:var(--v-glass); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22); }
+:root.vista .console-link:hover, :root.vista a.console-cell:hover { background:var(--v-glass-hot); }
+
+/* Vensters boven de pagina: zoeken. */
+:root.vista .search-dialog { border:1px solid rgb(6 24 50 / .8); border-radius:7px; background:#fff; box-shadow:inset 0 0 0 1px #fff, 0 0 0 7px rgb(150 200 245 / .55), 0 0 0 8px rgb(6 24 50 / .55), 0 20px 60px rgb(0 10 30 / .55); }
+:root.vista .search-dialog::backdrop { background:rgb(0 20 50 / .35); }
+:root.vista .search-field { border-bottom-color:var(--v-head-ln); border-radius:6px 6px 0 0; background:var(--v-toolbar); }
+:root.vista .search-hit { margin:0 .3rem; border:1px solid transparent; border-radius:3px; }
+:root.vista .search-hit:hover { border-color:var(--v-hot-ln); background:var(--v-hot); }
+:root.vista .search-hit[aria-selected="true"] { border-color:var(--v-select-ln); background:var(--v-select); box-shadow:none; }
+
+/* Themakeuze: selectie zoals in Verkenner. */
+:root.vista .theme-option { border-color:transparent; border-radius:4px; background:transparent; }
+:root.vista .theme-option:hover { border-color:var(--v-hot-ln); background:var(--v-hot); }
+:root.vista .theme-option[aria-checked="true"] { border-color:var(--v-select-ln); background:var(--v-select); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .7); }
+:root.vista .theme-option[aria-checked="true"] .theme-option-label { color:var(--v-heading); }
+
+/* Topologie */
+:root.vista .react-flow__node.nx { border-color:#8ea9c6; border-radius:4px; background:linear-gradient(180deg, #ffffff, #eef4fb); box-shadow:0 1px 3px rgb(0 40 90 / .2); }
+:root.vista .react-flow__node.nx.src { border-color:var(--da); background:linear-gradient(180deg, #fff5f4, var(--das)); }
+:root.vista .react-flow__node.nx.hit { border-color:var(--wa); background:linear-gradient(180deg, #fffcf0, var(--was)); }
+:root.vista .topology-node-icon { border:1px solid #c3d3e6; background:linear-gradient(180deg, #ffffff, #e2ebf5); }
+:root.vista .react-flow__controls button { border-color:#a0a0a0; background:var(--v-btn); }
+:root.vista .react-flow__minimap { border-color:#8ea9c6; }
+
+/* Inloggen en onboarding: het verhaal staat op de aurora, het formulier in een venster met glasrand. */
+:root.vista .login-stage { --ac:#8fdcff; --mu:#cfe1f5; --ln:rgb(255 255 255 / .2); --ln2:rgb(255 255 255 / .36); --bg:#0b2c52; --ink:#ffffff; color:#fff; text-shadow:0 1px 3px rgb(0 0 0 / .5); }
+:root.vista .login-stage .brand-word { color:#fff; text-shadow:0 0 12px rgb(120 200 255 / .8), 0 1px 2px rgb(0 0 0 / .5); }
+:root.vista .scene-light { display:none; }
+:root.vista .scene-dark { display:block; }
+:root.vista .login-panel { border:0; background:transparent; }
+:root.vista .login-panel-inner { padding:1.75rem 1.75rem 1.5rem; border:1px solid rgb(6 24 50 / .8); border-radius:7px; background:linear-gradient(180deg, #ffffff 0, #f3f7fc 100%); box-shadow:inset 0 0 0 1px #fff, 0 0 0 7px rgb(160 205 245 / .38), 0 0 0 8px rgb(6 24 50 / .5), 0 22px 60px rgb(0 10 30 / .55); }
+:root.vista .login-panel h1 { color:var(--v-heading); }
+
+/* Bovenbalk als laatste: deze regels winnen van de algemene knoppen en schakelaars hierboven. */
+:root.vista .topbar .btn, :root.vista .topbar .segmented { border:1px solid rgb(0 10 30 / .6); border-radius:3px; background:var(--v-glass); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22); color:#fff; }
+:root.vista .topbar .btn:hover { border-color:rgb(0 10 30 / .7); background:var(--v-glass-hot); box-shadow:inset 0 0 0 1px rgb(255 255 255 / .3), 0 0 8px rgb(120 200 255 / .75); }
+:root.vista .topbar .segmented button { color:#e8f2fc; }
+:root.vista .topbar .segmented button + button { border-left-color:rgb(0 10 30 / .45); }
+:root.vista .topbar .segmented button:hover { background:rgb(255 255 255 / .16); color:#fff; }
+:root.vista .topbar .env-option.is-current { background:linear-gradient(180deg, #7fc4ff 0%, #3a8fe0 49%, #1d66bd 50%, #3d8fdc 100%); color:#fff; }
+:root.vista .topbar .env-option.is-demo.is-current, :root.vista .topbar .env-label.is-demo { border:1px solid #9a6400; background:var(--v-amber); box-shadow:inset 0 1px 0 rgb(255 255 255 / .6); color:#3a2500; text-shadow:none; }
+:root.vista .search-open { border:1px solid rgb(0 10 30 / .55); border-radius:3px; background:linear-gradient(180deg, #ffffff, #f1f6fb); box-shadow:inset 0 1px 2px rgb(0 0 0 / .12); color:#4d5b6b; text-shadow:none; }
+:root.vista .search-open:hover { border-color:#3c7fb1; background:#fff; box-shadow:inset 0 1px 2px rgb(0 0 0 / .1), 0 0 7px rgb(120 200 255 / .75); color:#1b1b1b; }
+:root.vista .search-open-text { font-style:italic; }
+:root.vista .search-open kbd { border-color:#9a9a9a; background:var(--v-btn); color:#333; }
+
+@media (max-width:1024px) {
+  :root.vista .login-panel { border:0; }
+}
+@media (max-width:860px) {
+  :root.vista .page { min-height:0; margin:.6rem .55rem .9rem; box-shadow:inset 0 0 0 1px rgb(255 255 255 / .9), 0 0 0 4px rgb(160 205 245 / .32), 0 0 0 5px rgb(6 24 50 / .42), 0 10px 30px rgb(0 10 30 / .4); }
+  :root.vista .sidebar { border-right:0; border-bottom:1px solid rgb(0 10 30 / .65); }
+  :root.vista .nav-group + .nav-group { border-top:0; border-left:1px solid rgb(0 10 30 / .45); box-shadow:inset 1px 0 0 rgb(255 255 255 / .12); }
+}
+@media (max-width:640px) {
+  :root.vista .login-panel-inner { padding:1.25rem 1.1rem 1.1rem; }
+}
+/* Wie minder doorzichtigheid wil, krijgt effen glas. */
+@media (prefers-reduced-transparency:reduce) {
+  :root.vista { --frame:#0c2a52; }
+  :root.vista .topbar, :root.vista .sidebar { -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
