@@ -1,6 +1,6 @@
 # ADR 0020: Thema Windows Vista Aero
 
-Status: uitgevoerd (2026-12-12) op branch `vista-aero`. De migratie staat nog niet in de ontwikkeldatabase en wacht op akkoord.
+Status: goedgekeurd en gemerged in `main` (2026-12-12). De migratie staat nog niet in de lokale ontwikkeldatabase en wacht op akkoord.
 
 Vervangt uit ADR 0003 de regel dat "een tweede stijl later alleen als pure tokenoverschrijving" mag. De rest van ADR 0003 blijft gelden, net als ADR 0018 en 0019 voor Licht, Donker en Systeem.
 

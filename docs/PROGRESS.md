@@ -20,7 +20,7 @@
 | 8c: export en import (CSV) | Niet gestart | |
 | Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
 | Layout Update 2.0: achtergronden, navigatie, bovenbalk | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0019, `docs/DESIGN.md` §14 |
-| Thema Windows Vista Aero | Afgerond 2026-12-12 op `vista-aero`; wacht op akkoord (migratie op de ontwikkeldatabase, pushen en samenvoegen) | ADR 0020, `docs/DESIGN.md` §15 |
+| Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); de migratie op de lokale ontwikkeldatabase wacht nog op akkoord | ADR 0020, `docs/DESIGN.md` §15 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
