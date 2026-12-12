@@ -3,13 +3,14 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { ChartSeries } from "@/lib/monitoring";
 import { sourceLabel } from "@/lib/types";
+import { useT } from "@/components/I18nProvider";
+import type { T } from "@/lib/i18n";
 
 type Props = { title: string; unit: string; series: ChartSeries[]; componentNames?: Record<string, string>; note?: string };
 
 const W = 600, H = 180, L = 44, R = 8, T = 10, B = 24;
-const numeric = (value: number) => value.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
 // Langer dan 36 uur: datum; anders dag en tijd, zodat "15:26 … 15:16" niet verwarrend is.
-const time = (at: number, long: boolean) => new Date(at).toLocaleString("nl-NL", long ? { day: "numeric", month: "short" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
+const time = (t: T, at: number, long: boolean) => t.dateTime(at, long ? { day: "numeric", month: "short" } : { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 /**
  * Lijngrafiek zonder punt per meting: één pad per reeks en één cursor. Een punt per meting
@@ -17,6 +18,8 @@ const time = (at: number, long: boolean) => new Date(at).toLocaleString("nl-NL",
  * Muis of pijltjestoetsen verplaatsen de cursor; de uitlezing staat als tekst onder de grafiek.
  */
 export default function MetricChart({ title, unit, series, componentNames = {}, note }: Props) {
+  const t = useT();
+  const numeric = (value: number) => t.num(value, { maximumFractionDigits: 1 });
   const visible = useMemo(() => series.filter((item) => item.points.length), [series]);
   const times = useMemo(() => [...new Set(visible.flatMap((item) => item.points.map((point) => new Date(point.at).getTime())))].sort((a, b) => a - b), [visible]);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -30,7 +33,7 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
     return { minTime: times[0], maxTime: times[times.length - 1], max: Math.ceil(max / step) * step };
   }, [times, visible]);
 
-  if (!extent) return <section className="panel monitor-chart"><div className="panel-head"><div><h2>{title}</h2>{note && <p className="text-xs text-mu">{note}</p>}</div><span className="mono text-xs text-mu">{unit}</span></div><p className="panel-body py-10 text-center text-sm text-mu">Geen metingen in de gekozen periode.</p></section>;
+  if (!extent) return <section className="panel monitor-chart"><div className="panel-head"><div><h2>{title}</h2>{note && <p className="text-xs text-mu">{note}</p>}</div><span className="mono text-xs text-mu">{unit}</span></div><p className="panel-body py-10 text-center text-sm text-mu">{t("Geen metingen in de gekozen periode.")}</p></section>;
 
   const span = extent.maxTime - extent.minTime || 1;
   const x = (at: number) => L + ((at - extent.minTime) / span) * (W - L - R);
@@ -65,12 +68,12 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
     </div>
     <div className="panel-body pb-2 pt-3">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" tabIndex={0}
-        aria-label={`${title}. ${visible.map((item) => `${item.label}: laatste waarde ${numeric(latest(item).value)} ${unit}`).join("; ")}. Gebruik de pijltjestoetsen om door de tijd te lopen.`}
+        aria-label={`${title}. ${visible.map((item) => t("{label}: laatste waarde {value} {unit}", { label: item.label, value: numeric(latest(item).value), unit })).join("; ")}. ${t("Gebruik de pijltjestoetsen om door de tijd te lopen.")}`}
         onPointerMove={move} onPointerLeave={() => setCursor(null)} onKeyDown={key} onBlur={() => setCursor(null)}>
         {[0, .5, 1].map((fraction) => <g key={fraction}><line className={fraction ? "grid" : "grid base"} x1={L} x2={W - R} y1={y(extent.max * fraction)} y2={y(extent.max * fraction)} vectorEffect="non-scaling-stroke" />
           <text className="axis" x={L - 6} y={y(extent.max * fraction) + 4} textAnchor="end">{numeric(extent.max * fraction)}</text></g>)}
-        <text className="axis" x={L} y={H - 6}>{time(extent.minTime, long)}</text>
-        <text className="axis" x={W - R} y={H - 6} textAnchor="end">{time(extent.maxTime, long)}</text>
+        <text className="axis" x={L} y={H - 6}>{time(t, extent.minTime, long)}</text>
+        <text className="axis" x={W - R} y={H - 6} textAnchor="end">{time(t, extent.maxTime, long)}</text>
         {visible.map((item, index) => <path key={item.key + item.label} className={index % 2 ? "s2" : "s1"} fill="none" strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
           style={index > 1 ? { stroke: item.color } : undefined}
           d={item.points.map((point, i) => `${i ? "L" : "M"}${x(new Date(point.at).getTime()).toFixed(1)},${y(point.value).toFixed(1)}`).join("")} />)}
@@ -78,9 +81,9 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
       </svg>
       <div className="mt-1 flex flex-wrap items-baseline justify-end gap-2">
         <p className="chart-readout text-mu" aria-live="polite">{at == null
-          ? <span className="sr-only">Nu: {visible.map((item) => `${item.label} ${numeric(latest(item).value)} ${unit}`).join(" · ")}</span>
-          : <>{new Date(at).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}: {visible.map((item) => { const point = pointAt(item); return `${item.label} ${point ? `${numeric(point.value)} ${unit}` : "—"}`; }).join(" · ")}
-            {visible.length === 1 && pointAt(visible[0])?.componentId && <span className="text-mu"> · {componentNames[pointAt(visible[0])!.componentId!] ?? "onbekend apparaat"}{pointAt(visible[0])?.source ? ` (${sourceLabel(pointAt(visible[0])!.source!)})` : ""}</span>}</>}
+          ? <span className="sr-only">{t("Nu:")} {visible.map((item) => `${item.label} ${numeric(latest(item).value)} ${unit}`).join(" · ")}</span>
+          : <>{t.dateTime(at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}: {visible.map((item) => { const point = pointAt(item); return `${item.label} ${point ? `${numeric(point.value)} ${unit}` : "—"}`; }).join(" · ")}
+            {visible.length === 1 && pointAt(visible[0])?.componentId && <span className="text-mu"> · {componentNames[pointAt(visible[0])!.componentId!] ?? t("onbekend apparaat")}{pointAt(visible[0])?.source ? ` (${t(sourceLabel(pointAt(visible[0])!.source!))})` : ""}</span>}</>}
         </p>
       </div>
     </div>

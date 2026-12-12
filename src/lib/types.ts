@@ -1,3 +1,5 @@
+import type { Msg } from "@/lib/i18n";
+
 export type Role = "admin" | "engineer" | "viewer";
 export const canEdit = (r: Role) => r !== "viewer";
 
@@ -39,30 +41,30 @@ export type Risk = { id: string; component_id: string | null; title: string; des
 export type Finding = { component_id: string; rule_key: string; priority: string; title: string; description: string; recommendation: string };
 export type AuditRow = { id: number; user_id: string | null; action: string; table_name: string; created_at: string; new_data: Record<string, unknown> | null; old_data: Record<string, unknown> | null };
 
-export function sourceLabel(source: "manual" | "integration" | "demo") {
+export function sourceLabel(source: "manual" | "integration" | "demo"): Msg {
   if (source === "integration") return "Integratie";
   if (source === "demo") return "Demodata";
   return "Handmatig geregistreerd";
 }
 
-export const TYPES: Record<string, string> = {
+export const TYPES: Record<string, Msg> = {
   application: "Applicatie", server: "Server", database: "Database", cloud_service: "Cloudservice",
   firewall: "Firewall", network: "Netwerk", router: "Router", switch: "Switch", access_point: "Access point",
   storage: "Opslag", workstation: "Werkstation", virtual_machine: "Virtuele machine", container: "Container", other: "Overig",
 };
-export const CRIT: Record<string, string> = { normal: "Normaal", high: "Hoog", critical: "Kritiek" };
-export const CONNECTION_TYPES: Record<string, string> = {
+export const CRIT: Record<string, Msg> = { normal: "Normaal", high: "Hoog", critical: "Kritiek" };
+export const CONNECTION_TYPES: Record<string, Msg> = {
   ethernet: "Ethernet", fiber: "Glasvezel", wireless: "Draadloos", virtual: "Virtueel", storage: "Storage", api: "API", other: "Overig",
 };
-export const CONNECTION_STATUS: Record<string, string> = { active: "Actief", degraded: "Verstoord", offline: "Verbroken" };
-export const WORKLOAD_TYPES: Record<string, string> = {
+export const CONNECTION_STATUS: Record<string, Msg> = { active: "Actief", degraded: "Verstoord", offline: "Verbroken" };
+export const WORKLOAD_TYPES: Record<string, Msg> = {
   application: "Applicatie", service: "Service", container: "Container", virtual_machine: "Virtuele machine", database: "Database", process: "Proces", other: "Overig",
 };
-export const AUTOMATION_STATUS: Record<AutomationTask["status"], string> = { pending: "Wacht op goedkeuring", applied: "Uitgevoerd", rejected: "Afgewezen" };
-export const AUTOMATION_ACTIONS: Record<string, string> = {
+export const AUTOMATION_STATUS: Record<AutomationTask["status"], Msg> = { pending: "Wacht op goedkeuring", applied: "Uitgevoerd", rejected: "Afgewezen" };
+export const AUTOMATION_ACTIONS: Record<string, Msg> = {
   assign_owner: "Eigenaar toewijzen", prepare_upgrade: "Upgrade voorbereiden", renew_certificate: "Certificaat opvolgen",
   investigate_redundancy: "Redundantie onderzoeken", accept_discovered: "Nieuw apparaat opnemen",
 };
-export const RISK_STATUS: Record<string, string> = { open: "Open", in_progress: "In behandeling", resolved: "Opgelost", accepted: "Geaccepteerd" };
+export const RISK_STATUS: Record<string, Msg> = { open: "Open", in_progress: "In behandeling", resolved: "Opgelost", accepted: "Geaccepteerd" };
 export const PRIO_ORDER: Record<string, number> = { critical: 0, high: 1, normal: 2 };
 export const tone = (p: string) => (p === "critical" ? "tag-da" : p === "high" ? "tag-wa" : "");

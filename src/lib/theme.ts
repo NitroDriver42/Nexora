@@ -3,10 +3,12 @@
  * De keuze staat per gebruiker in profiles.theme_mode en, voor het renderen zonder flits,
  * in het cookie THEME_COOKIE. De server zet data-mode (en de klasse dark of vista) al in de HTML.
  */
+import type { Msg } from "@/lib/i18n";
+
 export const THEME_MODES = ["system", "light", "dark", "vista"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 export const THEME_COOKIE = "nexora_theme";
-export const THEME_LABELS: Record<ThemeMode, string> = { system: "Systeem", light: "Licht", dark: "Donker", vista: "Windows Vista Aero" };
+export const THEME_LABELS: Record<ThemeMode, Msg> = { system: "Systeem", light: "Licht", dark: "Donker", vista: "Windows Vista Aero" };
 /** Een jaar; het cookie bevat alleen de modus, geen persoonsgegevens. */
 export const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 

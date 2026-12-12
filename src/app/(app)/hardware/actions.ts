@@ -5,17 +5,20 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/org";
 import { flashError } from "@/lib/flash";
+import { m, type Msg, type Vars } from "@/lib/i18n";
 import { friendlyDbError } from "@/lib/validate";
 import { logError } from "@/lib/log";
 import { HARDWARE_CATEGORIES } from "@/lib/hardware";
 import { canEdit } from "@/lib/types";
 
 // Formulieracties tonen fouten via flashError (zie CLAUDE.md).
-class InputError extends Error {}
+class InputError extends Error {
+  constructor(message: Msg, readonly vars?: Vars) { super(message); }
+}
 
 function value(formData: FormData, key: string, maxLength: number): string | null {
   const raw = String(formData.get(key) ?? "").trim();
-  if (raw.length > maxLength) throw new InputError(`${key} is te lang.`);
+  if (raw.length > maxLength) throw new InputError("Het veld {field} is te lang.", { field: key });
   return raw || null;
 }
 
@@ -24,13 +27,13 @@ function numberValue(formData: FormData, key: string, max: number): number | nul
   if (!raw) return null;
   const result = Number(raw);
   if (!Number.isFinite(result) || result < 0 || result > max) {
-    throw new InputError(`${key} bevat geen geldige waarde.`);
+    throw new InputError("Het veld {field} bevat geen geldige waarde.", { field: key });
   }
   return result;
 }
 
 async function editorRole(role: "admin" | "engineer" | "viewer") {
-  if (!canEdit(role)) await flashError("Je hebt alleen leesrechten.");
+  if (!canEdit(role)) await flashError(m("Je hebt alleen leesrechten."));
 }
 
 function dbMessage(error: { message?: string; code?: string }) {
@@ -43,7 +46,7 @@ async function readOrFlash<T>(read: () => T): Promise<T> {
   try {
     return read();
   } catch (error) {
-    if (error instanceof InputError) return await flashError(error.message);
+    if (error instanceof InputError) return await flashError(error.message, error.vars);
     throw error;
   }
 }
@@ -128,7 +131,7 @@ export async function createManualHardware(formData: FormData) {
     p_inventory: inventory,
   });
   if (error) await flashError(dbMessage(error));
-  if (typeof data !== "string") return await flashError("Hardware kon niet worden opgeslagen.");
+  if (typeof data !== "string") return await flashError(m("Hardware kon niet worden opgeslagen."));
   refreshHardware(data);
   redirect(`/infrastructure/environment/${data}/hardware`);
 }
@@ -137,7 +140,7 @@ export async function updateManualHardware(formData: FormData) {
   const { supabase, orgId, role } = await getContext();
   await editorRole(role);
   const componentId = await readOrFlash(() => value(formData, "id", 36));
-  if (!componentId) return await flashError("Apparaat-ID ontbreekt.");
+  if (!componentId) return await flashError(m("Apparaat-ID ontbreekt."));
   const { name, category, inventory } = await readOrFlash(() => readManualHardware(formData));
   const { data, error } = await supabase.rpc("update_manual_hardware", {
     p_org_id: orgId,
@@ -147,6 +150,6 @@ export async function updateManualHardware(formData: FormData) {
     p_inventory: inventory,
   });
   if (error) await flashError(dbMessage(error));
-  if (data !== componentId) await flashError("De hardware kon niet worden bijgewerkt.");
+  if (data !== componentId) await flashError(m("De hardware kon niet worden bijgewerkt."));
   refreshHardware(componentId);
 }

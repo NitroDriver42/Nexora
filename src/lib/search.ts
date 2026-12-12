@@ -2,8 +2,10 @@
 import { ALERTS } from "@/lib/alerts";
 import { INVENTORY, TOPOLOGY, deviceHref } from "@/lib/routes";
 import { TYPES, type Role } from "@/lib/types";
+import type { Msg, T } from "@/lib/i18n";
 
-export type SearchHit = { group: "Apparaten" | "Software" | "Acties" | "Pagina's"; title: string; detail: string; href: string };
+/** `group` is een vertaalsleutel; de titel en het detail zijn al in de taal van de gebruiker. */
+export type SearchHit = { group: Extract<Msg, "Apparaten" | "Software" | "Acties" | "Pagina's">; title: string; detail: string; href: string };
 export const MIN_QUERY = 2;
 
 export function normaliseQuery(raw: string) {
@@ -12,21 +14,21 @@ export function normaliseQuery(raw: string) {
 }
 
 type Row = { kind: string; id: string | null; title: string; subtitle: string | null; hit: string | null };
-export function toSearchHits(rows: Row[]): SearchHit[] {
+export function toSearchHits(rows: Row[], t: T): SearchHit[] {
   return rows.flatMap((row): SearchHit[] => {
     if (row.kind === "device" && row.id) return [{
       group: "Apparaten", title: row.title, href: deviceHref(row.id),
-      detail: [TYPES[row.subtitle ?? ""] ?? row.subtitle, row.hit !== "naam" && row.hit].filter(Boolean).join(" · "),
+      detail: [TYPES[row.subtitle ?? ""] ? t(TYPES[row.subtitle ?? ""]) : row.subtitle, row.hit !== "naam" && row.hit].filter(Boolean).join(" · "),
     }];
     if (row.kind === "software") return [{
       group: "Software", title: row.title, href: `/infrastructure/software?q=${encodeURIComponent(row.title)}`,
-      detail: [row.subtitle, `op ${row.hit} ${row.hit === "1" ? "apparaat" : "apparaten"}`].filter(Boolean).join(" · "),
+      detail: [row.subtitle, row.hit === "1" ? t("op 1 apparaat") : t("op {n} apparaten", { n: row.hit ?? "" })].filter(Boolean).join(" · "),
     }];
     return [];
   });
 }
 
-type Entry = { title: string; href: string; words: string; roles?: Role[]; action?: true };
+type Entry = { title: Msg; href: string; words: string; roles?: Role[]; action?: true };
 const EDIT: Role[] = ["admin", "engineer"];
 const ENTRIES: Entry[] = [
   { title: "Apparaat registreren", href: "/infrastructure/discovery#handmatig", words: "nieuw toevoegen hardware", roles: EDIT, action: true },
@@ -55,11 +57,11 @@ const ENTRIES: Entry[] = [
 ];
 
 /** Pagina's en acties die bij deze rol horen. Zonder zoekterm: alleen de snelle acties. */
-export function localHits(query: string, role: Role): SearchHit[] {
+export function localHits(query: string, role: Role, t: T): SearchHit[] {
   const q = query.trim().toLowerCase();
   return ENTRIES.filter((entry) => !entry.roles || entry.roles.includes(role))
-    .filter((entry) => q ? `${entry.title} ${entry.words}`.toLowerCase().includes(q) : entry.action)
+    .filter((entry) => q ? `${entry.title} ${t(entry.title)} ${entry.words}`.toLowerCase().includes(q) : entry.action)
     .sort((a, b) => Number(!!b.action) - Number(!!a.action))
     .slice(0, 6)
-    .map((entry) => ({ group: entry.action ? "Acties" : "Pagina's", title: entry.title, detail: "", href: entry.href }));
+    .map((entry): SearchHit => ({ group: entry.action ? "Acties" : "Pagina's", title: t(entry.title), detail: "", href: entry.href }));
 }

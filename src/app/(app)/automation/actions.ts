@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/org";
 import { flashError } from "@/lib/flash";
+import { m } from "@/lib/i18n";
 import { isUuid } from "@/lib/validate";
 import { friendlyDbError } from "@/lib/validate";
 import { logError } from "@/lib/log";
@@ -17,7 +18,7 @@ const refresh = () => {
 
 async function admin() {
   const context = await getContext();
-  if (context.role !== "admin") await flashError("Alleen beheerders mogen automatiseringen wijzigen.");
+  if (context.role !== "admin") await flashError(m("Alleen beheerders mogen automatiseringen wijzigen."));
   return context;
 }
 
@@ -34,13 +35,13 @@ export async function simulateDiscovery() {
 }
 
 export async function approveTask(form: FormData) {
-  const { supabase } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError("Het gekozen taak-id is ongeldig.");
+  const { supabase } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError(m("Het gekozen taak-id is ongeldig."));
   const { error } = await supabase.rpc("approve_task", { p_task: id });
   await fail(error); refresh();
 }
 
 export async function rejectTask(form: FormData) {
-  const { supabase } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError("Het gekozen taak-id is ongeldig.");
+  const { supabase } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError(m("Het gekozen taak-id is ongeldig."));
   const { error } = await supabase.rpc("reject_task", { p_task: id });
   await fail(error); refresh();
 }
@@ -54,7 +55,7 @@ export async function approveAll() {
 }
 
 export async function setRuleEnabled(form: FormData) {
-  const { supabase, orgId } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError("Het gekozen regel-id is ongeldig.");
-  const enabled = value(form, "enabled"); if (enabled !== "true" && enabled !== "false") await flashError("Ongeldige regelinstelling.");
+  const { supabase, orgId } = await admin(); const id = value(form, "id"); if (!isUuid(id)) await flashError(m("Het gekozen regel-id is ongeldig."));
+  const enabled = value(form, "enabled"); if (enabled !== "true" && enabled !== "false") await flashError(m("Ongeldige regelinstelling."));
   const { error } = await supabase.from("automation_rules").update({ enabled: enabled === "true" }).eq("id", id).eq("org_id", orgId); await fail(error); refresh();
 }

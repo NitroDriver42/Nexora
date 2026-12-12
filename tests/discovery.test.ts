@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { agentAtLeast, allowedLocally, collectorMeasureSchema, collectorReportSchema, contactLost, hostCount, intervalText, parseFilter, parseSubnet, scopeSchema, speedText, suggestName, trafficText } from "@/lib/discovery";
+import { translator } from "@/lib/i18n";
+
+const nl = translator("nl");
 
 describe("parseSubnet", () => {
   it.each([["192.168.1.17/24", "192.168.1.0/24"], [" 10.7.15.200/20 ", "10.7.0.0/20"], ["172.31.255.255/32", "172.31.255.255/32"], ["172.16.0.0/24", "172.16.0.0/24"]])(
@@ -58,8 +61,8 @@ it("ziet een stille collector na vijf minuten", () => {
 it("kent vaste filters en intervallen", () => {
   expect(parseFilter("genegeerd")).toBe("genegeerd");
   expect(parseFilter("onzin")).toBe("nieuw");
-  expect(intervalText(1440)).toBe("Elke dag");
-  expect(intervalText(45)).toBe("Elke 45 minuten");
+  expect(intervalText(1440, nl)).toBe("Elke dag");
+  expect(intervalText(45, nl)).toBe("Elke 45 minuten");
 });
 
 describe("collectorMeasureSchema", () => {
@@ -81,8 +84,8 @@ describe("collectorMeasureSchema", () => {
 });
 
 it("toont verkeer en snelheid pas als ze bekend zijn", () => {
-  expect([trafficText(null, 1), trafficText(0.126, 1234.5)]).toEqual([null, "0,13 in, 1.235 uit"]);
-  expect([speedText(null), speedText(0), speedText(100), speedText(2500)]).toEqual([null, null, "100 Mbps", "2,5 Gbps"]);
+  expect([trafficText(null, 1, nl), trafficText(0.126, 1234.5, nl)]).toEqual([null, "0,13 in, 1.235 uit"]);
+  expect([speedText(null, nl), speedText(0, nl), speedText(100, nl), speedText(2500, nl)]).toEqual([null, null, "100 Mbps", "2,5 Gbps"]);
 });
 
 it("vergelijkt agentversies", () => {

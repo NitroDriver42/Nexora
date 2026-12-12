@@ -7,15 +7,16 @@ import { LEGACY_ENVIRONMENT_COOKIE, ORG_COOKIE, type Environment } from "@/lib/e
 import { friendlyDbError } from "@/lib/validate";
 import { logError } from "@/lib/log";
 import type { ActionResult } from "./actions";
+import { m } from "@/lib/i18n";
 
 /**
  * Wisselt tussen de productie-organisatie en haar demo-omgeving (ADR 0001).
  * Bestaat de demo nog niet, dan maakt een beheerder hem hier aan (met demodata).
  */
 export async function switchEnvironment(target: Environment): Promise<ActionResult> {
-  if (target !== "demo" && target !== "production") return { ok: false, error: "Kies Demo of Productie." };
+  if (target !== "demo" && target !== "production") return { ok: false, error: m("Kies Demo of Productie.") };
   const ctx = await getContextOrNull();
-  if (!ctx?.productionOrg) return { ok: false, error: "Je bent niet ingelogd of hebt nog geen organisatie." };
+  if (!ctx?.productionOrg) return { ok: false, error: m("Je bent niet ingelogd of hebt nog geen organisatie.") };
 
   let orgId = ctx.productionOrg.id;
   if (target === "demo") {
@@ -30,11 +31,11 @@ export async function switchEnvironment(target: Environment): Promise<ActionResu
       const created = await ctx.supabase.rpc("create_demo_organization", { p_org: ctx.productionOrg.id });
       if (created.error || !created.data) {
         if (created.error) await logError("environment.demo_create_failed", created.error);
-        return { ok: false, error: created.error ? friendlyDbError(created.error) : "De demo-omgeving kon niet worden aangemaakt." };
+        return { ok: false, error: created.error ? friendlyDbError(created.error) : m("De demo-omgeving kon niet worden aangemaakt.") };
       }
       orgId = created.data;
     } else {
-      return { ok: false, error: "Er is nog geen demo-omgeving. Vraag een beheerder om die aan te maken." };
+      return { ok: false, error: m("Er is nog geen demo-omgeving. Vraag een beheerder om die aan te maken.") };
     }
   }
 

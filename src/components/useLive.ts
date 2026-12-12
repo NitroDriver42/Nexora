@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { announceAlerts, isBusy, nextDelay, parseLiveResponse, type LiveState } from "@/lib/live";
+import type { T } from "@/lib/i18n";
 
 const HOME = "/dashboard";
 
@@ -10,7 +11,7 @@ const HOME = "/dashboard";
  * Houdt het aantal alerts bij en ververst de pagina als er iets nieuws is. Alleen in een zichtbaar tabblad, nooit
  * terwijl iemand typt of sleept. Stopt als de sessie voorbij is; de volgende klik gaat dan naar het inlogscherm.
  */
-export function useLive(orgId: string, initial: LiveState) {
+export function useLive(orgId: string, initial: LiveState, t: T) {
   const router = useRouter();
   const [counts, setCounts] = useState(initial);
   const [announcement, setAnnouncement] = useState("");
@@ -48,7 +49,7 @@ export function useLive(orgId: string, initial: LiveState) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           due = () => window.location.assign(HOME);
         } else {
-          if (state.alerts !== alerts) { alerts = state.alerts; setAnnouncement(announceAlerts(state)); }
+          if (state.alerts !== alerts) { alerts = state.alerts; setAnnouncement(announceAlerts(state, t)); }
           setCounts(state);
           if (state.stamp !== seen.current) { seen.current = state.stamp; due = () => router.refresh(); }
         }
@@ -74,6 +75,6 @@ export function useLive(orgId: string, initial: LiveState) {
       window.removeEventListener("pointercancel", onUp, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [orgId, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orgId, router, t]); // eslint-disable-line react-hooks/exhaustive-deps
   return { counts, announcement };
 }

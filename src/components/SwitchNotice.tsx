@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SWITCHED_PARAM } from "@/lib/environment";
+import { m } from "@/lib/i18n";
+import { useT } from "./I18nProvider";
 
 const MESSAGE = {
-  demo: "Je werkt nu in de demo-omgeving. Alle gegevens hier zijn fictief.",
-  production: "Je werkt nu in de productieomgeving met echte apparaten.",
+  demo: m("Je werkt nu in de demo-omgeving. Alle gegevens hier zijn fictief."),
+  production: m("Je werkt nu in de productieomgeving met echte apparaten."),
 } as const;
 
 /** Bevestigt een omgevingswissel (master prompt §6.5); verdwijnt vanzelf of met Sluiten. */
@@ -14,6 +16,7 @@ export default function SwitchNotice() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const t = useT();
   const value = params.get(SWITCHED_PARAM);
   const message = value === "demo" || value === "production" ? MESSAGE[value] : null;
   const [visible, setVisible] = useState(Boolean(message));
@@ -34,8 +37,8 @@ export default function SwitchNotice() {
   if (!visible || !message) return null;
   return (
     <p role="status" className="switch-notice">
-      {message}
-      <button type="button" className="btn ml-3" onClick={close}>Sluiten</button>
+      {t(message)}
+      <button type="button" className="btn ml-3" onClick={close}>{t("Sluiten")}</button>
     </p>
   );
 }

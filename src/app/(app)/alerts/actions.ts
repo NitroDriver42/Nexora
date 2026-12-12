@@ -11,6 +11,8 @@ import { ALLOWED, friendlyDbError, isUuid } from "@/lib/validate";
 import type { Enums, TablesInsert } from "@/lib/database.types";
 import type { ActionResult } from "@/app/(app)/actions";
 import { SNOOZE_MINUTES, isRuleType, parseThreshold, ruleSettingsSchema, windowSchema } from "@/lib/alerts";
+import { m, type T } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 type Context = Awaited<ReturnType<typeof getContext>>;
 
@@ -27,11 +29,11 @@ function failed(error: { message?: string; code?: string }): ActionResult {
 async function context(need: "member" | "editor" | "admin"): Promise<Context | { error: string }> {
   try {
     const ctx = await getContext();
-    if (need === "admin" && ctx.role !== "admin") return { error: "Alleen beheerders wijzigen alertregels en meldingsbeleid." };
-    if (need === "editor" && !canEdit(ctx.role)) return { error: "Je hebt alleen leesrechten." };
+    if (need === "admin" && ctx.role !== "admin") return { error: m("Alleen beheerders wijzigen alertregels en meldingsbeleid.") };
+    if (need === "editor" && !canEdit(ctx.role)) return { error: m("Je hebt alleen leesrechten.") };
     return ctx;
   } catch {
-    return { error: "De actie kon niet worden uitgevoerd." };
+    return { error: m("De actie kon niet worden uitgevoerd.") };
   }
 }
 
@@ -40,7 +42,7 @@ async function context(need: "member" | "editor" | "admin"): Promise<Context | {
 async function alertAction(id: string, run: (ctx: Context) => PromiseLike<{ error: { message?: string; code?: string } | null }>): Promise<ActionResult> {
   const ctx = await context("editor");
   if ("error" in ctx) return fail(ctx.error);
-  if (!isUuid(id)) return fail("Het gekozen id is ongeldig.");
+  if (!isUuid(id)) return fail(m("Het gekozen id is ongeldig."));
   const { error } = await run(ctx);
   return error ? failed(error) : OK;
 }
@@ -59,7 +61,7 @@ export async function acknowledgeFromList(id: string): Promise<ActionResult> {
 export async function snoozeAlert(form: FormData): Promise<ActionResult> {
   const id = value(form, "id");
   const minutes = Number(value(form, "minutes"));
-  if (!SNOOZE_MINUTES.has(minutes)) return fail("Kies hoe lang de snooze duurt.");
+  if (!SNOOZE_MINUTES.has(minutes)) return fail(m("Kies hoe lang de snooze duurt."));
   return alertAction(id, ({ supabase, orgId }) => supabase.rpc("snooze_alert", { p_org: orgId, p_alert: id, p_minutes: minutes }));
 }
 
@@ -79,16 +81,16 @@ function parseScope(raw: string): Parsed<Scope> {
   const [kind, ref = ""] = raw.split(":");
   if (kind === "type" && ALLOWED.componentType.has(ref)) return { ok: true, value: { scope_type: "component_type", scope_component_type: ref, scope_location_id: null } };
   if (kind === "location" && isUuid(ref)) return { ok: true, value: { scope_type: "location", scope_component_type: null, scope_location_id: ref } };
-  return { ok: false, error: "Kies voor welke apparaten de regel geldt." };
+  return { ok: false, error: m("Kies voor welke apparaten de regel geldt.") };
 }
 
-function parseRule(form: FormData, type: string) {
-  if (!isRuleType(type)) return { ok: false, error: "Kies een regeltype." } as const;
+function parseRule(form: FormData, type: string, t: T) {
+  if (!isRuleType(type)) return { ok: false, error: m("Kies een regeltype.") } as const;
   const parsed = ruleSettingsSchema.safeParse({
     name: value(form, "name"), severity: value(form, "severity"), duration: value(form, "duration") || "0", enabled: form.get("enabled") === "on",
   });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ongeldige invoer." } as const;
-  const threshold = parseThreshold(type, value(form, "threshold"));
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? m("Ongeldige invoer.") } as const;
+  const threshold = parseThreshold(type, value(form, "threshold"), t);
   if (!threshold.ok) return threshold;
   const scope = parseScope(value(form, "scope"));
   if (!scope.ok) return scope;
@@ -99,7 +101,7 @@ export async function createRule(form: FormData): Promise<ActionResult> {
   const ctx = await context("admin");
   if ("error" in ctx) return fail(ctx.error);
   const type = value(form, "rule_type");
-  const rule = parseRule(form, type);
+  const rule = parseRule(form, type, await getT());
   if (!rule.ok) return fail(rule.error);
   const { error } = await ctx.supabase.from("alert_rules").insert({ org_id: ctx.orgId, rule_type: type, ...rule.value, enabled: true });
   return error ? failed(error) : OK;
@@ -109,11 +111,11 @@ export async function updateRule(form: FormData): Promise<ActionResult> {
   const ctx = await context("admin");
   if ("error" in ctx) return fail(ctx.error);
   const id = value(form, "id");
-  if (!isUuid(id)) return fail("Het gekozen id is ongeldig.");
+  if (!isUuid(id)) return fail(m("Het gekozen id is ongeldig."));
   const { data: current, error: loadError } = await ctx.supabase.from("alert_rules").select("rule_type").eq("id", id).eq("org_id", ctx.orgId).maybeSingle();
   if (loadError) return failed(loadError);
-  if (!current) return fail("Deze regel bestaat niet (meer).");
-  const rule = parseRule(form, current.rule_type);
+  if (!current) return fail(m("Deze regel bestaat niet (meer)."));
+  const rule = parseRule(form, current.rule_type, await getT());
   if (!rule.ok) return fail(rule.error);
   const { error } = await ctx.supabase.from("alert_rules").update(rule.value).eq("id", id).eq("org_id", ctx.orgId);
   return error ? failed(error) : OK;
@@ -122,7 +124,7 @@ export async function updateRule(form: FormData): Promise<ActionResult> {
 export async function deleteRule(id: string): Promise<ActionResult> {
   const ctx = await context("admin");
   if ("error" in ctx) return fail(ctx.error);
-  if (!isUuid(id)) return fail("Het gekozen id is ongeldig.");
+  if (!isUuid(id)) return fail(m("Het gekozen id is ongeldig."));
   const { error } = await ctx.supabase.from("alert_rules").delete().eq("id", id).eq("org_id", ctx.orgId);
   return error ? failed(error) : OK;
 }
@@ -144,17 +146,17 @@ export async function createWindow(form: FormData): Promise<ActionResult> {
   const ctx = await context("editor");
   if ("error" in ctx) return fail(ctx.error);
   const name = value(form, "name");
-  if (!name || name.length > 120) return fail("Geef het onderhoud een naam (hoogstens 120 tekens).");
+  if (!name || name.length > 120) return fail(m("Geef het onderhoud een naam (hoogstens 120 tekens)."));
   const scope = parseTarget(value(form, "target"));
-  if (!scope) return fail("Kies een apparaat, type of locatie.");
+  if (!scope) return fail(m("Kies een apparaat, type of locatie."));
   const parsed = windowSchema.safeParse({
     recurrence: value(form, "recurrence"), starts: value(form, "starts"), ends: value(form, "ends"),
     startTime: value(form, "start_time"), duration: value(form, "duration"), weekdays: form.getAll("weekdays").map(String),
   });
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Ongeldige invoer.");
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? m("Ongeldige invoer."));
   const w = parsed.data;
   const until = value(form, "until");
-  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return fail("De einddatum is ongeldig.");
+  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return fail(m("De einddatum is ongeldig."));
   const row: Schedule = w.recurrence === "once"
     ? { recurrence: "once", starts_at: w.starts, ends_at: w.ends }
     : {
@@ -170,7 +172,7 @@ export async function createWindow(form: FormData): Promise<ActionResult> {
 export async function deleteWindow(id: string): Promise<ActionResult> {
   const ctx = await context("editor");
   if ("error" in ctx) return fail(ctx.error);
-  if (!isUuid(id)) return fail("Het gekozen id is ongeldig.");
+  if (!isUuid(id)) return fail(m("Het gekozen id is ongeldig."));
   const { error } = await ctx.supabase.from("maintenance_windows").delete().eq("id", id).eq("org_id", ctx.orgId);
   return error ? failed(error) : OK;
 }
@@ -184,10 +186,10 @@ export async function savePreferences(form: FormData): Promise<ActionResult> {
   if ("error" in ctx) return fail(ctx.error);
   const { supabase, user, productionOrg } = ctx;
   const severity = value(form, "min_severity");
-  if (severity !== "warning" && severity !== "critical") return fail("Kies vanaf welke ernst je meldingen wilt.");
+  if (severity !== "warning" && severity !== "critical") return fail(m("Kies vanaf welke ernst je meldingen wilt."));
   const quiet = form.get("quiet") === "on";
   const start = value(form, "quiet_start"), end = value(form, "quiet_end");
-  if (quiet && (!TIME.test(start) || !TIME.test(end) || start === end)) return fail("Kies een begin- en eindtijd voor de stille uren die verschillen.");
+  if (quiet && (!TIME.test(start) || !TIME.test(end) || start === end)) return fail(m("Kies een begin- en eindtijd voor de stille uren die verschillen."));
   // Geen upsert: die zou ook org_id en kanaal bijwerken, en daarop bestaat bewust geen updaterecht.
   const settings = { enabled: form.get("enabled") === "on", min_severity: severity, quiet_start: quiet ? start : null, quiet_end: quiet ? end : null };
   const updated = await supabase.from("notification_preferences").update(settings)
@@ -203,9 +205,9 @@ export async function savePolicy(form: FormData): Promise<ActionResult> {
   if ("error" in ctx) return fail(ctx.error);
   const { supabase, productionOrg, role } = ctx;
   // Beheerder van de huidige organisatie; RLS op notification_policies controleert het voor de productie-organisatie.
-  if (role !== "admin") return fail("Alleen beheerders wijzigen het meldingsbeleid.");
+  if (role !== "admin") return fail(m("Alleen beheerders wijzigen het meldingsbeleid."));
   const severity = value(form, "min_severity");
-  if (severity !== "warning" && severity !== "critical") return fail("Kies een minimale ernst.");
+  if (severity !== "warning" && severity !== "critical") return fail(m("Kies een minimale ernst."));
   const settings = { enabled: form.get("enabled") === "on", min_severity: severity };
   const updated = await supabase.from("notification_policies").update(settings).eq("org_id", productionOrg.id).select("org_id");
   if (updated.error) return failed(updated.error);
