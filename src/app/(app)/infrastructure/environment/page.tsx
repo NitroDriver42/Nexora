@@ -87,7 +87,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const ariaSort = (key: SortKey) => params.sort === key ? (params.dir === "asc" ? "ascending" : "descending") : undefined;
 
   return <>
-    <div className="page-heading mb-3">
+    <div className="page-sub">
       <div><h2>Inventaris</h2><p className="text-sm">Alle apparaten en systemen van de organisatie. Een apparaat staat hier één keer; hardware, software en verbindingen horen erbij.</p></div>
       <div className="flex gap-2"><Link className="btn" href="/topology">Topologie</Link>{editor && <Link className="btn" href="/infrastructure/discovery#handmatig">Hardware registreren</Link>}</div>
     </div>
@@ -97,7 +97,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       <form action={addComponent} className="flex flex-wrap gap-2 p-3"><input name="name" required placeholder="Naam, bv. SRV-APP-03" className="input flex-1 basis-40" aria-label="Naam" /><select name="type" className="input w-auto" aria-label="Type">{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><input name="version" placeholder="Versie of OS" className="input flex-1 basis-32" aria-label="Versie" /><select name="criticality" className="input w-auto" aria-label="Belang">{Object.entries(CRIT).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><input name="owner" placeholder="Eigenaar" className="input flex-1 basis-32" aria-label="Eigenaar" /><button className="btn-primary">Toevoegen</button></form>
     </details>}
 
-    <form className="panel grid gap-2 p-3 md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto_auto_auto]" role="search" aria-label="Inventaris filteren">
+    <form className="filter-bar md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto_auto_auto]" role="search" aria-label="Inventaris filteren">
       <input name="q" defaultValue={params.q} maxLength={100} placeholder="Zoek naam, IP, hostname, eigenaar, service…" className="input" aria-label="Zoeken" />
       <select name="type" defaultValue={params.type} className="input w-auto" aria-label="Type"><option value="">Alle typen</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
       <select name="status" defaultValue={params.status} className="input w-auto" aria-label="Status"><option value="">Alle statussen</option>{Object.entries(HEALTH).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}</select>
@@ -108,7 +108,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       {filtered && <Link href={inventoryHref({ ...params, q: "", type: "", status: "", location: "", hardware: false, page: 1 })} className="btn justify-center">Wissen</Link>}
     </form>
 
-    <p className="mb-2 mt-3 text-sm text-mu" role="status">{filtered ? `${count} van ${total} apparaten` : `${total} apparaten`}{pages > 1 ? ` · pagina ${params.page} van ${pages}` : ""}</p>
+    <p className="list-meta" role="status">{filtered ? `${count} van ${total} apparaten` : `${total} apparaten`}{pages > 1 ? ` · pagina ${params.page} van ${pages}` : ""}</p>
     <div className="panel overflow-x-auto"><table className="data-table min-w-[900px]">
       <thead><tr>
         <th scope="col" aria-sort={ariaSort("name")}>{sortLink("name")}</th>
@@ -121,16 +121,16 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
         {editor && <th scope="col"><span className="sr-only">Acties</span></th>}
       </tr></thead>
       <tbody>
-        {rows.map((row) => <tr key={row.id}>
+        {rows.map((row) => { const health = toHealth(row.health); return <tr key={row.id} data-sev={health === "offline" ? "critical" : health === "unknown" ? "warning" : undefined}>
           <td><Link href={deviceHref(row.id)} className="font-medium" prefetch={false}>{row.name}</Link><span className="sub">{TYPES[row.type] ?? row.type}</span></td>
-          <td><HealthStatus health={toHealth(row.health)} />{row.is_outdated && <span className="sub"><Status severity="warning" label="Verouderd" /></span>}</td>
+          <td><HealthStatus health={health} />{row.is_outdated && <span className="sub"><Status severity="warning" label="Verouderd" /></span>}</td>
           <td><span className="mono">{row.ip_address ?? "—"}</span>{row.hostname && <span className="sub mono">{row.hostname}</span>}</td>
           <td>{row.locations?.name ?? row.location ?? <span className="text-mu">—</span>}</td>
           <td>{row.hardware_inventory ? HARDWARE_SOURCE[row.hardware_inventory.source] ?? row.hardware_inventory.source : <span className="text-mu">—</span>}</td>
           <td className={row.criticality === "normal" ? "text-mu" : row.criticality === "critical" ? "font-semibold" : ""}>{CRIT[row.criticality] ?? row.criticality}</td>
           <td>{row.owner_name ?? <Status severity="warning" label="Ontbreekt" />}</td>
-          {editor && <td><DeleteComponentButton id={row.id} name={row.name} deleteAction={deleteComponent} compact /></td>}
-        </tr>)}
+          {editor && <td className="text-right"><DeleteComponentButton id={row.id} name={row.name} deleteAction={deleteComponent} compact /></td>}
+        </tr>; })}
         {!rows.length && <tr><td className="text-mu" colSpan={editor ? 8 : 7}>{filtered ? "Geen apparaten gevonden met deze filters." : "Er zijn nog geen apparaten geregistreerd."}</td></tr>}
       </tbody>
     </table></div>

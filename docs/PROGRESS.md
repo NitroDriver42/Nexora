@@ -18,6 +18,7 @@
 | 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Goedgekeurd 2026-12-11 (gemerged in `main`) | ADR 0017 |
 | 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
 | 8c: export en import (CSV) | Niet gestart | |
+| Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -27,4 +28,4 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-De lokale ontwikkeldatabase is bijgewerkt tot en met 8a (2026-12-11, met back-up vooraf) en de applicatie draait lokaal. Volgende fase in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.
+De Layout Update staat in `main` (2026-12-12). De lokale ontwikkeldatabase is bijgewerkt tot en met 8a (2026-12-11, met back-up vooraf); de Layout Update raakt de database niet. Daarna in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.

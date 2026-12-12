@@ -46,7 +46,8 @@ test.describe("status, live, zoeken en geschiedenis", () => {
 
     // Status: niets is gemeten, dus niets is online.
     await expect(page.locator(".summary")).toContainText("60 apparaten worden niet gemeten.");
-    await expect(page.getByRole("link", { name: /^Online/ })).toContainText("60 van 60 niet gemeten");
+    await expect(page.getByRole("link", { name: /^Gemeten/ })).toContainText("60 niet gemeten");
+    await expect(page.getByRole("link", { name: /^Online/ })).toHaveText(/^Online\s*0$/);
     await page.goto("/infrastructure/environment?status=active");
     await expect(page.getByText("0 van 60 apparaten")).toBeVisible();
     await page.goto("/infrastructure/environment?status=unmeasured&q=LIVE-07");
@@ -73,7 +74,8 @@ test.describe("status, live, zoeken en geschiedenis", () => {
     await expect(page.getByRole("heading", { name: "LIVE-12" })).toBeVisible();
     await expect(page.getByText("Nooit gemeten")).toBeVisible();
 
-    // Met de hand: wel onderhoud, niet offline.
+    // Met de hand: wel onderhoud, niet offline. Het formulier staat achter "Gegevens bewerken" (ADR 0018).
+    await page.getByText("Gegevens bewerken").click();
     const usage = page.getByLabel(/^Gebruik/);
     await expect(usage.locator("option")).toHaveText(["In gebruik", "Onderhoud", "Buiten gebruik"]);
     await usage.selectOption({ label: "Onderhoud" });

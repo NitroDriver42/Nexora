@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { themeInitScript } from "@/lib/theme";
 import { currentThemeMode } from "@/lib/theme-server";
+// IBM Plex, meegeleverd via @fontsource (OFL-1.1): geen verzoeken naar een externe dienst (ADR 0018).
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "NEXORA", description: "Overzicht en beheer van je IT-omgeving" };

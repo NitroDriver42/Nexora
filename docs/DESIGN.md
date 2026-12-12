@@ -130,7 +130,9 @@ Ongeacht de keuze kunnen onderdelen worden gemengd (bijvoorbeeld de banner van B
 2. **Iconen**: eigen set in `src/components/Icon.tsx`, geen nieuwe afhankelijkheid.
 3. **Themavoorkeur per gebruiker**: kolom `profiles.theme_mode` plus cookie `nexora_theme` (ADR 0003).
 
-## 12. Gekozen ontwerp
+## 12. Gekozen ontwerp (vervangen door §13)
+
+> Vervangen op 2026-12-11 door het ontwerpsysteem Meetstaat (§13, ADR 0018). Hieronder staat de oude stijl ter naslag.
 
 Eis van de gebruiker: een mix van de drie richtingen die niet oogt als een AI-gegenereerd sjabloon. Dat vertaalt zich in wat er **niet** in zit: geen verlopen, glans, blur, gloed, paarse of teal accenten, decoratieve illustraties, emoji, ronde "pil"-knoppen of kaarten met grote schaduwen. Wat er wel in zit, komt uit het werk zelf:
 
@@ -147,3 +149,25 @@ Eis van de gebruiker: een mix van de drie richtingen die niet oogt als een AI-ge
 Tokens (`src/app/globals.css`): koel grafiet (`--bg`, `--sf`, `--sf2`, `--ink`, `--mu`, `--ln`, `--ln2`), één accent (`--ac`), statuskleuren (`--ok`, `--wa`, `--da`, `--unk`, `--inf`) met lichte varianten, demo-oranje (`--demo`), hoeken 4/6/8 px, systeemfont en monospace. Contrast van statuskleuren op het vlak: Licht 5,4-6,1 : 1, Donker 6,9-8,5 : 1 (berekend; axe zonder fouten op 13 routes in beide modi).
 
 Gemeten effect op het "vastlopen" (§10): zie ADR 0010. Schermafbeeldingen van het resultaat zijn bij de fase-rapportage bekeken (dashboard, apparaten, detail, monitoring, topologie, risico's, instellingen; Licht en Donker; 390 px).
+
+## 13. Meetstaat (Layout Update, ADR 0018)
+
+Een meetstaat: een rustig vlak waarop metingen, gebeurtenissen en besluiten als tabellen en tijdlijnen staan. Bovenaan het overzicht staat de toestand als één donkere consoleband. De linkernavigatie is ongewijzigd gebleven, en de rest sluit erop aan met dezelfde grafiettinten en haarlijnen.
+
+**Wel**: IBM Plex Sans en Mono (zelf gehost), hoeken van 2 tot 4 px, vlakke panelen zonder schaduw, tabellen met kleine hoofdletterkoppen, een ernstrand links in een rij, tijd en getallen in mono, tijdlijnen met statusknopen, een feitenstrook onder koppen, en bewerken achter een knop.
+**Niet**: tellerkaarten als eerste blok, witte kaarten met dezelfde vorm, verlopen, gloed, blur, paarse of blauwe verlopen, emoji, grote iconen, ronde chatbubbels.
+
+| Bouwsteen | Waar |
+|---|---|
+| `PageHeader` | elke pagina; `sub` binnen tabbladen |
+| `.console` | overzicht: toestand, uitlezingen, statusbalk |
+| `.data-table` + `tr[data-sev]` | inventaris, alerts, risico's, automatisering, netwerk, software, auditlog |
+| `.feed` + `.node` | gebeurtenissen, afgehandelde voorstellen, alertgeschiedenis |
+| `.facts` / `.facts.is-count` | apparaat- en alertkop, risico's, automatisering |
+| `.kv`, `.disclosure` | apparaatgegevens, alerttoestand |
+| `.filter-bar` | inventaris, software, geschiedenis, alerts, risico's |
+| `.settings-row` | instellingen |
+
+Grafiekreeksen: `--chart-1` en `--chart-2`, per modus gecontroleerd op kleurenblindheid en contrast. In elke grafiekkop staat de laatste waarde per reeks, met een kleurstreepje en de naam. Kleur alleen is dus nooit de enige aanwijzing. Statussen blijven icoon plus woord (§7).
+
+Schermafbeeldingen van alle routes zijn bekeken in Licht, Donker en op 390 px. Op 390 px loopt geen enkele pagina breder dan het scherm.

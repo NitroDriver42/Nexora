@@ -1,3 +1,4 @@
+import PageHeader from "@/components/PageHeader";
 import { getContext } from "@/lib/org";
 import { canEdit, type AuditRow } from "@/lib/types";
 
@@ -8,20 +9,19 @@ const label = (r: AuditRow) => {
 
 export default async function Audit() {
   const { supabase, orgId, role } = await getContext();
-  if (!canEdit(role)) return <><h1>Auditlog</h1><p className="lead">Alleen beheerders en engineers kunnen de auditlog bekijken.</p></>;
+  if (!canEdit(role)) return <PageHeader title="Auditlog" description="Alleen beheerders en engineers kunnen de auditlog bekijken." />;
   // Ook verwijderde apparaten: hun laatste regel zegt juist wie ze verwijderde.
   const rows = ((await supabase.from("audit_log").select("*").eq("org_id", orgId).eq("table_name", "components").order("created_at", { ascending: false }).limit(100)).data ?? []) as AuditRow[];
   return (
-    <>
-      <h1>Auditlog</h1>
-      <p className="lead">De laatste 100 wijzigingen, automatisch vastgelegd door de database.</p>
-      <div className="card overflow-x-auto p-0">
-        <table className="w-full min-w-[520px]"><thead><tr><th className="th">Tijd</th><th className="th">Wijziging</th><th className="th">Gebruiker</th></tr></thead>
+    <div className="space-y-5">
+      <PageHeader title="Auditlog" description="De laatste 100 wijzigingen, automatisch vastgelegd door de database." />
+      <div className="panel overflow-x-auto">
+        <table className="data-table min-w-[520px]"><thead><tr><th scope="col" className="w-48">Tijd</th><th scope="col">Wijziging</th><th scope="col" className="w-32">Gebruiker</th></tr></thead>
           <tbody>
-            {rows.map((r) => <tr key={r.id}><td className="td whitespace-nowrap">{new Date(r.created_at).toLocaleString("nl-NL")}</td><td className="td">{label(r)}</td><td className="td text-mu">{r.user_id?.slice(0, 8) ?? "systeem"}</td></tr>)}
-            {rows.length === 0 && <tr><td className="td text-mu" colSpan={3}>Nog geen wijzigingen.</td></tr>}
+            {rows.map((r) => <tr key={r.id}><td className="whitespace-nowrap font-mono text-xs text-mu">{new Date(r.created_at).toLocaleString("nl-NL")}</td><td>{label(r)}</td><td className="font-mono text-xs text-mu">{r.user_id?.slice(0, 8) ?? "systeem"}</td></tr>)}
+            {rows.length === 0 && <tr><td className="text-mu" colSpan={3}>Nog geen wijzigingen.</td></tr>}
           </tbody></table>
       </div>
-    </>
+    </div>
   );
 }

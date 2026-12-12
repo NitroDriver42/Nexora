@@ -30,7 +30,7 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
     return { minTime: times[0], maxTime: times[times.length - 1], max: Math.ceil(max / step) * step };
   }, [times, visible]);
 
-  if (!extent) return <section className="panel monitor-chart"><div className="panel-head"><h2>{title}</h2><span className="text-xs text-mu">{unit}</span></div><p className="panel-body py-10 text-center text-sm text-mu">Geen metingen in de gekozen periode.</p></section>;
+  if (!extent) return <section className="panel monitor-chart"><div className="panel-head"><div><h2>{title}</h2>{note && <p className="text-xs text-mu">{note}</p>}</div><span className="mono text-xs text-mu">{unit}</span></div><p className="panel-body py-10 text-center text-sm text-mu">Geen metingen in de gekozen periode.</p></section>;
 
   const span = extent.maxTime - extent.minTime || 1;
   const x = (at: number) => L + ((at - extent.minTime) / span) * (W - L - R);
@@ -56,13 +56,18 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
   };
   const latest = (item: ChartSeries) => item.points[item.points.length - 1];
 
+  const color = (index: number, item: ChartSeries) => index > 1 ? item.color : `var(--chart-${index + 1})`;
+  // De laatste waarde staat in de kop, met de kleur van de lijn: legenda en uitlezing in één.
   return <section className="panel monitor-chart">
-    <div className="panel-head"><h2>{title}</h2><span className="text-xs text-mu">{note ?? unit}</span></div>
-    <div className="panel-body pt-3">
+    <div className="panel-head items-start">
+      <div className="min-w-0"><h2>{title}</h2>{note && <p className="text-xs text-mu">{note}</p>}</div>
+      <div className="chart-now">{visible.map((item, index) => <span key={item.key + item.label}><i style={{ background: color(index, item) }} aria-hidden="true" />{item.label}<b>{numeric(latest(item).value)}<span className="ml-0.5 text-xs font-normal text-mu"> {unit}</span></b></span>)}</div>
+    </div>
+    <div className="panel-body pb-2 pt-3">
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" tabIndex={0}
         aria-label={`${title}. ${visible.map((item) => `${item.label}: laatste waarde ${numeric(latest(item).value)} ${unit}`).join("; ")}. Gebruik de pijltjestoetsen om door de tijd te lopen.`}
         onPointerMove={move} onPointerLeave={() => setCursor(null)} onKeyDown={key} onBlur={() => setCursor(null)}>
-        {[0, .5, 1].map((fraction) => <g key={fraction}><line className="grid" x1={L} x2={W - R} y1={y(extent.max * fraction)} y2={y(extent.max * fraction)} vectorEffect="non-scaling-stroke" />
+        {[0, .5, 1].map((fraction) => <g key={fraction}><line className={fraction ? "grid" : "grid base"} x1={L} x2={W - R} y1={y(extent.max * fraction)} y2={y(extent.max * fraction)} vectorEffect="non-scaling-stroke" />
           <text className="axis" x={L - 6} y={y(extent.max * fraction) + 4} textAnchor="end">{numeric(extent.max * fraction)}</text></g>)}
         <text className="axis" x={L} y={H - 6}>{time(extent.minTime, long)}</text>
         <text className="axis" x={W - R} y={H - 6} textAnchor="end">{time(extent.maxTime, long)}</text>
@@ -71,10 +76,9 @@ export default function MetricChart({ title, unit, series, componentNames = {}, 
           d={item.points.map((point, i) => `${i ? "L" : "M"}${x(new Date(point.at).getTime()).toFixed(1)},${y(point.value).toFixed(1)}`).join("")} />)}
         {at != null && <line className="cursor" x1={x(at)} x2={x(at)} y1={T} y2={H - B} vectorEffect="non-scaling-stroke" />}
       </svg>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="chart-legend">{visible.map((item, index) => <span key={item.key + item.label}><i style={{ background: index > 1 ? item.color : `var(--chart-${index + 1})` }} />{item.label}</span>)}</div>
-        <p className="chart-readout" aria-live="polite">{at == null
-          ? <>Nu: {visible.map((item) => `${item.label} ${numeric(latest(item).value)} ${unit}`).join(" · ")}</>
+      <div className="mt-1 flex flex-wrap items-baseline justify-end gap-2">
+        <p className="chart-readout text-mu" aria-live="polite">{at == null
+          ? <span className="sr-only">Nu: {visible.map((item) => `${item.label} ${numeric(latest(item).value)} ${unit}`).join(" · ")}</span>
           : <>{new Date(at).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}: {visible.map((item) => { const point = pointAt(item); return `${item.label} ${point ? `${numeric(point.value)} ${unit}` : "—"}`; }).join(" · ")}
             {visible.length === 1 && pointAt(visible[0])?.componentId && <span className="text-mu"> · {componentNames[pointAt(visible[0])!.componentId!] ?? "onbekend apparaat"}{pointAt(visible[0])?.source ? ` (${sourceLabel(pointAt(visible[0])!.source!)})` : ""}</span>}</>}
         </p>

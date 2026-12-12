@@ -1,5 +1,18 @@
 # Changelog
 
+## Layout Update (2026-12-11): ontwerpsysteem Meetstaat
+Geen migratie. Geen wijziging in gegevens, acties of rechten (ADR 0018).
+- **Nieuwe uitstraling** op alle pagina's: IBM Plex als lettertype, vlakke panelen, tabellen met een ernstrand, tijdlijnen en tijden en getallen in monospace. De linkernavigatie is ongewijzigd.
+- **Overzicht**: de toestand staat bovenaan in één band, met alerts, aandacht, offline, gemeten, verouderd en voorstellen, en een statusbalk van alle apparaten. Daaronder wat aandacht vraagt, locaties, gebeurtenissen als tijdlijn, automatisering en metingen. De vier tellerkaarten zijn weg.
+- **Infrastructuur**: inventaris en meting apart, met de hoogste belasting per apparaat.
+- **Apparaat en alert**: een kop met feitenstrook. Gegevens eerst om te lezen; bewerken achter "Gegevens bewerken".
+- **Risico's en automatisering**: tabellen met ernst, links naar het apparaat en tellingen. Afgehandelde voorstellen staan als tijdlijn.
+- **Instellingen** als rijen met uitleg; de **assistent** als gespreksverslag.
+- **Grafieken**: kleuren die ook voor kleurenblinden te onderscheiden zijn, en de laatste waarde per reeks in de kop.
+- **Mobiel**: op 390 px loopt geen pagina meer breder dan het scherm.
+- **Afhankelijkheid**: `@fontsource/ibm-plex-sans` 5.3.1 en `@fontsource/ibm-plex-mono` 5.3.2 (zelf gehost, geen extern verzoek).
+- **Tests**: `e2e/live.spec.ts` volgt de nieuwe opbouw van het overzicht en de apparaatpagina.
+
 ## Fase 8a (2026-12-11): één gemeten status, live bijwerken, zoeken en geschiedenis
 Migratie `supabase/migrations/20261218000000_phase8a_status_search_history.sql` (ADR 0017).
 - **Eén status, overal dezelfde**: Online, Offline en Onbekend komen alleen nog uit metingen. Een apparaat dat niemand meet, heet "Niet gemeten" en telt niet meer als online. Dat geldt voor het overzicht, de inventaris, de apparaatpagina, de kaart, de netwerklijst en de AI-assistent.

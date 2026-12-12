@@ -48,37 +48,48 @@ export default async function AlertDetail({ params }: { params: Promise<{ id: st
   const actor = (row: Activity) => row.actor_id ? row.profiles?.full_name || "Een gebruiker" : "NEXORA";
 
   return <div className="space-y-4">
-    <div>
-      <p className="mb-1 text-sm"><Link href={ALERTS} className="text-ac hover:underline">← Alerts</Link></p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 className="text-xl font-semibold">{alert.title}</h2>
+    <header className="device-head">
+      <p className="text-sm"><Link href={ALERTS} className="text-ac hover:underline">← Alerts</Link></p>
+      <div className="device-title is-text">
+        <h2>{alert.title}</h2>
         <Status severity={alertSeverity(alert.severity)} label={ALERT_SEVERITY[alert.severity]} />
       </div>
-      <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-mu">
-        <Link href={deviceHref(alert.component_id)} className="text-ink">{alert.components?.name ?? "Onbekend apparaat"}</Link>
-        <span>{isRuleType(alert.rule_type) ? RULE_TYPES[alert.rule_type].label : alert.rule_type}</span>
-        <span>Geopend {formatDateTime(alert.opened_at)}</span>
-        {alert.occurrences > 1 && <span>{alert.occurrences}× opgetreden</span>}
-      </p>
-    </div>
+      <dl className="facts">
+        <div><dt>Apparaat</dt><dd><Link href={deviceHref(alert.component_id)}>{alert.components?.name ?? "Onbekend apparaat"}</Link></dd></div>
+        <div><dt>Regel</dt><dd>{isRuleType(alert.rule_type) ? RULE_TYPES[alert.rule_type].label : alert.rule_type}</dd></div>
+        <div><dt>Toestand</dt><dd>{STATE_LABEL[state]}</dd></div>
+        <div><dt>Geopend</dt><dd className="font-mono">{formatDateTime(alert.opened_at)}</dd></div>
+        <div><dt>Opgetreden</dt><dd className="font-mono">{alert.occurrences}×</dd></div>
+      </dl>
+    </header>
 
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="space-y-4">
       <section className="panel" aria-labelledby="toestand">
         <div className="panel-head"><h3 id="toestand">Toestand: {STATE_LABEL[state]}</h3></div>
-        <dl className="panel-body grid grid-cols-[10rem_1fr] gap-x-3 gap-y-2 text-sm">
-          {alert.detail && <><dt className="text-mu">Gemeten</dt><dd>{alert.detail}</dd></>}
-          {alert.suppressed_reason && <><dt className="text-mu">Onderdrukt</dt><dd>
+        <dl className="kv">
+          {alert.detail && <div><dt>Gemeten</dt><dd>{alert.detail}</dd></div>}
+          {alert.suppressed_reason && <div><dt>Onderdrukt</dt><dd>
             {SUPPRESSED_LABEL[alert.suppressed_reason]}
             {parent && <> (<Link href={deviceHref(parent.id)}>{parent.name}</Link>)</>}. Er gaat geen melding uit zolang dit duurt.
-          </dd></>}
-          {state === "snoozed" && alert.snoozed_until && <><dt className="text-mu">Gesnoozed tot</dt><dd>{formatDateTime(alert.snoozed_until)}</dd></>}
-          {alert.acknowledged_at && open && <><dt className="text-mu">Bevestigd</dt><dd>{formatDateTime(alert.acknowledged_at)}</dd></>}
-          {alert.resolved_at && <><dt className="text-mu">Opgelost</dt><dd>{formatDateTime(alert.resolved_at)} · {alert.resolution === "auto" ? "automatisch, het probleem werd niet meer gemeten" : "handmatig"}</dd></>}
-          {!alert.rule_id && <><dt className="text-mu">Regel</dt><dd>De regel is verwijderd.</dd></>}
+          </dd></div>}
+          {state === "snoozed" && alert.snoozed_until && <div><dt>Gesnoozed tot</dt><dd>{formatDateTime(alert.snoozed_until)}</dd></div>}
+          {alert.acknowledged_at && open && <div><dt>Bevestigd</dt><dd>{formatDateTime(alert.acknowledged_at)}</dd></div>}
+          {alert.resolved_at && <div><dt>Opgelost</dt><dd>{formatDateTime(alert.resolved_at)} · {alert.resolution === "auto" ? "automatisch, het probleem werd niet meer gemeten" : "handmatig"}</dd></div>}
+          {!alert.rule_id && <div><dt>Regel</dt><dd>De regel is verwijderd.</dd></div>}
         </dl>
       </section>
 
-      {editor && open && <section className="panel" aria-labelledby="acties">
+      <section className="panel" aria-labelledby="geschiedenis">
+        <div className="panel-head"><h3 id="geschiedenis">Geschiedenis<span className="count">{activity.length}</span></h3></div>
+        {activity.length ? <ul className="feed">{activity.map((row) => <li key={row.id}>
+          <time dateTime={row.created_at}>{formatDateTime(row.created_at)}</time>
+          <span><b>{ACTIVITY_LABEL[row.action] ?? row.action}</b> door {actor(row)}{row.note && <small>{row.note}</small>}</span>
+        </li>)}</ul> : <p className="panel-body text-sm text-mu">Nog geen geschiedenis.</p>}
+      </section>
+      </div>
+
+      {editor && open && <section className="panel self-start" aria-labelledby="acties">
         <div className="panel-head"><h3 id="acties">Opvolgen</h3></div>
         <div className="panel-body space-y-4 text-sm">
           {alert.status === "open" && <ActionForm action={acknowledgeAlert} className="space-y-2">
@@ -108,13 +119,5 @@ export default async function AlertDetail({ params }: { params: Promise<{ id: st
         </div>
       </section>}
     </div>
-
-    <section className="panel" aria-labelledby="geschiedenis">
-      <div className="panel-head"><h3 id="geschiedenis">Geschiedenis<span className="count">{activity.length}</span></h3></div>
-      {activity.length ? <ul className="feed">{activity.map((row) => <li key={row.id}>
-        <time dateTime={row.created_at}>{formatDateTime(row.created_at)}</time>
-        <span><b>{ACTIVITY_LABEL[row.action] ?? row.action}</b> door {actor(row)}{row.note && <small>{row.note}</small>}</span>
-      </li>)}</ul> : <p className="panel-body text-sm text-mu">Nog geen geschiedenis.</p>}
-    </section>
   </div>;
 }
