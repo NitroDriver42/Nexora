@@ -1,5 +1,13 @@
 # Changelog
 
+## Laadindicator (2026-12-12)
+Geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0022).
+- **Eigen laadindicator**: het netwerk uit het logo meet zijn drie knooppunten om de beurt, binnen een meetschaal met een meelopende wijzer. Eigen uitwerking in Licht, Donker en Windows Vista Aero; rustig bij minder beweging.
+- **Andere pagina**: de werkruimte krijgt een sluier met de indicator en "Gegevens ophalen…", tot de pagina er is. Bovenbalk en navigatie blijven bruikbaar.
+- **Knoppen en statusregels**: een kleine variant in elke bezige knop (vervangt de draaiende ring) en bij zoeken, de assistent, taal, omgeving en het monitoringpaneel.
+- **Op de achtergrond**: het logo in de bovenbalk pulseert zolang er gegevens worden opgehaald, ook bij live bijwerken.
+- **Tests**: `tests/activity.test.ts` en `e2e/loader.spec.ts`.
+
 ## Taal: Nederlands of English (2026-12-12)
 Migratie `supabase/migrations/20261220000000_profile_locale.sql` (alleen een nieuwe kolom `profiles.locale`, standaard `nl`). Verder geen wijziging in monitoring, automatisering, API of rechten (ADR 0021).
 - **Taalkeuze** in Instellingen onder Weergave: Nederlands of English. De keuze wordt direct toegepast, per account bewaard en na het inloggen overgenomen.

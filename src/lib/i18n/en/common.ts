@@ -28,4 +28,5 @@ export default {
   "Meetperiode": "Measurement period",
   "Alle apparaten": "All devices",
   "Ververst elke 30 s": "Refreshes every 30 s",
+  "Gegevens ophalen…": "Fetching data…",
 } as const satisfies Record<string, string>;

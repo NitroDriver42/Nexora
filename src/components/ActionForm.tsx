@@ -9,6 +9,7 @@ import { createContext, useContext, useState, type ButtonHTMLAttributes, type Fo
 import type { ActionResult } from "@/app/(app)/actions";
 import { useHydrated } from "./useHydrated";
 import { useT } from "./I18nProvider";
+import { useActivity } from "./useActivity";
 import { m } from "@/lib/i18n";
 
 const FAILED = m("De actie kon niet worden uitgevoerd.");
@@ -39,6 +40,7 @@ export default function ActionForm({ action, children, ...rest }: FormProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const t = useT();
+  useActivity(pending);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
@@ -68,6 +70,7 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
   const [error, setError] = useState("");
   const ready = useHydrated();
   const t = useT();
+  useActivity(pending);
   const run = async () => {
     if (pending || (confirm && !window.confirm(confirm))) return;
     setPending(true);
@@ -82,7 +85,7 @@ export function RowAction({ action, id, label, busyLabel, confirm, className = "
     setPending(false);
   };
   return <span className="inline-flex flex-col items-start gap-1">
-    <button type="button" disabled={!ready || pending} aria-busy={pending} className={className} onClick={run}>{pending ? busyLabel : label}</button>
+    <button type="button" disabled={!ready || pending} aria-busy={pending} className={`${className}${pending ? " is-pending" : ""}`} onClick={run}>{pending ? busyLabel : label}</button>
     {error && <span role="alert" className="text-xs text-da">{t.loose(error)}</span>}
   </span>;
 }

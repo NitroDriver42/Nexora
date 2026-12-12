@@ -6,6 +6,7 @@ import { useHydrated } from "@/components/useHydrated";
 import { agentAccepts } from "@/lib/connect";
 import { createEnrollmentToken, createIntegrationKey, revoke, type SecretResult } from "./actions";
 import { useT } from "@/components/I18nProvider";
+import { useActivity } from "@/components/useActivity";
 import { m } from "@/lib/i18n";
 
 const FAILED: SecretResult = { ok: false, error: m("De actie kon niet worden uitgevoerd.") };
@@ -15,6 +16,7 @@ function useSecret() {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<SecretResult | null>(null);
   const ready = useHydrated();
+  useActivity(pending);
   const run = async (action: () => Promise<SecretResult>) => {
     if (pending) return false;
     setPending(true);
@@ -55,7 +57,7 @@ export function IntegrationKeyForm() {
     <label className="flex flex-col gap-1">{t("Geldig")}
       <select name="valid" className="input w-auto" defaultValue="365"><option value="30">{t("30 dagen")}</option><option value="90">{t("90 dagen")}</option><option value="365">{t("1 jaar")}</option><option value="">{t("Tot intrekken")}</option></select>
     </label>
-    <button className="btn-primary" disabled={!ready || pending}>{pending ? t("Bezig…") : t("Sleutel maken")}</button>
+    <button className={`btn-primary${pending ? " is-pending" : ""}`} aria-busy={pending} disabled={!ready || pending}>{pending ? t("Bezig…") : t("Sleutel maken")}</button>
     {result && !result.ok && <p role="alert" className="w-full text-da">{t.loose(result.error ?? "")}</p>}
     {result?.ok && result.token && <div className="w-full min-w-0"><OneTimeSecret label={t("Nieuwe API-sleutel")} token={result.token} expiresAt={result.expiresAt} /></div>}
   </form>;
@@ -76,7 +78,7 @@ export function EnrollmentForm({ devices, origin, selected = "" }: { devices: { 
     <label className="flex flex-col gap-1">{t("Token geldig")}
       <select name="minutes" className="input w-auto" defaultValue="60"><option value="15">{t("15 minuten")}</option><option value="60">{t("1 uur")}</option><option value="1440">{t("24 uur")}</option></select>
     </label>
-    <button className="btn-primary" disabled={!ready || pending}>{pending ? t("Bezig…") : t("Enrollment-token maken")}</button>
+    <button className={`btn-primary${pending ? " is-pending" : ""}`} aria-busy={pending} disabled={!ready || pending}>{pending ? t("Bezig…") : t("Enrollment-token maken")}</button>
     {result && !result.ok && <p role="alert" className="w-full text-da">{t.loose(result.error ?? "")}</p>}
     {result?.ok && result.token && <div className="w-full min-w-0"><OneTimeSecret label={t("Enrollment-token (eenmalig)")} token={result.token} expiresAt={result.expiresAt}>
       <p className="mt-3 font-medium">{t("Windows-agent")}</p>

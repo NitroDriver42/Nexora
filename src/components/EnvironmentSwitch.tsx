@@ -5,6 +5,8 @@ import { switchDestination, type Environment } from "@/lib/environment";
 import { switchEnvironment } from "@/app/(app)/environment-actions";
 import { useHydrated } from "./useHydrated";
 import { useT } from "./I18nProvider";
+import { useActivity } from "./useActivity";
+import { Spinner } from "./Loader";
 
 /** Wisselt tussen productie en de demo-omgeving (een aparte organisatie, ADR 0001). */
 export default function EnvironmentSwitch({ current }: { current: Environment }) {
@@ -12,6 +14,7 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
   const [error, setError] = useState<string | null>(null);
   const ready = useHydrated();
   const t = useT();
+  useActivity(pending);
 
   const select = (next: Environment) => {
     if (next === current || pending) return;
@@ -36,7 +39,7 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
         {button("demo", t("Demo"))}
         {button("production", t("Productie"))}
       </div>
-      {pending && <p role="status" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md border border-ln bg-sf px-3 py-2 text-xs text-mu">{t("Bezig met wisselen… De eerste keer wordt de demo-omgeving aangemaakt; dat duurt enkele seconden.")}</p>}
+      {pending && <p role="status" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md border border-ln bg-sf px-3 py-2 text-xs text-mu"><Spinner className="mr-1.5" />{t("Bezig met wisselen… De eerste keer wordt de demo-omgeving aangemaakt; dat duurt enkele seconden.")}</p>}
       {error && <p role="alert" className="absolute right-0 top-full z-10 mt-1 w-64 rounded-md bg-das px-3 py-2 text-xs text-da">{error}</p>}
     </div>
   );

@@ -5,6 +5,8 @@ import AeroDefs from "@/components/AeroDefs";
 import { currentThemeMode } from "@/lib/theme-server";
 import { currentLocale, getT } from "@/lib/i18n/server";
 import I18nProvider from "@/components/I18nProvider";
+import RouteLoader from "@/components/RouteLoader";
+import { Suspense } from "react";
 // IBM Plex, meegeleverd via @fontsource (OFL-1.1): geen verzoeken naar een externe dienst (ADR 0018).
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
@@ -30,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* De browser verbergt het nonce-attribuut na het laden; zonder deze vlag meldt React ten onrechte een verschil. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body><AeroDefs /><I18nProvider locale={locale}>{children}</I18nProvider></body>
+      <body><AeroDefs /><I18nProvider locale={locale}>{children}<Suspense fallback={null}><RouteLoader /></Suspense></I18nProvider></body>
     </html>
   );
 }
