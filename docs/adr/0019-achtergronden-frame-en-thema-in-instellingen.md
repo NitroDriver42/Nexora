@@ -1,6 +1,6 @@
 # ADR 0019: Achtergronden, frame en thema in Instellingen (Layout Update 2.0)
 
-Status: uitgevoerd (2026-12-12) op branch `layout-update-2`. Bouwt voort op ADR 0018 (Meetstaat). ADR 0003 (één stijl, drie modi) blijft gelden.
+Status: goedgekeurd en gemerged in `main` (2026-12-12). Bouwt voort op ADR 0018 (Meetstaat). ADR 0003 (één stijl, drie modi) blijft gelden.
 
 ## Context
 Na de Layout Update bestond NEXORA vooral uit panelen op een vlakke achtergrond. De gebruiker vroeg om meer diepte en een herkenbare identiteit:
