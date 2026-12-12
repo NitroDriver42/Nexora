@@ -58,28 +58,28 @@ export default async function SoftwareInventory({ searchParams }: { searchParams
 
   return (
     <div className="space-y-4">
-      <div className="page-heading"><div><h2>Software-inventaris</h2><p className="text-sm text-mu">Software die daadwerkelijk via de agent is geïnventariseerd; handmatige workloads staan bij Apparaten.</p></div><span className="tag">{count} installaties</span></div>
-      <form className="grid gap-2 rounded-xl border border-ln bg-sf p-3 sm:grid-cols-2 xl:grid-cols-6">
-        <input name="q" defaultValue={q} maxLength={100} className="input xl:col-span-2" placeholder="Zoek naam, fabrikant, versie…" aria-label="Zoek software" />
+      <div className="page-sub"><div><h2>Software-inventaris</h2><p>Software die daadwerkelijk via de agent is geïnventariseerd; handmatige workloads staan bij Apparaten.</p></div><span className="text-sm text-mu"><span className="mono text-ink">{count}</span> installaties</span></div>
+      <form className="filter-bar sm:grid-cols-2 xl:grid-cols-[minmax(12rem,2fr)_repeat(4,minmax(0,1fr))_auto]" role="search" aria-label="Software filteren">
+        <input name="q" defaultValue={q} maxLength={100} className="input" placeholder="Zoek naam, fabrikant, versie…" aria-label="Zoek software" />
         <input name="publisher" defaultValue={publisher} maxLength={100} className="input" placeholder="Fabrikant" aria-label="Filter fabrikant" />
         <input name="category" defaultValue={category} maxLength={100} className="input" placeholder="Categorie" aria-label="Filter categorie" />
         <input name="version" defaultValue={version} maxLength={100} className="input" placeholder="Versie" aria-label="Filter versie" />
         <select name="component" defaultValue={component} className="input" aria-label="Filter apparaat">
           <option value="">Alle apparaten</option>{devices.map((device) => <option value={device.id} key={device.id}>{device.name}</option>)}
         </select>
-        <button className="btn-primary sm:col-span-2 xl:col-span-6">Filter</button>
+        <button className="btn justify-center">Filter</button>
       </form>
-      <section className="card overflow-x-auto p-0">
-        <table className="w-full min-w-[820px]"><thead><tr>
-          <th className="th">Software</th><th className="th">Fabrikant</th><th className="th">Versie</th><th className="th">Categorie</th><th className="th">Apparaat</th><th className="th">Laatst gedetecteerd</th>
+      <section className="panel overflow-x-auto">
+        <table className="data-table min-w-[820px]"><thead><tr>
+          <th scope="col">Software</th><th scope="col">Fabrikant</th><th scope="col">Versie</th><th scope="col">Categorie</th><th scope="col">Apparaat</th><th scope="col" className="num">Laatst gezien</th>
         </tr></thead><tbody>
           {programs.map((program) => <tr key={program.id}>
-            <td className="td"><Link href={`/infrastructure/software/${program.id}`} className="font-bold text-ac hover:underline">{program.name}</Link></td>
-            <td className="td">{program.publisher ?? "—"}</td><td className="td">{program.version ?? "—"}</td><td className="td">{program.category ?? "Niet geclassificeerd"}</td>
-            <td className="td"><Link href={`/infrastructure/environment/${program.component_id}`} className="text-ac hover:underline">{names.get(program.component_id) ?? "Onbekend apparaat"}</Link></td>
-            <td className="td">{new Date(program.inventoried_at).toLocaleString("nl-NL")}</td>
+            <td><Link href={`/infrastructure/software/${program.id}`} className="font-medium">{program.name}</Link></td>
+            <td>{program.publisher ?? <span className="text-mu">—</span>}</td><td className="mono">{program.version ?? "—"}</td><td>{program.category ?? <span className="text-mu">Niet geclassificeerd</span>}</td>
+            <td><Link href={`/infrastructure/environment/${program.component_id}`} className="mono">{names.get(program.component_id) ?? "Onbekend apparaat"}</Link></td>
+            <td className="num"><time className="mono text-mu" dateTime={program.inventoried_at}>{new Date(program.inventoried_at).toLocaleString("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" })}</time></td>
           </tr>)}
-          {!programs.length && <tr><td className="td text-mu" colSpan={6}>Geen software gevonden voor deze filters.</td></tr>}
+          {!programs.length && <tr><td className="text-mu" colSpan={6}>Geen software gevonden voor deze filters.</td></tr>}
         </tbody></table>
       </section>
       {totalPages > 1 && <nav className="flex items-center justify-between text-sm" aria-label="Softwarepagina's">

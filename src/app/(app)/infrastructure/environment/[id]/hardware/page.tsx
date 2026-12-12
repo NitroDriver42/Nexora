@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContext } from "@/lib/org";
 import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
-import { canEdit, STATUS } from "@/lib/types";
+import { HEALTH, toHealth } from "@/lib/health";
+import { canEdit } from "@/lib/types";
 import { updateManualHardware } from "@/app/(app)/hardware/actions";
 
 type JsonRecord = Record<string, unknown>;
@@ -57,7 +58,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
   </section>;
 
   const [componentResult, softwareResult, scansResult, agentResult] = await Promise.all([
-    supabase.from("components").select("id, name, hostname, vendor, model, os_or_version, status, last_seen_at")
+    supabase.from("device_overview").select("id, name, hostname, vendor, model, os_or_version, health, last_seen_at")
       .eq("org_id", orgId).eq("id", id).maybeSingle(),
     supabase.from("software_inventory").select("id, name, publisher, version, install_date, install_location, category, inventoried_at")
       .eq("org_id", orgId).eq("component_id", id).order("name"),
@@ -127,7 +128,7 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
         <section id="overzicht" className="card">
           <p className="section-kicker">Overzicht</p><h3 className="font-semibold">Apparaatstatus</h3>
           <SpecList entries={[
-            ["Status", STATUS[component.status] ?? component.status],
+            ["Status", HEALTH[toHealth(component.health)].label],
             ["Laatst bijgewerkt", formatDate(hardware.last_scanned_at ?? hardware.updated_at)],
             ["Besturingssysteem", [system.operatingSystem, system.osVersion, system.osBuild].filter(Boolean).map(text).join(" ")],
             ["Systeemarchitectuur", text(system.architecture)],

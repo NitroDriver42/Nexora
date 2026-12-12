@@ -7,7 +7,7 @@ export default function Brand({ className = "" }: BrandProps) {
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
       <svg
         aria-hidden="true"
-        className="h-7 w-7 shrink-0"
+        className="brand-mark h-7 w-7 shrink-0"
         viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

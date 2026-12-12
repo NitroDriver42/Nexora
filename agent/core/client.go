@@ -64,7 +64,15 @@ func NewClient(server string) (*Client, error) {
 	}}, nil
 }
 
+var (
+	// ErrRefused: de sleutel is ingetrokken of heeft geen toegang.
+	ErrRefused = errors.New("toegang geweigerd")
+	// ErrRejected: de server kan dit bericht nooit aannemen; opnieuw sturen heeft geen zin.
+	ErrRejected = errors.New("bericht geweigerd")
+)
+
 type reply struct {
+	raw     []byte
 	status  int
 	header  http.Header
 	body    map[string]any
@@ -86,8 +94,8 @@ func (c *Client) post(ctx context.Context, path, credential string, body []byte)
 		return nil, err
 	}
 	defer res.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 64_000))
-	r := &reply{status: res.StatusCode, header: res.Header}
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	r := &reply{status: res.StatusCode, header: res.Header, raw: raw}
 	_ = json.Unmarshal(raw, &r.body)
 	r.message = fmt.Sprintf("HTTP %d", res.StatusCode)
 	if text, ok := r.body["error"].(string); ok {
@@ -97,6 +105,27 @@ func (c *Client) post(ctx context.Context, path, credential string, body []byte)
 		r.message += clip(strings.ReplaceAll(fmt.Sprintf(" %v", details), "\n", " "), 400)
 	}
 	return r, nil
+}
+
+// Call stuurt JSON met de apparaatsleutel en leest het antwoord in out. Een geweigerde sleutel geeft ErrRefused.
+func (c *Client) Call(ctx context.Context, path, credential string, in, out any) error {
+	body, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	r, err := c.post(ctx, path, credential, body)
+	if err != nil {
+		return err
+	}
+	switch r.status {
+	case http.StatusOK:
+		return json.Unmarshal(r.raw, out)
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return fmt.Errorf("%w: %s", ErrRefused, r.message)
+	case http.StatusBadRequest, http.StatusRequestEntityTooLarge:
+		return fmt.Errorf("%w: %s", ErrRejected, r.message)
+	}
+	return errors.New(r.message)
 }
 
 func (r *reply) serverTime() time.Time {

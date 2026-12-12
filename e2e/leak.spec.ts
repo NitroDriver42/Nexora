@@ -10,9 +10,9 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const ROUTES = [
-  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/hardware",
-  "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history",
-  "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
+  "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/environment?status=unmeasured", "/infrastructure/hardware",
+  "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history", "/infrastructure/history?soort=change", "/infrastructure/history?soort=event&q=CANARY", "/api/search?q=CANARY", "/api/search?q=LT-UTR", "/api/live",
+  "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
   "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
@@ -69,7 +69,11 @@ test.describe("lektest demo en productie", () => {
   test("geen enkele route toont gegevens van de andere omgeving", async ({ page }) => {
     const data = await seed();
     const consoleErrors: string[] = [];
-    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    page.on("console", (message) => { 
+      // Een apparaat uit de andere omgeving hoort een 404 te geven; elke andere fout telt.
+      const foreign = [data.demoDevice, data.prodDevice].some((id) => message.location().url.includes(id)) && message.text().includes("404");
+      if (message.type() === "error" && !foreign) consoleErrors.push(message.text());
+    });
 
     await page.goto("/login");
     await page.getByLabel("E-mailadres").fill(data.email);

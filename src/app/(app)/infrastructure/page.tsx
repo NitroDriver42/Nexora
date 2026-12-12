@@ -1,74 +1,80 @@
 import Link from "next/link";
-import MetricChart from "@/components/MetricChart";
+import Status, { eventSeverity } from "@/components/Status";
+import type { Health } from "@/lib/health";
 import { getContext } from "@/lib/org";
-import { seriesFor } from "@/lib/monitoring";
 import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import EmptyProduction from "@/components/EmptyProduction";
-import { STATUS, TYPES, type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
+import { type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
 
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
-type ComponentSummary = Pick<Component, "id" | "name" | "type" | "status">;
+type ComponentSummary = Pick<Component, "id" | "name" | "type">;
 
-function Stat({ label, value, href, note }: { label: string; value: number | string; href: string; note: string }) {
+function Stat({ label, value, href, note, tone = "" }: { label: string; value: number | string; href: string; note: string; tone?: "" | "critical" | "warning" }) {
   return (
-    <Link href={href} className="stat-card block transition-colors hover:border-ac">
+    <Link href={href} className={`stat-card ${tone}`}>
       <div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div>
     </Link>
   );
 }
 
-function dateLabel(value: string): string {
-  return new Date(value).toLocaleString("nl-NL");
+const TZ = "Europe/Amsterdam";
+const clock = (value: string) => new Date(value).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const day = (value: string) => new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short", timeZone: TZ });
+const when = (value: string) => new Date(value).toDateString() === new Date().toDateString() ? clock(value) : day(value);
+const pct = (value: number) => `${value.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}%`;
+
+/** Een smalle meter: de waarde als balk tot 100%, oranje vanaf 80, rood vanaf 90. Het getal staat ernaast. */
+function Meter({ value }: { value: number | undefined }) {
+  if (value === undefined) return <span className="text-mu">—</span>;
+  const tone = value >= 90 ? "var(--da)" : value >= 80 ? "var(--wa)" : "var(--chart-1)";
+  return <span className="meter"><span className="meter-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: tone }} /></span><span className="mono">{pct(value)}</span></span>;
 }
 
 export default async function InfrastructureOverview() {
   const { supabase, orgId, role, environment } = await getContext();
   const componentResult = await supabase.from("components")
-    .select("id,name,type,status", { count: "exact" })
+    .select("id,name,type", { count: "exact" })
     .eq("org_id", orgId).order("name");
   if (componentResult.error) throw new Error(componentResult.error.message);
   const components = (componentResult.data ?? []) as ComponentSummary[];
   const componentIds = components.map((item) => item.id);
 
+  const healthCount = (health: Health) => supabase.from("device_overview").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("health", health);
   const categories = HARDWARE_CATEGORIES.map((item) => item.value);
-  const [hardwareResults, softwareResult, agentResult, watchedResult, onlineResult, scansResult, eventsResult, samplesResult, connectionResult, activeResult, offlineResult] = await Promise.all([
+  const [hardwareResults, softwareResult, agentResult, onlineResult, offlineResult, unmeasuredResult, scansResult, eventsResult, samplesResult, connectionResult] = await Promise.all([
     Promise.all(categories.map((category) => supabase.from("hardware_inventory")
       .select("id", { count: "exact", head: true })
       .eq("org_id", orgId).eq("category", category))),
     supabase.from("software_inventory").select("id", { count: "exact", head: true })
       .eq("org_id", orgId),
     supabase.rpc("agent_overview", { p_org: orgId }),
-    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId),
-    supabase.from("monitoring_states").select("component_id", { count: "exact", head: true }).eq("org_id", orgId).eq("state", "online"),
+    healthCount("online"), healthCount("offline"), healthCount("unmeasured"),
     componentIds.length
       ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("scanned_at", { ascending: false }).limit(8)
+          .eq("org_id", orgId).order("scanned_at", { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("infrastructure_events").select("id, component_id, event_type, severity, message, source, created_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("created_at", { ascending: false }).limit(8)
+          .eq("org_id", orgId).not("component_id", "is", null).order("created_at", { ascending: false }).limit(8)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("metric_samples").select("id, component_id, metric, value, unit, source, recorded_at")
-          .eq("org_id", orgId).in("component_id", componentIds).order("recorded_at", { ascending: false }).limit(1000)
+          .eq("org_id", orgId).order("recorded_at", { ascending: false }).limit(1000)
       : Promise.resolve({ data: [], error: null }),
     componentIds.length
       ? supabase.from("topology_connections").select("id", { count: "exact", head: true })
-          .eq("org_id", orgId).in("source_component_id", componentIds).in("target_component_id", componentIds)
+          .eq("org_id", orgId)
       : Promise.resolve({ count: 0, error: null }),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "active"),
-    supabase.from("components").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "offline"),
   ]);
   for (const result of hardwareResults) if (result.error) throw new Error(result.error.message);
   if (softwareResult.error) throw new Error(softwareResult.error.message);
   if (agentResult.error) throw new Error(agentResult.error.message);
-  if (watchedResult.error) throw new Error(watchedResult.error.message);
   if (onlineResult.error) throw new Error(onlineResult.error.message);
   if (scansResult.error) throw new Error(scansResult.error.message);
   if (eventsResult.error) throw new Error(eventsResult.error.message);
   if (samplesResult.error) throw new Error(samplesResult.error.message);
   if (connectionResult.error) throw new Error(connectionResult.error.message);
-  if (activeResult.error) throw new Error(activeResult.error.message);
+  if (unmeasuredResult.error) throw new Error(unmeasuredResult.error.message);
   if (offlineResult.error) throw new Error(offlineResult.error.message);
 
   const hardwareCounts = new Map(categories.map((category, index) => [category, hardwareResults[index].count ?? 0]));
@@ -78,72 +84,94 @@ export default async function InfrastructureOverview() {
   const events = (eventsResult.data ?? []) as MonitoringEvent[];
   const warningCount = events.filter((event) => event.severity === "warning" || event.severity === "critical").length;
   const samples = (samplesResult.data ?? []) as MetricSample[];
-  const chartSeries = components.flatMap((component, index) => seriesFor(
-    samples.filter((sample) => sample.component_id === component.id),
-    [
-      { key: "cpu_percent", label: `${component.name} · CPU`, color: ["#087eae", "#a83b56", "#675ba2"][index % 3] },
-      { key: "memory_percent", label: `${component.name} · RAM`, color: ["#249a70", "#b45e12", "#427694"][index % 3] },
-    ],
-  ));
+  // Laatste CPU- en geheugenmeting per apparaat (de metingen staan nieuwste eerst), de drukste bovenaan.
+  const latest = new Map<string, { cpu?: number; memory?: number; at: string }>();
+  for (const sample of samples) {
+    if (sample.metric !== "cpu_percent" && sample.metric !== "memory_percent") continue;
+    const entry = latest.get(sample.component_id) ?? { at: sample.recorded_at };
+    if (sample.metric === "cpu_percent" && entry.cpu === undefined) entry.cpu = Number(sample.value);
+    if (sample.metric === "memory_percent" && entry.memory === undefined) entry.memory = Number(sample.value);
+    latest.set(sample.component_id, entry);
+  }
+  const busiest = [...latest.entries()].filter(([id]) => componentNames[id])
+    .sort((a, b) => (b[1].cpu ?? -1) - (a[1].cpu ?? -1) || (b[1].memory ?? -1) - (a[1].memory ?? -1)).slice(0, 10);
   const deviceCounts = [
     ["Servers", hardwareCounts.get("server") ?? 0],
-    ["Laptops & desktops", (hardwareCounts.get("laptop") ?? 0) + (hardwareCounts.get("desktop") ?? 0)],
-    ["Network devices", ["network_switch", "router", "firewall", "access_point"].reduce((sum, category) => sum + (hardwareCounts.get(category as typeof categories[number]) ?? 0), 0)],
-    ["Virtual machines", hardwareCounts.get("virtual_machine") ?? 0],
-    ["Storage", hardwareCounts.get("nas") ?? 0],
+    ["Laptops en desktops", (hardwareCounts.get("laptop") ?? 0) + (hardwareCounts.get("desktop") ?? 0)],
+    ["Netwerkapparatuur", ["network_switch", "router", "firewall", "access_point"].reduce((sum, category) => sum + (hardwareCounts.get(category as typeof categories[number]) ?? 0), 0)],
+    ["Virtuele machines", hardwareCounts.get("virtual_machine") ?? 0],
+    ["Opslag", hardwareCounts.get("nas") ?? 0],
   ] as const;
   const maxDevices = Math.max(1, ...deviceCounts.map(([, count]) => count));
-  const active = activeResult.count ?? 0;
-  const offline = offlineResult.count ?? 0;
   const totalComponents = componentResult.count ?? components.length;
 
+  const offline = offlineResult.count ?? 0;
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-ln bg-sf px-4 py-3 text-sm text-mu">
-        {environment === "demo"
-          ? "Alle cijfers hieronder komen uit de fictieve demo-inventaris en gesimuleerde metingen."
-          : "Alle cijfers hieronder komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een geregistreerd apparaat is niet automatisch online.
-      </div>
+    <div className="space-y-6">
       {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
-      <section>
-        <p className="section-kicker">Momentopname</p>
-        <div className="stat-grid">
-          <Stat label="Hardwarecomponenten" value={hardwareTotal} note="Geregistreerde hardware" href="/infrastructure/environment?hardware=1" />
-          <Stat label="IT-componenten" value={totalComponents} note="Geregistreerd in deze omgeving" href="/infrastructure/environment" />
-          <Stat label="Actief gemarkeerd" value={active} note="Volgens de inventaris" href="/infrastructure/environment" />
-          <Stat label="Offline gemarkeerd" value={offline} note="Expliciet als offline geregistreerd" href="/infrastructure/environment" />
-          <Stat label="Nu online" value={onlineResult.count ?? 0} note={`Van ${watchedResult.count ?? 0} apparaten die zich melden`} href="/infrastructure/monitoring" />
-          <Stat label="Software-installaties" value={softwareResult.count ?? 0} note="Geregistreerde software-installaties" href="/infrastructure/software" />
-          <Stat label="Aangesloten apparaten" value={agentResult.data?.length ?? 0} note="Met een eigen sleutel" href="/infrastructure/discovery" />
-          <Stat label="Waarschuwingen" value={warningCount} note="In de meest recente gebeurtenissen" href="/infrastructure/history" />
-          <Stat label="Netwerkverbindingen" value={connectionResult.count ?? 0} note="Fysieke en logische verbindingen" href="/infrastructure/network" />
-        </div>
-      </section>
-      <div className="grid gap-3 xl:grid-cols-2">
-        <section className="card">
-          <p className="section-kicker">Verdeling</p><h2>Hardware per categorie</h2>
-          {deviceCounts.map(([label, count]) => <div className="distribution-row" key={label}>
-            <span>{label}</span><div className="distribution-track"><i style={{ width: `${(count / maxDevices) * 100}%` }} /></div><b>{count}</b>
-          </div>)}
-          <p className="mt-2 text-xs text-mu">{TYPES.server} en netwerkcategorieën zijn gegroepeerd uit de hardware-inventaris.</p>
-        </section>
-        <MetricChart title="Recente CPU- en RAM-metingen" unit="%" series={chartSeries} componentNames={componentNames} />
-        <section className="card">
-          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Detectie</p><h2>Laatste inventarisaties</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/discovery">Aangesloten apparaten</Link></div>
-          <div className="activity-list">{scans.map((scan) => <Link className="activity-row" href={`/infrastructure/environment/${scan.component_id}`} key={scan.id}>
-            <span className="status-dot" /><span><b>{componentNames[scan.component_id]}</b><small>{dateLabel(scan.scanned_at)} · {scan.software_count} software-items · {inventorySource(scan.source)}</small></span>
-          </Link>)}
-            {!scans.length && <p className="text-sm text-mu">Er zijn nog geen inventarisaties opgeslagen.</p>}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section aria-labelledby="inventaris-kop">
+          <div className="section-head"><h2 id="inventaris-kop">Inventaris</h2><span className="section-meta">wat is vastgelegd</span></div>
+          <div className="stat-grid">
+            <Stat label="Apparaten" value={totalComponents} note="in deze omgeving" href="/infrastructure/environment" />
+            <Stat label="Hardware" value={hardwareTotal} note="geregistreerde onderdelen" href="/infrastructure/environment?hardware=1" />
+            <Stat label="Software" value={softwareResult.count ?? 0} note="installaties" href="/infrastructure/software" />
+            <Stat label="Verbindingen" value={connectionResult.count ?? 0} note="fysiek en logisch" href="/infrastructure/network" />
           </div>
         </section>
-        <section className="card">
-          <div className="flex items-center justify-between gap-2"><div><p className="section-kicker">Activity</p><h2>Recente infrastructuurwijzigingen</h2></div><Link className="text-sm text-ac hover:underline" href="/infrastructure/history">Volledige historie</Link></div>
-          <div className="activity-list">{events.map((event) => <Link className="activity-row" href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"} key={event.id}>
-            <span className={`status-dot ${event.severity === "critical" ? "is-critical" : event.severity === "warning" ? "is-warning" : ""}`} />
-            <span><b>{event.message}</b><small>{event.component_id ? componentNames[event.component_id] ?? "Apparaat" : "Infrastructuur"} · {dateLabel(event.created_at)}</small></span>
-          </Link>)}
-            {!events.length && <p className="text-sm text-mu">Er zijn nog geen infrastructuurgebeurtenissen.</p>}
+        <section aria-labelledby="meting-kop">
+          <div className="section-head"><h2 id="meting-kop">Meting</h2><span className="section-meta">{environment === "demo" ? "volgens de demodata" : "alleen gemeten status"}</span></div>
+          <div className="stat-grid">
+            <Stat label="Online" value={onlineResult.count ?? 0} note="gemeten" href="/infrastructure/environment?status=online" />
+            <Stat label="Offline" value={offline} note="gemeten" tone={offline ? "critical" : ""} href="/infrastructure/environment?status=offline" />
+            <Stat label="Niet gemeten" value={unmeasuredResult.count ?? 0} note="geen agent, API of collector" href="/infrastructure/environment?status=unmeasured" />
+            <Stat label="Aangesloten" value={agentResult.data?.length ?? 0} note="met een eigen sleutel" href="/infrastructure/discovery" />
+            <Stat label="Waarschuwingen" value={warningCount} note="in recente gebeurtenissen" tone={warningCount ? "warning" : ""} href="/infrastructure/history" />
           </div>
+        </section>
+      </div>
+      <p className="text-xs text-mu">{environment === "demo"
+        ? "Alle cijfers komen uit de fictieve demo-inventaris en gesimuleerde metingen."
+        : "Alle cijfers komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een apparaat telt pas als online wanneer dat is gemeten.</p>
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section className="panel" aria-labelledby="belasting-kop">
+          <div className="panel-head"><h2 id="belasting-kop">Hoogste belasting<span className="count">{busiest.length}</span></h2><Link href="/infrastructure/monitoring">Monitoring</Link></div>
+          {busiest.length ? <div className="overflow-x-auto"><table className="data-table">
+            <thead><tr><th scope="col">Apparaat</th><th scope="col">CPU</th><th scope="col">Geheugen</th><th scope="col" className="num hide-sm">Gemeten</th></tr></thead>
+            <tbody>{busiest.map(([id, value]) => <tr key={id} data-sev={(value.cpu ?? 0) >= 90 || (value.memory ?? 0) >= 90 ? "critical" : (value.cpu ?? 0) >= 80 || (value.memory ?? 0) >= 80 ? "warning" : undefined}>
+              <td><Link href={`/infrastructure/environment/${id}`} className="mono">{componentNames[id]}</Link></td>
+              <td><Meter value={value.cpu} /></td>
+              <td><Meter value={value.memory} /></td>
+              <td className="num hide-sm"><time className="mono text-mu" dateTime={value.at}>{when(value.at)}</time></td>
+            </tr>)}</tbody>
+          </table></div> : <p className="panel-body text-sm text-mu">Nog geen CPU- of geheugenmetingen.</p>}
+        </section>
+        <section className="panel" aria-labelledby="categorie-kop">
+          <div className="panel-head"><h2 id="categorie-kop">Hardware per categorie</h2><Link href="/infrastructure/environment?hardware=1">Hardware</Link></div>
+          <div className="px-4 py-1">{deviceCounts.map(([label, count]) => <div className="distribution-row" key={label}>
+            <span>{label}</span><div className="distribution-track" aria-hidden="true"><i style={{ width: `${(count / maxDevices) * 100}%` }} /></div><b>{count}</b>
+          </div>)}</div>
+          <p className="border-t border-ln px-4 py-2 text-xs text-mu">Servers en netwerkapparatuur zijn gegroepeerd uit de hardware-inventaris.</p>
+        </section>
+      </div>
+
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <section className="panel" aria-labelledby="wijzigingen-kop">
+          <div className="panel-head"><h2 id="wijzigingen-kop">Recente gebeurtenissen</h2><Link href="/infrastructure/history">Volledige geschiedenis</Link></div>
+          {events.length ? <ul className="feed">{events.map((event) => <li key={event.id}>
+            <time dateTime={event.created_at}>{when(event.created_at)}</time>
+            <span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span>
+            <span><Link href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"}>{event.message}</Link><small>{event.component_id ? componentNames[event.component_id] ?? "Apparaat" : "Infrastructuur"}</small></span>
+          </li>)}</ul> : <p className="panel-body text-sm text-mu">Er zijn nog geen infrastructuurgebeurtenissen.</p>}
+        </section>
+        <section className="panel" aria-labelledby="scans-kop">
+          <div className="panel-head"><h2 id="scans-kop">Laatste inventarisaties</h2><Link href="/infrastructure/discovery">Aangesloten apparaten</Link></div>
+          {scans.length ? <ul className="feed">{scans.map((scan) => <li key={scan.id}>
+            <time dateTime={scan.scanned_at}>{when(scan.scanned_at)}</time>
+            <span className="node"><Status severity="info" label={null} /></span>
+            <span><Link href={`/infrastructure/environment/${scan.component_id}`}>{componentNames[scan.component_id]}</Link><small>{scan.software_count} software-items · {inventorySource(scan.source)}</small></span>
+          </li>)}</ul> : <p className="panel-body text-sm text-mu">Er zijn nog geen inventarisaties opgeslagen.</p>}
         </section>
       </div>
     </div>

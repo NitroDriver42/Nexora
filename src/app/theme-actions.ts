@@ -15,7 +15,7 @@ async function writeThemeCookie(mode: ThemeMode) {
  * gebruiker is ingelogd, in diens profiel zodat de keuze meegaat naar andere apparaten.
  */
 export async function setThemeMode(mode: ThemeMode): Promise<ActionResult> {
-  if (!THEME_MODES.includes(mode)) return { ok: false, error: "Kies Systeem, Licht of Donker." };
+  if (!THEME_MODES.includes(mode)) return { ok: false, error: "Kies Systeem, Licht, Donker of Windows Vista Aero." };
   await writeThemeCookie(mode);
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();

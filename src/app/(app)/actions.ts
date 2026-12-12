@@ -4,8 +4,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/org";
+import type { Environment } from "@/lib/environment";
 import { flashError } from "@/lib/flash";
 import { logError } from "@/lib/log";
+import { canSetStatus } from "@/lib/health";
 import { ALLOWED, friendlyDbError, isUuid, validIp, validMac, validCidr } from "@/lib/validate";
 import { canEdit, TYPES, type Role } from "@/lib/types";
 import { z } from "zod";
@@ -31,7 +33,7 @@ function dbMessage(error: { message?: string; code?: string }) {
 async function check(error: { message?: string; code?: string } | null) {
   if (error) await flashError(dbMessage(error));
 }
-async function tryEditor(): Promise<{ supabase: Awaited<ReturnType<typeof getContext>>["supabase"]; orgId: string; role: Role } | ActionResult> {
+async function tryEditor(): Promise<{ supabase: Awaited<ReturnType<typeof getContext>>["supabase"]; orgId: string; role: Role; environment: Environment } | ActionResult> {
   try { const ctx = await getContext(); if (!canEdit(ctx.role)) return { ok: false, error: "Je hebt alleen leesrechten." }; return ctx; }
   catch (error) { return { ok: false, error: "De actie kon niet worden uitgevoerd." }; }
 }
@@ -39,6 +41,7 @@ function refresh() {
   for (const path of ["/dashboard", "/infrastructure/environment", "/topology", "/risks", "/automation"]) revalidatePath(path);
   revalidatePath("/", "layout");
 }
+const OFFLINE_IS_MEASURED = "Offline volgt uit metingen en kun je niet met de hand kiezen.";
 function nameValid(name: string, max = 120) { return name.length >= 1 && name.length <= max; }
 
 export type TopologyDevicePayload = {
@@ -97,6 +100,7 @@ export async function createTopologyComponent(payload: TopologyDevicePayload): P
   if (!("orgId" in ctx)) return ctx;
   const parsed = topologyDeviceSchema.safeParse(payload);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "De apparaatgegevens zijn ongeldig." };
+  if (!canSetStatus(ctx.environment, parsed.data.status)) return { ok: false, error: OFFLINE_IS_MEASURED };
   const result = await ctx.supabase.rpc("create_topology_component", {
     p_payload: { ...parsed.data, orgId: ctx.orgId },
   });
@@ -113,6 +117,7 @@ export async function updateComponent(form: FormData) {
   if (!validMac(mac)) await flashError("Het MAC-adres is ongeldig.");
   const status = value(form, "status"), criticality = value(form, "criticality");
   if (!ALLOWED.status.has(status) || !ALLOWED.criticality.has(criticality)) return flashError("Status of kritiekniveau is ongeldig.");
+  if (!canSetStatus(ctx.environment, status)) return flashError(OFFLINE_IS_MEASURED);
   const { error } = await ctx.supabase.from("components").update({ owner_name: value(form, "owner") || null, os_or_version: value(form, "version") || null, criticality, status, is_outdated: form.get("outdated") === "on", cert_expires_on: value(form, "cert") || null, hostname: value(form, "hostname") || null, ip_address: ip, mac_address: mac, location: value(form, "location") || null, description: value(form, "description") || null, vendor: value(form, "vendor") || null, model: value(form, "model") || null }).eq("id", id).eq("org_id", ctx.orgId);
   await check(error); refresh(); revalidatePath(`/infrastructure/environment/${id}`, "layout");
 }

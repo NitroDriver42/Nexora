@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +27,41 @@ func TestDpapiRoundTrip(t *testing.T) {
 	sealed[len(sealed)-1] ^= 1
 	if _, err := (dpapi{}).Open(sealed); err == nil {
 		t.Error("gewijzigde gegevens horen te worden geweigerd")
+	}
+}
+
+// Ping en ARP op het eigen adres. Met NEXORA_NEIGHBOUR (en NEXORA_ABSENT) ook op een echte buur en een leeg adres;
+// kies daarvoor iets op deze pc zelf, zoals WSL (docs/TESTEN.md).
+func TestProber(t *testing.T) {
+	p, ctx := &prober{}, context.Background()
+	ping := func(a netip.Addr) bool {
+		took, ok := p.Echo(ctx, a)
+		return ok && took > 0 && took < time.Second
+	}
+	p.OnLink(netip.MustParseAddr("10.0.0.1"))
+	if len(p.own) == 0 {
+		t.Skip("geen netwerkadapter")
+	}
+	for addr, mac := range p.own {
+		if !p.OnLink(addr) || !ping(addr) || p.MAC(ctx, addr) != mac {
+			t.Error("het eigen adres wordt niet gevonden")
+		}
+	}
+	if raw := os.Getenv("NEXORA_NEIGHBOUR"); raw != "" {
+		addr := netip.MustParseAddr(raw)
+		mac := p.MAC(ctx, addr)
+		if !p.OnLink(addr) || !regexp.MustCompile("^([0-9A-F]{2}:){5}[0-9A-F]{2}$").MatchString(mac) || !ping(addr) {
+			t.Errorf("buur niet gevonden: mac %t, ping %t", mac != "", ping(addr))
+		}
+		if want := os.Getenv("NEXORA_NEIGHBOUR_MAC"); want != "" && !strings.EqualFold(want, mac) {
+			t.Error("ARP geeft een ander MAC-adres dan de buur zelf")
+		}
+	}
+	if raw := os.Getenv("NEXORA_ABSENT"); raw != "" {
+		addr := netip.MustParseAddr(raw)
+		if !p.OnLink(addr) || p.MAC(ctx, addr) != "" || ping(addr) {
+			t.Error("een leeg adres hoort niets te geven")
+		}
 	}
 }
 

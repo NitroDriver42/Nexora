@@ -4,6 +4,7 @@
  */
 import { ALLOWED } from "@/lib/validate";
 import type { Database } from "@/lib/database.types";
+import { parseHealth, type Health } from "@/lib/health";
 import { INVENTORY } from "@/lib/routes";
 
 export const PAGE_SIZE = 50;
@@ -11,7 +12,7 @@ export const SORTS = { name: "Naam", type: "Type", status: "Status", ip_address:
 export type SortKey = keyof typeof SORTS;
 
 export type InventoryParams = {
-  q: string; type: Database["public"]["Enums"]["component_type"] | ""; status: Database["public"]["Enums"]["component_status"] | ""; location: string; hardware: boolean;
+  q: string; type: Database["public"]["Enums"]["component_type"] | ""; status: Health | ""; location: string; hardware: boolean;
   sort: SortKey; dir: "asc" | "desc"; page: number;
 };
 
@@ -20,12 +21,12 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 export function parseInventoryParams(raw: Record<string, string | string[] | undefined>): InventoryParams {
   const sort = one(raw.sort);
-  const type = one(raw.type), status = one(raw.status);
+  const type = one(raw.type);
   const page = Number.parseInt(one(raw.page), 10);
   return {
     q: one(raw.q).trim().slice(0, 100),
     type: ALLOWED.componentType.has(type) ? type : "",
-    status: ALLOWED.status.has(status) ? status : "",
+    status: parseHealth(one(raw.status)),
     location: UUID.test(one(raw.location)) ? one(raw.location).toLowerCase() : "",
     hardware: one(raw.hardware) === "1",
     sort: Object.hasOwn(SORTS, sort) ? sort as SortKey : "name",

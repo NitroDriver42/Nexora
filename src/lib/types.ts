@@ -6,7 +6,7 @@ export type Component = {
   criticality: "normal" | "high" | "critical"; owner_name: string | null; status: string;
   is_outdated: boolean; cert_expires_on: string | null; pos_x: number | null; pos_y: number | null; is_demo: boolean;
   hostname: string | null; ip_address: string | null; mac_address: string | null; location: string | null;
-  description: string | null; vendor: string | null; model: string | null;
+  description: string | null; vendor: string | null; model: string | null; collector_monitoring?: boolean;
 };
 export type Dep = { id: string; component_id: string; depends_on_id: string };
 export type TopologyConnection = {
@@ -51,10 +51,10 @@ export const TYPES: Record<string, string> = {
   storage: "Opslag", workstation: "Werkstation", virtual_machine: "Virtuele machine", container: "Container", other: "Overig",
 };
 export const CRIT: Record<string, string> = { normal: "Normaal", high: "Hoog", critical: "Kritiek" };
-export const STATUS: Record<string, string> = { active: "Online", offline: "Offline", maintenance: "Onderhoud", retired: "Buiten gebruik" };
 export const CONNECTION_TYPES: Record<string, string> = {
   ethernet: "Ethernet", fiber: "Glasvezel", wireless: "Draadloos", virtual: "Virtueel", storage: "Storage", api: "API", other: "Overig",
 };
+export const CONNECTION_STATUS: Record<string, string> = { active: "Actief", degraded: "Verstoord", offline: "Verbroken" };
 export const WORKLOAD_TYPES: Record<string, string> = {
   application: "Applicatie", service: "Service", container: "Container", virtual_machine: "Virtuele machine", database: "Database", process: "Proces", other: "Overig",
 };

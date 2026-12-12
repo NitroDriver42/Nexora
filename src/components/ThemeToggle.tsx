@@ -4,20 +4,24 @@ import { useState, useTransition } from "react";
 import { setThemeMode } from "@/app/theme-actions";
 import { THEME_LABELS, THEME_MODES, type ThemeMode } from "@/lib/theme";
 import Icon from "@/components/Icon";
+import { useHydrated } from "@/components/useHydrated";
 
-const ICONS: Record<ThemeMode, "monitor" | "sun" | "moon"> = { system: "monitor", light: "sun", dark: "moon" };
+const NOTES: Record<ThemeMode, string> = { system: "Volgt de instelling van je computer", light: "Lichte werkruimte", dark: "Donkere werkruimte", vista: "Glas, glans en aurora" };
+const ICONS: Record<ThemeMode, "monitor" | "sun" | "moon" | "window"> = { system: "monitor", light: "sun", dark: "moon", vista: "window" };
 
 function applyMode(mode: ThemeMode) {
   const root = document.documentElement;
   root.setAttribute("data-mode", mode);
   root.classList.toggle("dark", mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
+  root.classList.toggle("vista", mode === "vista");
 }
 
-/** Systeem, Licht of Donker. Wisselt direct in de pagina en slaat daarna op (cookie en profiel). */
-export default function ThemeToggle({ initial, compact = false }: { initial: ThemeMode; compact?: boolean }) {
+/** Systeem, Licht, Donker of Windows Vista Aero. Wisselt direct in de pagina en slaat daarna op (cookie en profiel). */
+export default function ThemeToggle({ initial }: { initial: ThemeMode }) {
   const [mode, setMode] = useState<ThemeMode>(initial);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const ready = useHydrated();
 
   function choose(next: ThemeMode) {
     setMode(next);
@@ -29,10 +33,12 @@ export default function ThemeToggle({ initial, compact = false }: { initial: The
     });
   }
 
-  return <div className={compact ? "segmented segmented-compact" : "segmented-wrap"}>
-    <div role="radiogroup" aria-label="Weergave" className="segmented">
-      {THEME_MODES.map((item) => <button key={item} type="button" role="radio" aria-checked={mode === item} onClick={() => choose(item)} title={compact ? THEME_LABELS[item] : undefined}>
-        <Icon name={ICONS[item]} />{compact ? <span className="sr-only">{THEME_LABELS[item]}</span> : <span>{THEME_LABELS[item]}</span>}
+  return <div>
+    <div role="radiogroup" aria-label="Weergave" className="theme-choice">
+      {THEME_MODES.map((item) => <button key={item} type="button" role="radio" aria-checked={mode === item} disabled={!ready} onClick={() => choose(item)} className="theme-option">
+        <span className={`theme-swatch is-${item}`} aria-hidden="true"><span className="theme-swatch-top" /><span className="theme-swatch-side" /><span className="theme-swatch-panel" /></span>
+        <span className="theme-option-label"><Icon name={ICONS[item]} />{THEME_LABELS[item]}</span>
+        <span className="theme-option-note">{NOTES[item]}</span>
       </button>)}
     </div>
     {error && <p role="alert" className="mt-2 text-xs text-da">{error}</p>}

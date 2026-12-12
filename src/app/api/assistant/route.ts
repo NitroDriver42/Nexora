@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { HEALTH, toHealth } from "@/lib/health";
 import { getContextOrNull } from "@/lib/org";
 import { logError } from "@/lib/log";
 import type { Component, Dep, Finding } from "@/lib/types";
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
 
   const { supabase, orgId } = ctx;
   const [c, d, f] = await Promise.all([
-    supabase.from("components").select("id,name,type,os_or_version,criticality,owner_name,status").eq("org_id", orgId),
+    supabase.from("device_overview").select("id,name,type,os_or_version,criticality,owner_name,health").eq("org_id", orgId),
     supabase.from("dependencies").select("component_id,depends_on_id").eq("org_id", orgId),
     supabase.from("risk_findings").select("component_id,priority,title,recommendation").eq("org_id", orgId),
   ]);
@@ -43,12 +44,12 @@ export async function POST(req: Request) {
     await logError("ai.context_load_failed", failed);
     return NextResponse.json({ error: "De gegevens voor de AI-assistent konden niet worden geladen." }, { status: 503 });
   }
-  const comps = (c.data ?? []) as Component[];
+  const comps = c.data ?? [];
   const visibleIds = new Set(comps.map((component) => component.id));
   const nm = (id: string) => comps.find((x) => x.id === id)?.name;
   // Privacy: alleen wat nodig is. Geen IP-adressen, hostnamen of vrije tekstvelden naar de AI-aanbieder.
   const data = {
-    componenten: comps.map((x) => ({ naam: x.name, type: x.type, versie: x.os_or_version, kritiek: x.criticality, heeft_eigenaar: !!x.owner_name, status: x.status })),
+    componenten: comps.map((x) => ({ naam: x.name, type: x.type, versie: x.os_or_version, kritiek: x.criticality, heeft_eigenaar: !!x.owner_name, status: HEALTH[toHealth(x.health)].label })),
     afhankelijkheden: ((d.data ?? []) as Dep[])
       .filter((x) => visibleIds.has(x.component_id) && visibleIds.has(x.depends_on_id))
       .map((x) => `${nm(x.component_id)} hangt af van ${nm(x.depends_on_id)}`),

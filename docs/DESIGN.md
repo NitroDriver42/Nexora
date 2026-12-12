@@ -130,7 +130,9 @@ Ongeacht de keuze kunnen onderdelen worden gemengd (bijvoorbeeld de banner van B
 2. **Iconen**: eigen set in `src/components/Icon.tsx`, geen nieuwe afhankelijkheid.
 3. **Themavoorkeur per gebruiker**: kolom `profiles.theme_mode` plus cookie `nexora_theme` (ADR 0003).
 
-## 12. Gekozen ontwerp
+## 12. Gekozen ontwerp (vervangen door §13)
+
+> Vervangen op 2026-12-11 door het ontwerpsysteem Meetstaat (§13, ADR 0018). Hieronder staat de oude stijl ter naslag.
 
 Eis van de gebruiker: een mix van de drie richtingen die niet oogt als een AI-gegenereerd sjabloon. Dat vertaalt zich in wat er **niet** in zit: geen verlopen, glans, blur, gloed, paarse of teal accenten, decoratieve illustraties, emoji, ronde "pil"-knoppen of kaarten met grote schaduwen. Wat er wel in zit, komt uit het werk zelf:
 
@@ -147,3 +149,74 @@ Eis van de gebruiker: een mix van de drie richtingen die niet oogt als een AI-ge
 Tokens (`src/app/globals.css`): koel grafiet (`--bg`, `--sf`, `--sf2`, `--ink`, `--mu`, `--ln`, `--ln2`), één accent (`--ac`), statuskleuren (`--ok`, `--wa`, `--da`, `--unk`, `--inf`) met lichte varianten, demo-oranje (`--demo`), hoeken 4/6/8 px, systeemfont en monospace. Contrast van statuskleuren op het vlak: Licht 5,4-6,1 : 1, Donker 6,9-8,5 : 1 (berekend; axe zonder fouten op 13 routes in beide modi).
 
 Gemeten effect op het "vastlopen" (§10): zie ADR 0010. Schermafbeeldingen van het resultaat zijn bij de fase-rapportage bekeken (dashboard, apparaten, detail, monitoring, topologie, risico's, instellingen; Licht en Donker; 390 px).
+
+## 13. Meetstaat (Layout Update, ADR 0018)
+
+Een meetstaat: een rustig vlak waarop metingen, gebeurtenissen en besluiten als tabellen en tijdlijnen staan. Bovenaan het overzicht staat de toestand als één donkere consoleband. De linkernavigatie is ongewijzigd gebleven, en de rest sluit erop aan met dezelfde grafiettinten en haarlijnen.
+
+**Wel**: IBM Plex Sans en Mono (zelf gehost), hoeken van 2 tot 4 px, vlakke panelen zonder schaduw, tabellen met kleine hoofdletterkoppen, een ernstrand links in een rij, tijd en getallen in mono, tijdlijnen met statusknopen, een feitenstrook onder koppen, en bewerken achter een knop.
+**Niet**: tellerkaarten als eerste blok, witte kaarten met dezelfde vorm, verlopen, gloed, blur, paarse of blauwe verlopen, emoji, grote iconen, ronde chatbubbels.
+
+| Bouwsteen | Waar |
+|---|---|
+| `PageHeader` | elke pagina; `sub` binnen tabbladen |
+| `.console` | overzicht: toestand, uitlezingen, statusbalk |
+| `.data-table` + `tr[data-sev]` | inventaris, alerts, risico's, automatisering, netwerk, software, auditlog |
+| `.feed` + `.node` | gebeurtenissen, afgehandelde voorstellen, alertgeschiedenis |
+| `.facts` / `.facts.is-count` | apparaat- en alertkop, risico's, automatisering |
+| `.kv`, `.disclosure` | apparaatgegevens, alerttoestand |
+| `.filter-bar` | inventaris, software, geschiedenis, alerts, risico's |
+| `.settings-row` | instellingen |
+
+Grafiekreeksen: `--chart-1` en `--chart-2`, per modus gecontroleerd op kleurenblindheid en contrast. In elke grafiekkop staat de laatste waarde per reeks, met een kleurstreepje en de naam. Kleur alleen is dus nooit de enige aanwijzing. Statussen blijven icoon plus woord (§7).
+
+Schermafbeeldingen van alle routes zijn bekeken in Licht, Donker en op 390 px. Op 390 px loopt geen enkele pagina breder dan het scherm.
+
+## 14. Frame en achtergronden (Layout Update 2.0, ADR 0019)
+
+§13 blijft gelden voor de inhoud. Deze paragraaf gaat over wat eromheen staat: het frame, de achtergrond en het inlogscherm.
+
+**Frame**: bovenbalk en navigatie vormen één donker L-vormig frame, in Licht en in Donker. Het frame heeft eigen tokens (`--frame`, `--frame-2`, `--frame-3`, `--frame-ln`, `--frame-ink`, `--frame-mu`, `--frame-ac`). Inhoud gebruikt nooit frametokens, en het frame gebruikt nooit `--sf` of `--ink`.
+- De bovenbalk bevat het logo, de organisatie, zoeken, de omgeving, het account en Uitloggen. Er zit geen themaknop in.
+- In de navigatie staan de groepskoppen in mono. Het actieve item heeft een accentbalk links en een accentkleurig icoon. Tot 860 px is de navigatie een horizontale strook.
+
+**Achtergrond**: elk thema heeft een eigen ontwerp, op één vaste laag (`body::before`) achter alles.
+
+| | Licht: tekentafel | Donker: printplaat en scoop |
+|---|---|---|
+| Raster | punten om de 12 px, hoofdlijn om de 96 px, kruisjes | lijnen om de 24 px, hoofdlijn om de 120 px, knooppunten |
+| Motief | hoogtelijnen rechtsboven en linksonder | sporen met knopen langs de randen |
+| Licht | koelere band bovenaan | gloed linksboven, onder 5 % dekking |
+
+**Regels**
+- Tekst staat altijd op een dicht vlak: panelen gebruiken `--sf`. Stroken met kerngegevens op de pagina (`.facts`, `.stat-grid`) gebruiken `--band`.
+- Geen animatie en geen JavaScript voor de achtergrond. De SVG's zijn samen 3,8 KB.
+- Een nieuwe achtergrond hoort in `src/app/backdrops/` en wordt per thema aangewezen in `globals.css`. Gebruik nooit inline stijl per pagina.
+
+**Inlogscherm**: links het verhaal (logo, korte omschrijving, vier echte functies, een illustratie per thema), rechts het formulier op een dicht vlak. Onboarding gebruikt dezelfde opbouw.
+
+**Paginakop**: met `PageHeader` en `section` staat de navigatiegroep als mono-kicker boven de titel.
+
+**Thema**: alleen in Instellingen, onder Weergave, met Systeem, Licht en Donker en een voorbeeldje per keuze.
+
+## 15. Thema Windows Vista Aero (ADR 0020)
+
+Een vierde thema, alleen voor wie het kiest. Windows Vista Aero is de bron en Frutiger Aero een aanvulling. Licht, Donker en Systeem (§13 en §14) veranderen niet.
+
+| Onderdeel | Vista |
+|---|---|
+| Bureaublad | eigen aurora (`vista-aurora.svg`): diepblauw, turquoise en groene lichtbanen |
+| Frame | glas: donkerblauwe tint, blur, reflectie in de bovenste helft, heldere randen, tekst met schaduw |
+| Werkruimte | wit venster met afgeronde hoeken en een glasrand |
+| Navigatie | zoals het startmenu: helder glas bij zweven, blauw glas met gloed voor het actieve item |
+| Koppen | Segoe UI, regulier, `#003399`; groepskoppen `#1e3287` met een verlopende lijn |
+| Bediening | tweekleurige glans (`--v-btn*`), hoofdknop in blauw glas, velden met Vista-randen, echte tabbladen |
+| Selectie | zoals in Verkenner: lichtblauw verloop met een rand (`--v-select`, `--v-hot`) |
+| Iconen | gekleurd met verloop, omtrek en glans (`aero-icons.tsx`); bedieningstekens blijven lijnen |
+
+**Regels**
+- Elke regel staat onder `:root.vista`. Gebruik de `--v-*`-variabelen en geen losse kleuren in componenten.
+- Tekst staat op wit of op voldoende donker glas. Voor tekst op glas is `--frame` minstens 74 % dekkend.
+- `prefers-reduced-transparency` geeft effen glas.
+- Grafieken houden de gevalideerde reeksen van Licht.
+- Statussen blijven icoon plus woord. De Vista-statusiconen zijn bollen met een teken: vinkje, kruis, i of ?. Een waarschuwing is een amber driehoek.

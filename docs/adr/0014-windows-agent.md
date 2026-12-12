@@ -34,3 +34,5 @@ Tot Fase 7 las een Python-script op verzoek van de browser de hardware uit. Dat 
 - De tabel `hardware_agents` en de oude RPC's blijven bestaan maar worden niet meer gebruikt; verwijderen is een contractstap (`docs/BACKLOG.md`).
 - Achter een verplichte proxy werkt de agent alleen met `HTTPS_PROXY` in de omgeving van de service; hij leest de proxy-instelling van Windows niet.
 - Terugdraaien staat onderaan `supabase/migrations/20261215000000_phase7a_agent.sql`.
+
+Aanvulling Fase 7b: dezelfde agent kan collector zijn, zie [ADR 0015](0015-collector-en-netwerkdetectie.md).

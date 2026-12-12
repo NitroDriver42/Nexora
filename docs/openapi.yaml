@@ -83,6 +83,182 @@ paths:
               schema: { type: object, properties: { revoked: { const: true } } }
         "401": { $ref: "#/components/responses/Fout" }
         "429": { $ref: "#/components/responses/TeVeel" }
+  /collector/config:
+    post:
+      summary: Wat mag en moet de collector nu scannen (alleen nxd_)
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                agent_version: { type: string, maxLength: 40 }
+                subnets: { type: array, maxItems: 64, items: { type: string }, description: Op de computer toegestaan }
+                snmp_subnets: { type: array, maxItems: 64, items: { type: string }, description: Subnetten met een SNMP-aanmelding; nooit de aanmelding zelf }
+      responses:
+        "200":
+          description: Configuratie; collector=false als dit apparaat geen (actieve) collector is
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collector: { type: boolean }
+                  scopes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        cidr: { type: string }
+                        rate_per_second: { type: integer, minimum: 1, maximum: 100 }
+                        use_snmp: { type: boolean }
+                        trigger: { type: string, enum: [schedule, manual] }
+                        due: { type: boolean }
+                        run_for_s: { type: [integer, "null"] }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
+  /collector/scans:
+    post:
+      summary: Voortgang van een scan en gevonden apparaten (alleen nxd_)
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scan_id, scope_id, state]
+              properties:
+                scan_id: { type: string, format: uuid, description: Gekozen door de collector; gelijk voor alle berichten van één scan }
+                scope_id: { type: string, format: uuid }
+                state: { type: string, enum: [running, completed, failed, aborted] }
+                hosts_probed: { type: integer, minimum: 0, maximum: 4096 }
+                error: { type: [string, "null"], maxLength: 300 }
+                hosts:
+                  type: array
+                  maxItems: 256
+                  items:
+                    type: object
+                    required: [ip]
+                    properties:
+                      ip: { type: string, format: ipv4 }
+                      mac: { type: [string, "null"] }
+                      hostname: { type: [string, "null"], maxLength: 255 }
+                      vendor: { type: [string, "null"], maxLength: 120 }
+                      model: { type: [string, "null"], maxLength: 120 }
+                      serial: { type: [string, "null"], maxLength: 120 }
+                      sys_name: { type: [string, "null"], maxLength: 255 }
+                      sys_descr: { type: [string, "null"], maxLength: 500 }
+                      category: { type: [string, "null"] }
+                      methods: { type: array, items: { type: string, enum: [ping, arp, snmp, dns] } }
+      responses:
+        "200":
+          description: Verwerkt
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  continue: { type: boolean, description: "false: stop de scan" }
+                  accepted: { type: integer }
+                  rejected: { type: integer, description: Buiten het subnet of ongeldig }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "413": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
+  /collector/measurements:
+    post:
+      summary: Meetlijst ophalen en metingen van netwerkapparaten sturen (alleen nxd_)
+      description: Alle velden zijn optioneel. Apparaten die niet op de meetlijst staan, worden geweigerd en geteld.
+      security: [{ sleutel: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                targets: { type: boolean, description: "true: geef de meetlijst terug" }
+                devices:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [id, reachable]
+                    properties:
+                      id: { type: string, format: uuid }
+                      reachable: { type: boolean }
+                      problem: { type: [string, "null"], enum: [no_reply, other_device, null] }
+                      uptime_s: { type: [integer, "null"], minimum: 0 }
+                      ports:
+                        type: [array, "null"]
+                        maxItems: 128
+                        items:
+                          type: object
+                          required: [name, status]
+                          properties:
+                            name: { type: string, minLength: 1, maxLength: 120 }
+                            alias: { type: [string, "null"], maxLength: 120 }
+                            status: { type: string, enum: [up, down, disabled] }
+                            speed_mbps: { type: [integer, "null"], minimum: 0 }
+                            in_mbps: { type: [number, "null"], minimum: 0 }
+                            out_mbps: { type: [number, "null"], minimum: 0 }
+                      neighbours:
+                        type: [array, "null"]
+                        maxItems: 128
+                        description: Alleen netwerkapparaten; geen computers of telefoons
+                        items:
+                          type: object
+                          required: [port, protocol]
+                          properties:
+                            port: { type: string, minLength: 1, maxLength: 120 }
+                            protocol: { type: string, enum: [lldp, cdp] }
+                            name: { type: [string, "null"], maxLength: 255 }
+                            mac: { type: [string, "null"] }
+                            remote_port: { type: [string, "null"], maxLength: 120 }
+                metrics:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [id, name, value, at]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string, enum: [latency_ms, packet_loss_percent, cpu_percent, temperature_c] }
+                      value: { type: number }
+                      at: { type: string, format: date-time, description: "Tot 24 uur terug, 5 minuten vooruit" }
+      responses:
+        "200":
+          description: Verwerkt; collector=false als dit apparaat geen (actieve) collector is
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collector: { type: boolean }
+                  accepted: { type: integer }
+                  rejected: { type: integer }
+                  targets:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        ip: { type: string, format: ipv4 }
+                        mac: { type: [string, "null"] }
+                        snmp: { type: boolean }
+                        ports: { type: array, items: { type: string }, description: Poorten met een bevestigde verbinding }
+        "400": { $ref: "#/components/responses/Fout" }
+        "401": { $ref: "#/components/responses/Fout" }
+        "403": { $ref: "#/components/responses/Fout" }
+        "413": { $ref: "#/components/responses/Fout" }
+        "429": { $ref: "#/components/responses/TeVeel" }
 components:
   securitySchemes:
     sleutel:

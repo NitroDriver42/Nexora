@@ -151,9 +151,38 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - `agent/dist/agent-tests.exe` op een Windows-pc: DPAPI, metingen, het echte inventarisscript en maprechten. De tests tonen geen gegevens van de computer.
 - `supabase/tests/phase7a_smoke.sql`: grenzen van `inventory.hardware`, niets overschrijven, signalen, rechten per rol, afmelden.
 - `e2e/agent.spec.ts`: een nagebootste agent van token tot alert en afmelden, met axe in Licht en Donker.
-- Met de hand, als administrator (niet geautomatiseerd):
+- Met de hand, als administrator (niet geautomatiseerd; zie ook de collector hieronder):
   1. `install`, en controleer dat het apparaat Online wordt en de service NEXORA Agent draait;
   2. herstart de pc, en controleer dat het apparaat vanzelf weer Online wordt;
   3. open `C:\Program Files\NEXORA Agent\data` als gewone gebruiker: dat moet worden geweigerd;
   4. zet het netwerk enkele minuten uit: daarna moeten de metingen zijn aangevuld;
   5. `uninstall`, en controleer dat service en map weg zijn en de sleutel bij Integraties is ingetrokken.
+
+## Collector en netwerkdetectie (Fase 7b)
+- `sh agent/build.sh` test ook `agent/discovery`, met een nagebootst netwerk: grenzen van subnetten (ook in een met de hand gewijzigd bestand), niets scannen zonder toestemming op de computer, tempo, stoppen (vanuit NEXORA, ingetrokken sleutel, `collector disable`, service stopt, tijdvenster), vondsten bewaren bij een storing, en geheimen die nergens leesbaar zijn.
+- `supabase/tests/phase7b_smoke.sql`: rollen, organisatiegrens, geen demo, tijdvensters (ook middernacht en zomertijd), planning, adressen buiten het subnet, herkennen zonder dubbelen, koppelen zonder overschrijven, opruimen.
+- `tests/discovery.test.ts` en `e2e/network-scan.spec.ts`: invoercontrole, en een nagebootste collector van aanwijzen tot uitzetten. Er wordt geen echt netwerk gescand.
+- SNMP tegen een echte `snmpd` (met de hand, in een eigen Docker-netwerk): start een container met Net-SNMP en de gebruikers uit `agent/discovery/snmp_real_test.go`, en draai in hetzelfde netwerk `NEXORA_SNMP_TARGET=<ip> go test -run TestRealSNMP ./discovery`.
+- Ping en ARP op Windows: `agent/dist/agent-tests.exe -test.run TestProber`. Met `NEXORA_NEIGHBOUR` (bijvoorbeeld het adres van WSL) en `NEXORA_ABSENT` (een leeg adres in hetzelfde virtuele netwerk) ook tegen een echte buur.
+- Met de hand op een echt netwerk, met toestemming:
+  1. `collector enable` en een subnet in NEXORA; controleer dat gevonden apparaten kloppen met de werkelijkheid;
+  2. een subnet alleen in NEXORA toevoegen: er mag niets gescand worden, en het staat als "Niet toegestaan op de computer";
+  3. een switch en een printer uitlezen met SNMPv3;
+  4. tijdens een scan op Uitzetten klikken: het logboek toont "Afgebroken".
+
+## Blijvend meten en verbindingen (Fase 7c)
+- `supabase/tests/phase7c_smoke.sql`: wie op de meetlijst staat, geen meting buiten die lijst, stille collector geeft onbekend, ander apparaat op het adres, poorten en verbindingen, twee kanten van één kabel, rechten, demo, opruimen na 30 dagen.
+- `sh agent/build.sh`: het meetritme, gemiddelden, MAC-controle, de buffer bij een storing en het weglaten van computers en telefoons, met een nagebootst netwerk.
+- `e2e/network-scan.spec.ts`: een nagebootste collector meet, iemand bevestigt een verbinding, de poort valt weg en de kaart toont "verbroken".
+- LLDP tegen echte software (met de hand, in een eigen Docker-netwerk): start containers met `snmpd` en `lldpd`, waarvan één zich als switch meldt en één als gewone computer. Draai in hetzelfde netwerk `NEXORA_LLDP_TARGET=<ip> go test -run TestRealPoll ./discovery`. De switch moet gevonden worden, de computer niet.
+- Met de hand op een echt netwerk, met toestemming:
+  1. werk de collector bij naar 1.2.0 en voeg een switch toe: binnen twee minuten staat hij op Online;
+  2. vergelijk de poorten en het verkeer met de beheerpagina van de switch;
+  3. bevestig een verbinding, trek de kabel eruit en steek hem terug: de kaart volgt;
+  4. stop de service op de collector: de apparaten worden onbekend en er komt één alert.
+
+## Status, live, zoeken en geschiedenis (Fase 8a)
+- `supabase/tests/phase8a_smoke.sql`: status alleen uit metingen (ook onderhoudsvenster, buiten gebruik en de demo), "Verbinding weggevallen" (beide kanten, oude metingen, de andere kant offline), zoeken op naam, IP, MAC, serienummer en software, jokertekens, oud en nieuw in de geschiedenis, bladeren zonder gaten of dubbelen, en dat niemand iets van een andere organisatie ziet.
+- Unittests: `tests/health.test.ts` (samenvatting, kiesbare status), `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`.
+- `e2e/live.spec.ts`: een ingevuld apparaat is niet online, zoeken met het toetsenbord, onderhoud kiezen en terugzien in de geschiedenis, bladeren, en een alert die zonder verversen verschijnt terwijl half getypte tekst blijft staan. Axe in licht en donker. De lektest laadt ook `/api/search`, `/api/live` en de geschiedenis met filters.
+- Met de hand: laat een tabblad een uur open staan en kijk of de teller bij Alerts klopt en klikken blijft werken.

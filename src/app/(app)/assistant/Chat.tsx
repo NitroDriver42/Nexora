@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { saveFeedback } from "../actions";
+import { useHydrated } from "@/components/useHydrated";
 
 type Msg = { q: string; a: string; rated?: boolean };
 const EXAMPLES = ["Welke risico’s hebben de hoogste prioriteit?", "Wat gebeurt er als de firewall uitvalt?", "Welke componenten hebben geen eigenaar?", "Geef een overzicht van mijn kritieke infrastructuur"];
@@ -16,6 +17,7 @@ export default function Chat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const ready = useHydrated();
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
@@ -34,24 +36,28 @@ export default function Chat() {
   }
 
   return (
-    <>
-      <div className="mb-3 flex flex-wrap gap-2">{EXAMPLES.map((e) => <button key={e} className="btn" onClick={() => ask(e)}>{e}</button>)}</div>
-      <div className="mb-3 flex min-h-[200px] flex-col gap-3" aria-live="polite">
+    <section className="panel max-w-4xl" aria-label="Gesprek met de assistent">
+      <div className="panel-body border-b border-ln">
+        <p className="section-kicker">Voorbeeldvragen</p>
+        <div className="mt-2 flex flex-wrap gap-2">{EXAMPLES.map((e) => <button key={e} className="btn" disabled={!ready} onClick={() => ask(e)}>{e}</button>)}</div>
+      </div>
+      <div className="chat-log" aria-live="polite">
+        {!msgs.length && !busy && <p className="px-4 py-6 text-sm text-mu">Nog geen vragen gesteld.</p>}
         {msgs.map((m, i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <div className="max-w-[85%] self-end rounded-2xl bg-ac px-4 py-2 text-sm text-bg">{m.q}</div>
-            <div className="card max-w-[92%] self-start text-sm"><Lines text={m.a} />
+          <div key={i} className="chat-turn">
+            <div className="chat-q"><span className="section-kicker">Vraag</span><p>{m.q}</p></div>
+            <div className="chat-a"><span className="section-kicker">Antwoord</span><div className="text-sm"><Lines text={m.a} /></div>
               {!m.rated ? <div className="mt-2 flex gap-2"><button className="btn" onClick={() => rate(i, 1)} aria-label="Nuttig">Nuttig</button><button className="btn" onClick={() => rate(i, -1)} aria-label="Niet nuttig">Niet nuttig</button></div>
                 : <p className="mt-2 text-xs text-mu">Bedankt voor je feedback.</p>}
             </div>
           </div>
         ))}
-        {busy && <div className="card self-start text-sm text-mu">Even denken…</div>}
+        {busy && <p className="px-4 py-3 text-sm text-mu">Even denken…</p>}
       </div>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} className="input" placeholder="Stel een vraag over je IT-omgeving" aria-label="Vraag" maxLength={500} />
-        <button className="btn-primary" disabled={busy}>Vraag</button>
+      <form className="flex gap-2 border-t border-ln bg-sf2 p-3" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} className="input bg-sf" placeholder="Stel een vraag over je IT-omgeving" aria-label="Vraag" maxLength={500} />
+        <button className="btn-primary" disabled={!ready || busy}>Vraag</button>
       </form>
-    </>
+    </section>
   );
 }

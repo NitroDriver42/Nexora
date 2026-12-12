@@ -39,6 +39,8 @@ test.describe("apparaat aansluiten en ingest", () => {
 
     // Token maken in de app; het geheim staat één keer op het scherm.
     await page.getByRole("link", { name: "Integraties" }).click();
+    // Het dashboard heeft ook een keuzelijst "Apparaat"; wacht tot de nieuwe pagina er staat.
+    await expect(page.getByRole("heading", { level: 1, name: "Integraties" })).toBeVisible();
     await page.getByRole("combobox", { name: "Apparaat", exact: true }).selectOption({ label: "E2E-SRV-01" });
     await page.getByRole("button", { name: "Enrollment-token maken" }).click();
     const tokenField = page.getByRole("textbox", { name: "Enrollment-token (eenmalig)" });
@@ -60,9 +62,8 @@ test.describe("apparaat aansluiten en ingest", () => {
 
     // De apparaatpagina toont de gemeten status.
     await page.goto(`/infrastructure/environment/${device.data.id}`);
-    const monitoringLine = page.locator("p", { hasText: "laatst gezien" });
-    await expect(monitoringLine).toContainText("Online");
-    await expect(monitoringLine).toContainText("zojuist");
+    await expect(page.getByRole("heading", { name: "E2E-SRV-01" }).locator("..")).toContainText("Online");
+    await expect(page.locator("p", { hasText: "Laatst gezien" })).toContainText("zojuist");
 
     // Na verversen staat het geheim nergens meer op de pagina.
     await page.goto("/integrations");

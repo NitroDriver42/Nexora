@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import MetricChart from "@/components/MetricChart";
+import { useHydrated } from "@/components/useHydrated";
 import { PERIODS, type ChartSeries, type Period } from "@/lib/monitoring";
 
 type Device = { id: string; name: string };
@@ -14,6 +15,7 @@ export default function MonitoringPanel({ period, selectedComponent, devices, ch
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const ready = useHydrated();
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
     const timer = window.setInterval(refresh, 30_000);
@@ -26,13 +28,13 @@ export default function MonitoringPanel({ period, selectedComponent, devices, ch
   };
   return <section className="space-y-3">
     <div className="monitor-toolbar">
-      <div className="segmented" role="group" aria-label="Meetperiode">{PERIODS.map((item) => <button type="button" key={item.value} aria-pressed={period === item.value} onClick={() => update("range", item.value)}>{item.label}</button>)}</div>
+      <div className="segmented" role="group" aria-label="Meetperiode">{PERIODS.map((item) => <button type="button" key={item.value} aria-pressed={period === item.value} disabled={!ready} onClick={() => update("range", item.value)}>{item.label}</button>)}</div>
       <label className="flex items-center gap-2 text-sm text-mu">Apparaat
-        <select value={selectedComponent} onChange={(event) => update("component", event.target.value)} className="input w-56 py-1">
+        <select value={selectedComponent} disabled={!ready} onChange={(event) => update("component", event.target.value)} className="input w-56 py-1">
           <option value="all">Alle apparaten</option>{devices.map((device) => <option value={device.id} key={device.id}>{device.name}</option>)}
         </select>
       </label>
-      <span className="ml-auto text-xs text-mu">Ververst elke 30 seconden</span>
+      <span className="ml-auto font-mono text-xs text-mu">Ververst elke 30 s</span>
     </div>
     <div className={`grid gap-3 ${columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
       {charts.map((chart) => <MetricChart key={chart.title} {...chart} />)}

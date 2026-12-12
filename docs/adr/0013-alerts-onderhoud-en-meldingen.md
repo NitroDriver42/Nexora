@@ -63,6 +63,8 @@ Gemeten met Playwright tegen `next start`:
 - Wat React op dat moment liet zien: de transitie-lane staat op "suspended", zonder lopend netwerkverzoek. Daarna blijven ook `router.refresh()` en navigeren hangen.
 - Met volledig herladen: 8 van 8 goed, en de hele e2e-suite groen.
 
+**Aanvulling Fase 7b:** het gedeelde `loading.tsx` bleek de aanleiding; zonder dat bestand trad het hangen in metingen niet meer op (ADR 0015).
+
 Dit is waarschijnlijk dezelfde oorzaak als R11 ("apparaat toevoegen" uit Fase 3). Een upgrade naar Next 16 kan het oplossen, maar vraagt een eigen akkoord (R7, BACKLOG).
 
 ## Gevolgen

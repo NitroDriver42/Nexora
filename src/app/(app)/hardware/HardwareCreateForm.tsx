@@ -20,7 +20,7 @@ export default function HardwareCreateForm({ action, initialCategory = "laptop" 
     <section className="card">
       <p className="section-kicker">Handmatige registratie</p>
       <h2>Hardware toevoegen</h2>
-      <form action={action} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form action={action} className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">Hardwarecategorie
           <select name="category" className="input mt-1" value={category} onChange={(event) => setCategory(event.target.value as HardwareCategory)}>
             {HARDWARE_CATEGORIES.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}

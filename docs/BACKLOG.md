@@ -30,12 +30,12 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Topologie: groepen als echte kaders (subflows) en lijnen bundelen bij veel werkplekken | 5 (schermafbeelding) | Groeperen in kolommen werkt; kaders vragen een eigen node-type |
 | Topologie: impactweergave ook voor fysieke verbindingen (nu alleen software-afhankelijkheden) | 5 | Vraagt een regel welke fysieke verbinding een storing doorgeeft |
 | Ondertekende verzoeken (HMAC, tijdstempel) of mTLS voor apparaatsleutels | 6a / 7a (§8.2, "zou moeten") | Vraagt een tweede geheim of certificaten per apparaat: ontwerpkeuze nodig (R18) |
-| Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Besloten in 7a: alleen een token per apparaat (ADR 0014). Kandidaten komen met de collector in 7b |
-| Monitoringstatus in de inventarislijst en op het dashboard | 6a | Fase 8 (monitoring-UI), samen met R20 |
+| Kandidaten aanmaken als een API-sleutel een onbekend apparaat meldt (nu 404) | 6a (§8.4/8.5) | Besloten in 7a: alleen een token per apparaat (ADR 0014). De collector heeft sinds 7b een kandidatenlijst; de ingest-API nog niet |
+| Monitoringstatus in de inventarislijst, op de topologiekaart en op het dashboard | 6a / 7c | Fase 8 (monitoring-UI), samen met R20 |
 | Health check: laatste geslaagde pg_cron-run tonen | 6a | Fase 10 (operatie) |
 | Datumveld op de apparaatpagina toont de browsernotatie (mm/dd/yyyy in een Engelstalige browser) | 6a (schermafbeelding) | Eigen datumweergave; klein |
-| Verzender voor de outbox (e-mail) en webhooks met HMAC-ondertekening | 6b | Fase 8; externe dienst en kosten: akkoord nodig |
-| Hangen van de client-router na server-acties (R11) bij de oorzaak oplossen (Next 16, of een minimale reproductie melden) en de overige formulieren ombouwen | 6b | Afhankelijkheid of brede wijziging: eigen werkpakket |
+| Verzender voor de outbox (e-mail, Slack of Teams) en webhooks met HMAC-ondertekening | 6b / 8b | Geparkeerd 2026-12-11: nog niets naar buiten versturen. Externe dienst en kosten: akkoord nodig |
+| Herladen na acties (ADR 0013) terugbrengen tot een zachte verversing, nu R11 zonder `loading.tsx` niet meer optreedt | 6b / 7b | Eerst langer volgen en per formulier meten |
 | Beschikbaarheid voor demo-apparaten (nu "Niet gemeten": de demo heeft geen heartbeats) | 6b | Na de live simulator voor demo-heartbeats |
 | "Certificaatwaarschuwing (dagen)" in Instellingen overlapt met de drempel van de regel "Certificaat verloopt" | 6b | Samenvoegen vraagt een keuze welke van de twee blijft |
 | Alerts per apparaat filteren via de URL (nu alleen zoeken op naam) | 6b | Klein gebruiksgemak |
@@ -46,3 +46,22 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Agent downloaden vanuit NEXORA | 7a | Pas zinvol met een ondertekend bestand |
 | Meerdere tokens tegelijk maken voor een uitrol | 7a | Nu één token per apparaat met de hand |
 | Windows-tests van de agent in CI (Windows-runner) | 7a | Virtuele runners missen hardwaregegevens; nu met de hand op een pc |
+| ~~Gevonden apparaten blijvend meten (SNMP, ping) en verbindingen uit LLDP/CDP~~ | 7b | Opgelost in Fase 7c |
+| Fabrikant afleiden uit het MAC-adres (IEEE-lijst) | 7b | Extra databestand dat bijgehouden moet worden |
+| Meerdere vondsten tegelijk toevoegen of negeren | 7b | Eerst zien hoe groot de lijsten in de praktijk zijn |
+| Waarschuwen als een nieuw, onbekend apparaat verschijnt | 7b | Alertregel; in Fase 8a bewust niet gekozen |
+| Voortgangsbalk bij navigeren op een trage verbinding | 7b (R32) | Klein; meten dat R11 er niet door terugkomt |
+| IPv6 en het eigen netwerk van Linux- of macOS-collectors | 7b | De agent is nu alleen voor Windows; IPv6 vraagt een andere zoekmethode |
+| Grafiek van het verkeer per poort (nu alleen de laatste waarde) | 7c | Vraagt een meetreeks per poort; past bij Fase 8 |
+| ~~Alertregel voor een weggevallen verbinding~~ | 7c | Opgelost in Fase 8a |
+| CPU, geheugen en temperatuur uit merkeigen MIB's | 7c | Per merk apart, en alleen met een apparaat om op te testen |
+| Afhankelijkheden voorstellen uit bevestigde verbindingen | 7c | Vraagt een regel voor de richting van een storing |
+| Dag- of uurgemiddelden langer dan 30 dagen bewaren | 7c (R34) | Nieuwe tabel; eerst kijken of het gemist wordt |
+| Meer dan 500 apparaten per collector | 7c | Nu: een tweede collector |
+| Contractstap: `offline` uit de toegestane waarden van `components.status` in productie halen | 8a (ADR 0017) | Pas als niemand de oude waarde meer gebruikt; raakt de demo niet |
+| Grafieken op het overzicht live bijwerken | 8a | Nu alleen bij een nieuwe alert of statuswissel; elke minuut verversen kost een volledige paginalading |
+| Zoeken op poortnaam, VLAN, locatie en eigenaar; recente zoekopdrachten | 8a | Eerst zien waar mensen op zoeken |
+| Auditlog-pagina: zelfde weergave als de geschiedenis (oud en nieuw, namen) | 8a | De geschiedenis toont alleen infrastructuur; Toegang en Instellingen staan alleen in de auditlog |
+| Kaart: na een filter inzoomen op de overgebleven apparaten (nu blijft bij 500 apparaten de hele kaart in beeld en zijn 10 offline apparaten één stip) | 8a (schermafbeelding) | Bestond al; filteren op status is sinds 8a zinvoller |
+| Melding in de applicatie zelf (pop-up) bij een nieuwe alert | 8b | Mag volgens de gebruiker wel; kan voortbouwen op live bijwerken (`useLive`) |
+| Eigen 404-pagina (`src/app/not-found.tsx`) in het Nederlands en in de stijl van elk thema; nu toont Next.js zijn Engelse standaardpagina op een wit vlak, in alle thema's | Vista Aero (ADR 0020) | Bestond al vóór het thema; klein, eigen stap |

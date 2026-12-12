@@ -16,5 +16,5 @@ export type HardwareCategory = (typeof HARDWARE_CATEGORIES)[number]["value"];
 
 /** Herkomst van inventarisgegevens, in gewone taal. */
 export function inventorySource(source: string): string {
-  return source === "agent" ? "Agent" : source === "integration" ? "API" : source === "demo" ? "Demo (fictief)" : "Handmatig";
+  return source === "agent" ? "Agent" : source === "integration" ? "API" : source === "collector" ? "Netwerkdetectie" : source === "demo" ? "Demo (fictief)" : "Handmatig";
 }

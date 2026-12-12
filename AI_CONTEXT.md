@@ -81,7 +81,7 @@ Let op: de huidige implementatie kiest het eerste lidmaatschap op basis van `cre
 
 ### IT Infrastructure-omgeving
 - De hoofdnavigatie heeft één ingang: `/infrastructure`. `src/app/(app)/infrastructure/layout.tsx` en `InfrastructureTabs.tsx` bieden de gedeelde kop en tabnavigatie.
-- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (Apparaat aansluiten: methode per soort apparaat, aangesloten apparaten, mogelijke dubbelen en handmatige registratie), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
+- Secties (sinds Fase 5): `/infrastructure` (overzicht), `/infrastructure/environment` (de ene inventaris: apparaten met hardware, software en verbindingen), `/infrastructure/discovery` (Apparaat aansluiten: methode per soort apparaat, aangesloten apparaten, mogelijke dubbelen en handmatige registratie), `/infrastructure/network-scan` (Netwerkdetectie, 10j), `/software`, `/network`, `/monitoring` en `/history`. De topologie staat los in de hoofdnavigatie op `/topology`.
 - Een apparaat bestaat één keer in `components`; `hardware_inventory` is een uitbreiding (ADR 0011). Oude routes (`/components`, `/hardware`, `/infrastructure/hardware`, `/infrastructure/topology`) verwijzen permanent door via `next.config.mjs`. Gebruik voor nieuwe links `src/lib/routes.ts` (`INVENTORY`, `deviceHref`, `deviceHardwareHref`, `TOPOLOGY`).
 - Het overzicht gebruikt echte organisatiegegevens en sluit `is_demo = true` uit. Het toont componentstatussen als opgeslagen statusvelden en presenteert die niet als live-connectiviteit. Wat live is, komt uit `monitoring_states`.
 - Software in `/infrastructure/software` komt uit `software_inventory`; handmatig geregistreerde services/workloads blijven zichtbaar bij IT Environment en worden niet als agentsoftware voorgesteld. Herhaalde agentscans vervangen de software-inventaris voor hetzelfde apparaat.
@@ -159,6 +159,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Formulieracties gebruiken `flashError()` voor Nederlandse gebruikersmeldingen. Technische databasefouten worden alleen met `console.error` gelogd.
 - Client-aangeroepen acties retourneren `ActionResult = { ok, error?, id? }` en gooien geen fouten.
 - Nieuwe formulieren: gebruik `src/components/ActionForm.tsx` (`ActionForm`, `ActionButton`, `RowAction`) met een actie die `ActionResult` geeft. Na succes laadt de pagina opnieuw. Gebruik geen `revalidatePath` of `router.refresh()` om de pagina bij te werken: dat liet de client-router in de productiebuild hangen (R11, ADR 0013).
+- Een knop of veld dat alleen in de browser werkt (onClick, onSubmit met preventDefault, onChange) is uitgeschakeld tot `useHydrated()` uit `src/components/useHydrated.ts` true geeft. `ActionButton` en `RowAction` doen dat al. Anders verstuurt de browser het formulier zelf als GET, met alle velden in de URL.
 - Elke update/delete heeft naast RLS een `.eq("org_id", orgId)`-filter.
 - IDs, IP/MAC/CIDR, rollen, statussen en andere vaste waarden worden server-side gecontroleerd.
 
@@ -228,7 +229,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Lektest**: nieuwe pagina's toevoegen aan `ROUTES` in `e2e/leak.spec.ts`.
 
 ## 10e. Fase 4 (2026-12-09): ontwerpsysteem en thema
-- Ontwerp: `docs/DESIGN.md` (gekozen: mix van A/B/C, §12). Nieuwe schermen: `panel`/`panel-head`, `data-table`, `segmented`, `stat-grid`, `feed`; IP-adressen en waarden met `mono`.
+- Ontwerp: `docs/DESIGN.md` §13 en ADR 0018 (Meetstaat, IBM Plex). Elke pagina begint met `PageHeader` (`src/components/PageHeader.tsx`; `sub` binnen tabbladen). Verder: `panel`/`panel-head`, `data-table` met `tr[data-sev]` voor ernst, `feed` met `.node`, `facts`, `kv`, `disclosure` voor bewerken, `filter-bar`, `settings-row`. Geen tellerkaarten als eerste blok. IP-adressen, tijden en waarden in `mono`. Frame en achtergronden: `docs/DESIGN.md` §14 en ADR 0019. Bovenbalk en navigatie gebruiken alleen frametokens (`--frame*`), de achtergrond staat op `body::before` (SVG in `src/app/backdrops/`), en tekst staat altijd op `--sf` of `--band`. `PageHeader` met `section` toont de navigatiegroep boven de titel. Het thema kies je alleen in Instellingen (`ThemeToggle`), niet in de bovenbalk. Vierde thema Windows Vista Aero (ADR 0020, DESIGN §15): `profiles.theme_mode = 'vista'`, klasse `vista` op `<html>` (`themeClass()` in `src/lib/theme.ts`), alle regels onder `:root.vista` aan het eind van `globals.css`. Iconen hebben een Vista-variant in `src/components/aero-icons.tsx` (verlopen in `AeroDefs.tsx`); een nieuw object-icoon krijgt daar ook een variant. De items en de logica van `Nav.tsx` niet aanpassen zonder akkoord; de vormgeving staat in `globals.css`.
 - Migratie `20261212000000_phase4_theme_and_metric_series.sql`: `profiles.theme_mode` en `public.metric_series(org, metrics[], from, bucket, component?)` (security definer, controleert `app.is_member` één keer; max. 1000 tijdvakken, 31 dagen, 4 meetwaarden). Test: `supabase/tests/phase4_smoke.sql`.
 - UI-teksten Nederlands; navigatie in `src/components/Nav.tsx`, tabbladen infrastructuur in `InfrastructureTabs.tsx`.
 
@@ -268,3 +269,29 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Aansluitmethoden en signaalteksten: `src/lib/connect.ts`. Herkomst tonen: `inventorySource()` in `src/lib/hardware.ts`.
 - De CSP staat in productie geen verbindingen naar localhost meer toe (`src/lib/csp.ts`).
 - Formulieren die een geheim tonen kunnen niet meteen herladen; gebruik het patroon `useSecret` in `integrations/SecretForms.tsx`.
+
+## 10j. Fase 7b (2026-12-11): collector en netwerkdetectie
+- ADR 0015. De collector is een rol van de agent, geen apart programma. Scannen mag alleen als het subnet in `discovery_scopes` staat **én** lokaal is toegestaan (`collector enable`). Versoepel geen van beide kanten.
+- Tabellen `collectors`, `discovery_scopes`, `discovery_scans` (logboek) en `discovery_candidates`. Leden lezen, beheerders wijzigen collectors en subnetten; scans en vondsten schrijft alleen `collector_report`.
+- Een vondst is geen apparaat. Tel `discovery_candidates` nergens mee en koppel nooit automatisch; alleen `accept_candidate` en `link_candidate` maken of vullen een apparaat, voor beheerders en engineers.
+- Planning en tijdvensters rekent `collector_config` uit. Routes: `/api/v1/collector/{config,scans}` via `src/lib/api-device.ts`; contract en teksten in `src/lib/discovery.ts`.
+- SNMP-geheimen staan alleen op de collector. Voeg er nooit een veld voor toe aan de API of database, en log ze niet.
+- Go: `agent/discovery` (platformonafhankelijk, met `Prober` als grens), `agent/probe_windows.go` (ping, ARP), `agent/collector_windows.go` (opdrachten).
+- **Geen gedeeld `loading.tsx`** in `src/app/(app)`: dat liet de client-router hangen (R11).
+
+## 10k. Fase 7c (2026-12-11): netwerkapparaten meten en verbindingen
+- ADR 0016. `app.collector_targets` is de enige bron voor "wat mag gemeten worden"; herhaal die voorwaarden nergens. Route: `/api/v1/collector/measurements` → `collector_measure`.
+- Status van een gemeten apparaat staat in `monitoring_states`, met `collector_checked_at` en `collector_problem`. Een stille collector maakt apparaten **onbekend**, nooit offline. Wijzig je `app.evaluate_monitoring` of `app.alert_signals`, begin dan bij de versie in `20261217000000_phase7c_collector_monitoring.sql`.
+- `network_ports` en `network_neighbours` schrijft alleen `collector_measure`. Een buur wordt pas een verbinding via `accept_neighbour`.
+- Computers en telefoons filtert de agent al uit LLDP/CDP. Versoepel dat niet (privacy).
+- Losse metingen in productie leven 30 dagen (`app.purge_metric_samples`, pg_cron). Bouw geen weergave die verder teruggaat.
+- Topologiekaart: geef React Flow stabiele objecten (`useMemo`) en neem `measured` mee bij het vervangen van knooppunten, anders verdwijnen de lijnen.
+- Go: `agent/discovery/monitor.go` (ritme en buffer), `snmp_poll.go` (poorten, sensoren, LLDP/CDP).
+
+## 10l. Fase 8a (2026-12-11): één status, live, zoeken, geschiedenis
+- ADR 0017. **Status van een apparaat komt alleen uit `public.device_overview`** (`health`, `health_rank`). Lees nooit `components.status` om te zeggen of iets online is; die kolom betekent in productie alleen in gebruik, onderhoud of buiten gebruik. Weergave: `src/lib/health.ts` en `HealthStatus` in `src/components/Status.tsx`.
+- In productie is `offline` niet met de hand te kiezen (`canSetStatus`); in de demo wel, want daar zijn geen metingen.
+- Live bijwerken: `GET /api/live` → `live_state`, aangeroepen door `src/components/useLive.ts` (in `Nav`). Komt er iets bij dat op schermen moet verschijnen, neem het dan op in de stempel van `live_state`, niet in een eigen timer.
+- Zoeken: `GET /api/search` → `search_all` (security invoker). Pagina's en acties staan in `src/lib/search.ts`, per rol.
+- Geschiedenis: `infrastructure_history` met cursor (`p_before`, `p_before_key`). Nieuwe tabellen met audittrigger die in de tijdlijn horen, toevoegen aan de lijst in die functie; velden en waarden vertalen in `src/lib/history.ts`.
+- Wijzig je `app.alert_signals`, begin dan bij de versie in `20261218000000_phase8a_status_search_history.sql`.

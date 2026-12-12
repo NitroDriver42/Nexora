@@ -12,15 +12,22 @@
 | 5: één IT-omgeving en topologie | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | `docs/CHANGELOG.md`, ADR 0011 |
 | 6a: ingest, sleutels, monitoringstatus | Afgerond en goedgekeurd 2026-12-09 (gemerged in `main`) | ADR 0012, `docs/INTEGRATIE.md`, `docs/PRIVACY.md` |
 | 6b: alerting, onderhoudsvensters, outbox | Afgerond en goedgekeurd 2026-12-10 (gemerged in `main`) | ADR 0013, `docs/CHANGELOG.md` |
-| 7a: Windows-agent | Klaar voor beoordeling (2026-12-10, branch `fase-7`) | ADR 0014, `docs/WINDOWS_AGENT.md` |
-| 7b: collector, netwerkdetectie, SNMP | Niet gestart | ADR 0004 |
-| 8 t/m 11 | Niet gestart | |
+| 7a: Windows-agent | Goedgekeurd 2026-12-10 (gemerged in `main`); service-installatie nog met de hand te testen | ADR 0014, `docs/WINDOWS_AGENT.md` |
+| 7b: collector, netwerkdetectie, SNMP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echt netwerk getest | ADR 0015, `docs/WINDOWS_AGENT.md` |
+| 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echte switch getest | ADR 0016 |
+| 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Goedgekeurd 2026-12-11 (gemerged in `main`) | ADR 0017 |
+| 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
+| 8c: export en import (CSV) | Niet gestart | |
+| Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
+| Layout Update 2.0: achtergronden, navigatie, bovenbalk | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0019, `docs/DESIGN.md` §14 |
+| Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); de migratie op de lokale ontwikkeldatabase wacht nog op akkoord | ADR 0020, `docs/DESIGN.md` §15 |
+| 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
 - CI-uitslag op GitHub controleren (lokaal geen `gh`).
 - Opschonen van gemengde/fictieve data in bestaande databases (R2): alleen na akkoord.
-- Afhankelijkheden bijwerken (elk een eigen akkoord): `@supabase/ssr` 0.6 → 0.12 (verwijdert de typecast in `src/lib/supabase/server.ts`), Next 15 → 16 (R7; mogelijk ook de oplossing voor het hangen van de client-router, R11).
+- Afhankelijkheden bijwerken (elk een eigen akkoord): `@supabase/ssr` 0.6 → 0.12 (verwijdert de typecast in `src/lib/supabase/server.ts`), Next 15 → 16 (R7).
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Lokaal `npx supabase migration up --local` draaien. De agent op een Windows-pc installeren volgens `docs/WINDOWS_AGENT.md` (nog niet getest als service). Daarna, na akkoord, Fase 7b (collector).
+De Layout Update staat in `main` (2026-12-12). Layout Update 2.0 (achtergronden, frame, thema in Instellingen) staat ook in `main` (2026-12-12). De lokale ontwikkeldatabase is bijgewerkt tot en met 8a (2026-12-11, met back-up vooraf); de Layout Update raakt de database niet. Daarna in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.

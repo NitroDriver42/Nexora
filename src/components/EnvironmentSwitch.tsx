@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import { switchDestination, type Environment } from "@/lib/environment";
 import { switchEnvironment } from "@/app/(app)/environment-actions";
+import { useHydrated } from "./useHydrated";
 
 /** Wisselt tussen productie en de demo-omgeving (een aparte organisatie, ADR 0001). */
 export default function EnvironmentSwitch({ current }: { current: Environment }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const ready = useHydrated();
 
   const select = (next: Environment) => {
     if (next === current || pending) return;
@@ -22,7 +24,7 @@ export default function EnvironmentSwitch({ current }: { current: Environment })
   };
 
   const button = (value: Environment, label: string) => (
-    <button type="button" aria-pressed={current === value} disabled={pending} onClick={() => select(value)}
+    <button type="button" aria-pressed={current === value} disabled={!ready || pending} onClick={() => select(value)}
       className={`env-option ${value === "demo" ? "is-demo" : ""} ${current === value ? "is-current" : ""}`}>{label}</button>
   );
 

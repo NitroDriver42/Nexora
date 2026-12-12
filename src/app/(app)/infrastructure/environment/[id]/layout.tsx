@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Status, { ComponentStatus } from "@/components/Status";
-import { monitoringView, relativeTime } from "@/lib/monitoring-status";
+import { HealthStatus } from "@/components/Status";
+import { toHealth } from "@/lib/health";
+import { collectorNote, relativeTime } from "@/lib/monitoring-status";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
 import { isUuid } from "@/lib/validate";
@@ -13,12 +14,12 @@ import DeviceTabs from "./DeviceTabs";
 export default async function DeviceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const { supabase, orgId } = await getContext();
+  const { supabase, orgId, environment } = await getContext();
   const [{ data, error }, monitoring, alerts] = await Promise.all([
-    supabase.from("components")
-      .select("id,name,type,status,ip_address,hostname,location,criticality,locations!components_location_id_org_id_fkey(name),hardware_inventory(source)")
+    supabase.from("device_overview")
+      .select("id,name,type,health,ip_address,hostname,location,criticality,locations!components_location_id_org_id_fkey(name),hardware_inventory(source)")
       .eq("org_id", orgId).eq("id", id).maybeSingle(),
-    supabase.from("monitoring_states").select("state,last_seen_at,interval_s,state_since").eq("org_id", orgId).eq("component_id", id).maybeSingle(),
+    supabase.from("monitoring_states").select("state,last_seen_at,interval_s,state_since,collector_checked_at,collector_problem").eq("org_id", orgId).eq("component_id", id).maybeSingle(),
     supabase.from("alerts").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("component_id", id).neq("status", "resolved").is("suppressed_reason", null),
   ]);
   if (error || monitoring.error) {
@@ -26,27 +27,29 @@ export default async function DeviceLayout({ children, params }: { children: Rea
     throw new Error("Het apparaat kon niet worden geladen.");
   }
   if (!data) notFound();
-  const device = data as unknown as { id: string; name: string; type: string; status: string; ip_address: string | null; hostname: string | null; location: string | null; criticality: string; locations: { name: string } | null; hardware_inventory: { source: string } | null };
+  const device = data as unknown as { id: string; name: string; type: string; health: string | null; ip_address: string | null; hostname: string | null; location: string | null; criticality: string; locations: { name: string } | null; hardware_inventory: { source: string } | null };
   const location = device.locations?.name ?? device.location;
-  const watch = monitoringView(device.status, monitoring.data);
+  const lastSeen = monitoring.data?.last_seen_at;
+  const reason = collectorNote(monitoring.data);
+  const activeAlerts = alerts.count ?? 0;
   return <div className="space-y-4">
-    <div>
-      <p className="mb-1 text-sm"><Link href={INVENTORY} className="text-ac hover:underline">← Inventaris</Link></p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1"><h2 className="text-xl font-semibold">{device.name}</h2><ComponentStatus status={device.status} /></div>
-      <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-mu">
-        <span>{TYPES[device.type] ?? device.type}</span>
-        {device.ip_address && <span className="mono text-ink">{device.ip_address}</span>}
-        {device.hostname && <span className="mono">{device.hostname}</span>}
-        {location && <span>{location}</span>}
-        <span>Belang: {CRIT[device.criticality] ?? device.criticality}</span>
+    <header className="device-head">
+      <p className="text-xs"><Link href={INVENTORY} className="text-ac hover:underline">← Inventaris</Link></p>
+      <div className="device-title"><h2>{device.name}</h2><HealthStatus health={toHealth(device.health)} /></div>
+      <p className="device-seen">
+        <span>{lastSeen ? <>Laatst gezien <time dateTime={lastSeen} title={new Date(lastSeen).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(lastSeen)}</time></>
+          : environment === "demo" ? "Fictieve status uit de demodata" : "Nooit gemeten: geen agent, API of collector meldt dit apparaat"}</span>
+        {reason && <span>· {reason}</span>}
       </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-        <span className="text-mu">Monitoring</span><Status severity={watch.severity} label={watch.label} />
-        {watch.lastSeen ? <span className="text-mu">· laatst gezien <time dateTime={watch.lastSeen} title={new Date(watch.lastSeen).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(watch.lastSeen)}</time></span>
-          : <span className="text-mu">· nog geen gegevens ontvangen</span>}
-        {!!alerts.count && <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="text-ac hover:underline">· {alerts.count} {alerts.count === 1 ? "actieve alert" : "actieve alerts"}</Link>}
-      </p>
-    </div>
+      <dl className="facts">
+        <div><dt>Type</dt><dd>{TYPES[device.type] ?? device.type}</dd></div>
+        <div><dt>IP-adres</dt><dd className="mono">{device.ip_address ?? "—"}</dd></div>
+        <div><dt>Hostname</dt><dd className="mono" title={device.hostname ?? undefined}>{device.hostname ?? "—"}</dd></div>
+        <div><dt>Locatie</dt><dd title={location ?? undefined}>{location ?? "—"}</dd></div>
+        <div><dt>Belang</dt><dd>{CRIT[device.criticality] ?? device.criticality}</dd></div>
+        <div><dt>Alerts</dt><dd>{activeAlerts ? <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="text-ac hover:underline">{activeAlerts} {activeAlerts === 1 ? "actieve alert" : "actieve alerts"}</Link> : <span className="text-mu">Geen actieve</span>}</dd></div>
+      </dl>
+    </header>
     <DeviceTabs id={device.id} hasHardware={!!device.hardware_inventory} />
     {children}
   </div>;

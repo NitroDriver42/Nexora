@@ -1,5 +1,83 @@
 # Changelog
 
+## Thema Windows Vista Aero (2026-12-12)
+Migratie `supabase/migrations/20261219000000_theme_vista_aero.sql` (alleen de toegestane waarden van `profiles.theme_mode`). Verder geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0020).
+- **Nieuw thema "Windows Vista Aero"** in Instellingen onder Weergave, naast Systeem, Licht en Donker. Het wordt direct toegepast, per account bewaard en is nooit donker, ook niet op een donker systeem.
+- **Bureaublad**: een eigen aurora-achtergrond, diepblauw met turquoise en groene lichtbanen.
+- **Glas**: bovenbalk en navigatie zijn van glas, met reflectie en een gloed op het actieve item. De werkruimte is een venster met een glasrand.
+- **Iconen**: elk object- en statusicoon heeft een gekleurde Vista-variant met glans, waaronder het vierkleurige schild bij Risico's.
+- **Bediening**: knoppen, velden, keuzelijsten, schakelaars, tabbladen, tabellen, selecties en voortgangsbalken in Vista-stijl. Het lettertype is Segoe UI, met IBM Plex als terugval.
+- **Inloggen en onboarding**: het formulier staat in een venster op de aurora.
+- **Toegankelijkheid**: axe geeft in Vista geen schendingen. Wie minder doorzichtigheid instelt, krijgt effen glas.
+- **Tests**: `tests/theme.test.ts`, `e2e/theme.spec.ts` (axe in Vista en een nieuw scenario) en `supabase/tests/vista_theme_smoke.sql`.
+
+## Layout Update 2.0 (2026-12-12): achtergronden, navigatie en bovenbalk
+Geen migratie. Geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0019).
+- **Inlogscherm en onboarding**: nieuw ontwerp. Links staan een korte omschrijving en een illustratie die bij het thema past, rechts het formulier. De formulieren werken zoals voorheen.
+- **Achtergronden**: twee eigen ontwerpen door de hele applicatie. Licht is een tekentafel met een puntraster en hoogtelijnen, Donker een printplaat met sporen. Panelen blijven dicht, zodat tekst altijd goed leesbaar is.
+- **Bovenbalk**: loopt over de volle breedte, met het logo (link naar het overzicht), de organisatie, zoeken, de omgeving, het account en Uitloggen.
+- **Linkernavigatie**: nieuwe vormgeving in hetzelfde donkere frame als de bovenbalk. Het actieve item heeft een accentbalk en groepen zijn gescheiden door een lijn. De items en de werking zijn niet gewijzigd.
+- **Thema**: de wisselaar rechtsboven is weg. Je kiest het thema nu in Instellingen onder Weergave (Systeem, Licht of Donker), met een voorbeeldje per keuze. Het wordt direct toegepast en bewaard zoals voorheen.
+- **Paginakoppen**: boven de titel staat de groep uit de navigatie (Opvolging, Inzicht, Beheer, Infrastructuur).
+- **Tests**: `e2e/theme.spec.ts` kiest het thema in Instellingen en controleert dat de bovenbalk geen themaknoppen meer heeft.
+
+## Layout Update (2026-12-11): ontwerpsysteem Meetstaat
+Geen migratie. Geen wijziging in gegevens, acties of rechten (ADR 0018).
+- **Nieuwe uitstraling** op alle pagina's: IBM Plex als lettertype, vlakke panelen, tabellen met een ernstrand, tijdlijnen en tijden en getallen in monospace. De linkernavigatie is ongewijzigd.
+- **Overzicht**: de toestand staat bovenaan in één band, met alerts, aandacht, offline, gemeten, verouderd en voorstellen, en een statusbalk van alle apparaten. Daaronder wat aandacht vraagt, locaties, gebeurtenissen als tijdlijn, automatisering en metingen. De vier tellerkaarten zijn weg.
+- **Infrastructuur**: inventaris en meting apart, met de hoogste belasting per apparaat.
+- **Apparaat en alert**: een kop met feitenstrook. Gegevens eerst om te lezen; bewerken achter "Gegevens bewerken".
+- **Risico's en automatisering**: tabellen met ernst, links naar het apparaat en tellingen. Afgehandelde voorstellen staan als tijdlijn.
+- **Instellingen** als rijen met uitleg; de **assistent** als gespreksverslag.
+- **Grafieken**: kleuren die ook voor kleurenblinden te onderscheiden zijn, en de laatste waarde per reeks in de kop.
+- **Mobiel**: op 390 px loopt geen pagina meer breder dan het scherm.
+- **Afhankelijkheid**: `@fontsource/ibm-plex-sans` 5.3.1 en `@fontsource/ibm-plex-mono` 5.3.2 (zelf gehost, geen extern verzoek).
+- **Tests**: `e2e/live.spec.ts` volgt de nieuwe opbouw van het overzicht en de apparaatpagina.
+
+## Fase 8a (2026-12-11): één gemeten status, live bijwerken, zoeken en geschiedenis
+Migratie `supabase/migrations/20261218000000_phase8a_status_search_history.sql` (ADR 0017).
+- **Eén status, overal dezelfde**: Online, Offline en Onbekend komen alleen nog uit metingen. Een apparaat dat niemand meet, heet "Niet gemeten" en telt niet meer als online. Dat geldt voor het overzicht, de inventaris, de apparaatpagina, de kaart, de netwerklijst en de AI-assistent.
+- **Met de hand** kies je in productie alleen nog In gebruik, Onderhoud of Buiten gebruik. In de demo verandert niets.
+- **Overzicht**: de samenvatting zegt hoeveel apparaten niet gemeten worden en zegt nooit "alles in orde" over apparaten die niemand meet. Apparaten met status onbekend staan bij wat aandacht vraagt.
+- **Live**: nieuwe alerts en statuswissels verschijnen zonder verversen, binnen ongeveer een halve minuut. Bij Alerts staat het aantal actieve alerts. Typen en slepen worden niet onderbroken.
+- **Zoeken** (knop bovenaan of Ctrl+K): apparaten op naam, hostname, IP-adres, MAC-adres en serienummer, software, pagina's en snelle acties.
+- **Geschiedenis**: één tijdlijn met filters op soort, apparaat, tekst en periode, en doorbladeren naar ouder. Wijzigingen tonen oud en nieuw en wie het deed, in plaats van een kort id.
+- **Nieuwe alertregel** "Verbinding weggevallen": een bevestigde verbinding is weg terwijl het apparaat aan de andere kant nog werkt. Staat voor elke organisatie aan, na 10 minuten.
+- **API** (met sessie): `GET /api/live` en `GET /api/search`.
+- **Opgelost**:
+  - een knop die je aanklikte terwijl de pagina nog laadde, deed niets; het formulier ging dan als adres met alle velden mee. Knoppen, filters en de omgevingswissel zijn nu uitgeschakeld tot de pagina klaar is;
+  - Verwijderen en Toegang intrekken konden in dat moment zonder bevestigingsvraag doorgaan;
+  - onterechte hydration-meldingen in de console over de nonce en de minikaart.
+- **Tests**: `supabase/tests/phase8a_smoke.sql`, `tests/health.test.ts`, `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`, `e2e/live.spec.ts` en nieuwe routes in de lektest.
+
+## Fase 7c (2026-12-11): netwerkapparaten blijvend meten en verbindingen vinden
+Migratie `supabase/migrations/20261217000000_phase7c_collector_monitoring.sql` (ADR 0016).
+- **Blijvend meten**: elk gevonden apparaat dat iemand toevoegt of koppelt, meet de collector vanzelf elke minuut. Met status, reactietijd en pakketverlies, en via SNMP ook CPU, temperatuur en de poorten naar andere netwerkapparaten. Uit te zetten per apparaat.
+- **Eerlijke status**: valt de collector stil, dan worden zijn apparaten onbekend in plaats van offline, met één alert bij de collector. Antwoordt er een ander apparaat op het adres, dan staat dat erbij.
+- **Gevonden verbindingen** (Netwerkdetectie): voorstellen uit LLDP en CDP. Na bevestigen staat de verbinding op de kaart en volgt zij de poort.
+- **Status van verbindingen** is nu zichtbaar op de kaart, op de apparaatpagina en in de netwerklijst. Dat was alleen in de database te zien, of als Engels woord.
+- **Bewaartermijn**: losse metingen in productie worden na 30 dagen definitief verwijderd. Voorheen bleven ze altijd staan, al beweerde `PRIVACY.md` anders.
+- **Agent 1.2.0**: meten door de collector. Zonder collectorrol verandert er niets.
+- **Opgelost**: de topologiekaart toonde soms geen enkele lijn (ADR 0016).
+- **API**: `POST /api/v1/collector/measurements`.
+- **Tests**: `supabase/tests/phase7c_smoke.sql`, Go-tests in `agent/discovery`, uitbreidingen in `tests/discovery.test.ts`, `tests/monitoring-status.test.ts` en `e2e/network-scan.spec.ts`.
+
+## Fase 7b (2026-12-11): collector en netwerkdetectie
+Migratie `supabase/migrations/20261216000000_phase7b_discovery.sql` (ADR 0015).
+- **Netwerkdetectie** (nieuw tabblad onder Infrastructuur): een computer met de agent zoekt apparaten in subnetten die een beheerder toestaat, in NEXORA én op de computer zelf. Met rooster, tempo, optioneel tijdvenster en "Nu scannen".
+- **Gevonden apparaten** staan in een eigen lijst en tellen nergens mee tot iemand ze toevoegt, koppelt of negeert. Lijkt een vondst op een bekend apparaat, dan staat dat erbij.
+- **SNMP**: fabrikant, model, serienummer en naam, met SNMPv3 (of v2c na een uitdrukkelijke keuze). De aanmelding blijft op de collector.
+- **Scanlogboek**: wat er gescand is, wanneer, waarom en met welk resultaat.
+- **Agent 1.1.0**: nieuwe opdrachten `collector` en `snmp`. Zonder die opdrachten verandert er niets.
+- **Apparaat aansluiten**: de collector is nu een beschikbare methode voor netwerkapparatuur.
+- **Opgelost**:
+  - klikken op filters en tabbladen bleef in de productiebuild geregeld hangen. Oorzaak was het gedeelde laadscherm "Laden…"; dat is weg (R11, ADR 0015);
+  - een onbekend apparaat geeft nu een echte 404;
+  - een bericht met een NUL-teken liet de ingest steeds opnieuw falen;
+  - de eerste kolom van sommige tabellen was grijs, met een los lijntje onder de laatste rij.
+- **API**: `POST /api/v1/collector/config` en `POST /api/v1/collector/scans`.
+- **Tests**: `supabase/tests/phase7b_smoke.sql`, `tests/discovery.test.ts`, Go-tests in `agent/discovery`, `e2e/network-scan.spec.ts`.
+
 ## Fase 7a (2026-12-10): Windows-agent en Apparaat aansluiten
 Migratie `supabase/migrations/20261215000000_phase7a_agent.sql` (ADR 0014).
 - **Nieuwe Windows-agent** (`agent/`, Go): draait als service, meldt elke minuut status en belasting en elke dag hardware en software. Bij een storing bewaart hij metingen tot 24 uur en stuurt ze later zonder dubbelen na. Bouwen: `sh agent/build.sh`.

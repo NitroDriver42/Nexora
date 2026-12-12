@@ -1,5 +1,8 @@
 import Link from "next/link";
+import PageHeader from "@/components/PageHeader";
+import Status from "@/components/Status";
 import { getContext } from "@/lib/org";
+import { deviceHref } from "@/lib/routes";
 import { AUTOMATION_ACTIONS, AUTOMATION_STATUS, type AutomationRule, type AutomationTask } from "@/lib/types";
 import { approveAll, approveTask, rejectTask, runAutomations, setRuleEnabled, simulateDiscovery } from "./actions";
 
@@ -12,7 +15,7 @@ export default async function Automation() {
   const visibleIds = visible.map((component) => component.id);
   const [rulesResult, tasksResult, componentsResult] = await Promise.all([
     supabase.from("automation_rules").select("*").eq("org_id", orgId).order("name"),
-    visibleIds.length ? supabase.from("automation_tasks").select("*").eq("org_id", orgId).in("component_id", visibleIds).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
+    visibleIds.length ? supabase.from("automation_tasks").select("*").eq("org_id", orgId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [] }),
     Promise.resolve({ data: visible }),
   ]);
   const rules = (rulesResult.data ?? []) as AutomationRule[];
@@ -22,27 +25,66 @@ export default async function Automation() {
   const applied = tasks.filter((task) => task.status === "applied");
   const rejected = tasks.filter((task) => task.status === "rejected");
   const admin = role === "admin";
-  return <>
-    <h1>Automatisering</h1>
-    <p className="lead">Veilige interne voorstellen op basis van de gegevens in NEXORA. Er worden nooit externe systemen aangepast.</p>
-    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-      <div className="card"><div className="text-2xl font-bold">{pending.length}</div><div className="text-xs text-mu">Wacht op goedkeuring</div></div>
-      <div className="card"><div className="text-2xl font-bold">{applied.length}</div><div className="text-xs text-mu">Uitgevoerd</div></div>
-      <div className="card"><div className="text-2xl font-bold">{rejected.length}</div><div className="text-xs text-mu">Afgewezen</div></div>
-      <div className="card"><div className="text-2xl font-bold">{rules.filter((rule) => rule.enabled).length}</div><div className="text-xs text-mu">Actieve regels</div></div>
+  const device = (id: string) => names[id] ? <Link href={deviceHref(id)}>{names[id]}</Link> : <span className="text-mu">Verwijderd apparaat</span>;
+  const stamp = (at: string) => new Date(at).toLocaleString("nl-NL");
+
+  return <div className="space-y-5">
+    <PageHeader section="Opvolging" title="Automatisering" description="Veilige interne voorstellen op basis van de gegevens in NEXORA. Er worden nooit externe systemen aangepast."
+      actions={admin && <>
+        <form action={runAutomations}><button className="btn">Regels nu uitvoeren</button></form>
+        <form action={simulateDiscovery}><button className="btn">Netwerkscan starten (gesimuleerd)</button></form>
+        {pending.length > 0 && <form action={approveAll}><button className="btn-primary">Alles goedkeuren</button></form>}
+      </>} />
+    <div>
+      <dl className="facts is-count">
+        <div><dt>Wacht op goedkeuring</dt><dd className={`font-mono ${pending.length ? "text-wa" : ""}`}>{pending.length}</dd></div>
+        <div><dt>Uitgevoerd</dt><dd className="font-mono">{applied.length}</dd></div>
+        <div><dt>Afgewezen</dt><dd className="font-mono">{rejected.length}</dd></div>
+        <div><dt>Actieve regels</dt><dd className="font-mono">{rules.filter((rule) => rule.enabled).length} van {rules.length}</dd></div>
+      </dl>
+      <p className="mt-1.5 text-xs text-mu">Tellingen over de laatste {tasks.length} voorstellen.</p>
     </div>
-    {admin && <div className="card mb-4 flex flex-wrap gap-2"><form action={runAutomations}><button className="btn">Regels nu uitvoeren</button></form><form action={simulateDiscovery}><button className="btn">Netwerkscan starten (gesimuleerd)</button></form>{pending.length > 0 && <form action={approveAll}><button className="btn-primary">Alles goedkeuren</button></form>}</div>}
-    {!admin && <p className="card mb-4 text-sm text-mu">Alleen beheerders kunnen regels uitvoeren, simulaties starten en voorstellen beoordelen.</p>}
-    <section className="card mb-4"><h2>Wachtende voorstellen ({pending.length})</h2>
-      {pending.map((task) => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ln py-3 first:border-0"><div><p className="text-sm font-bold">{task.title}</p><p className="text-sm text-mu">{task.detail}</p><p className="mt-1 text-xs text-mu">{names[task.component_id] ?? "Verwijderd apparaat"} · {new Date(task.created_at).toLocaleString("nl-NL")}</p></div>{admin && <div className="flex gap-2"><form action={approveTask}><input type="hidden" name="id" value={task.id} /><button className="btn-primary">Goedkeuren</button></form><form action={rejectTask}><input type="hidden" name="id" value={task.id} /><button className="btn">Afwijzen</button></form></div>}</div>)}
-      {!pending.length && <p className="text-sm text-mu">Geen wachtende voorstellen.</p>}
+    {!admin && <p className="text-sm text-mu">Alleen beheerders kunnen regels uitvoeren, simulaties starten en voorstellen beoordelen.</p>}
+
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+      <section className="panel min-w-0 self-start" aria-labelledby="auto-pending">
+        <div className="panel-head"><h2 id="auto-pending">Wachtende voorstellen<span className="count">{pending.length}</span></h2></div>
+        {pending.length ? <div className="overflow-x-auto"><table className="data-table min-w-[640px]">
+          <thead><tr><th scope="col">Voorstel</th><th scope="col">Apparaat</th><th scope="col">Aangemaakt</th>{admin && <th scope="col"><span className="sr-only">Besluit</span></th>}</tr></thead>
+          <tbody>{pending.map((task) => <tr key={task.id} data-sev="warning">
+            <td><span className="font-medium">{task.title}</span>{task.detail && <span className="sub">{task.detail}</span>}</td>
+            <td className="whitespace-nowrap">{device(task.component_id)}</td>
+            <td className="whitespace-nowrap font-mono text-xs">{stamp(task.created_at)}</td>
+            {admin && <td><div className="flex justify-end gap-2">
+              <form action={approveTask}><input type="hidden" name="id" value={task.id} /><button className="btn-primary">Goedkeuren</button></form>
+              <form action={rejectTask}><input type="hidden" name="id" value={task.id} /><button className="btn">Afwijzen</button></form>
+            </div></td>}
+          </tr>)}</tbody>
+        </table></div> : <p className="panel-body text-sm text-mu">Geen wachtende voorstellen.</p>}
+      </section>
+
+      <section className="panel min-w-0 self-start" aria-labelledby="auto-rules">
+        <div className="panel-head"><h2 id="auto-rules">Regels<span className="count">{rules.length}</span></h2></div>
+        {rules.length ? <ul className="flow-list">{rules.map((rule) => <li key={rule.id}>
+          <span className="font-medium">{rule.name}</span>
+          <small>{AUTOMATION_ACTIONS[rule.action_key] ?? rule.action_key} · {rule.requires_approval ? "eerst goedkeuren" : "automatisch, intern"}</small>
+          {admin ? <form action={setRuleEnabled} className="col-start-2 row-span-2 row-start-1 self-center"><input type="hidden" name="id" value={rule.id} /><input type="hidden" name="enabled" value={String(!rule.enabled)} /><button className="btn">{rule.enabled ? "Pauzeren" : "Activeren"}</button></form>
+            : <span className={`tag ${rule.enabled ? "tag-ok" : ""}`}>{rule.enabled ? "Actief" : "Gepauzeerd"}</span>}
+        </li>)}</ul> : <p className="panel-body text-sm text-mu">Geen regels beschikbaar. Voer de automatiseringsmigratie uit.</p>}
+      </section>
+    </div>
+
+    <section className="panel" aria-labelledby="auto-done">
+      <div className="panel-head"><h2 id="auto-done">Recent afgehandeld</h2><Link href="/audit">Auditlog</Link></div>
+      {applied.length || rejected.length ? <ul className="feed">{[...applied, ...rejected].slice(0, 20).map((task) => {
+        const at = task.decided_at ?? task.created_at;
+        return <li key={task.id}>
+          <time dateTime={at}>{stamp(at)}</time>
+          <span className="node"><Status severity={task.status === "rejected" ? "critical" : "ok"} label={null} /></span>
+          <span>{task.title}<small>{AUTOMATION_STATUS[task.status]} · {names[task.component_id] ?? "Verwijderd apparaat"}</small></span>
+        </li>;
+      })}</ul> : <p className="panel-body text-sm text-mu">Nog geen afgehandelde voorstellen.</p>}
     </section>
-    <section className="card mb-4"><h2>Regels</h2><div className="space-y-2">{rules.map((rule) => <div key={rule.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-ln py-3 first:border-0"><div><p className="text-sm font-bold">{rule.name}</p><p className="text-xs text-mu">{AUTOMATION_ACTIONS[rule.action_key] ?? rule.action_key} · {rule.requires_approval ? "eerst goedkeuren" : "automatisch, intern"}</p></div>{admin ? <form action={setRuleEnabled}><input type="hidden" name="id" value={rule.id} /><input type="hidden" name="enabled" value={String(!rule.enabled)} /><button className="btn">{rule.enabled ? "Pauzeren" : "Activeren"}</button></form> : <span className="tag">{rule.enabled ? "Actief" : "Gepauzeerd"}</span>}</div>)}</div>
-      {!rules.length && <p className="text-sm text-mu">Geen regels beschikbaar. Voer de automatiseringsmigratie uit.</p>}
-    </section>
-    <section className="card"><h2>Recent afgehandeld</h2><div className="space-y-2">{[...applied, ...rejected].slice(0, 20).map((task) => <div key={task.id} className="border-t border-ln py-3 first:border-0"><p className="text-sm"><span className={`tag mr-2 ${task.status === "rejected" ? "tag-da" : ""}`}>{AUTOMATION_STATUS[task.status]}</span><b>{task.title}</b></p><p className="mt-1 text-xs text-mu">{names[task.component_id] ?? "Verwijderd apparaat"} · {task.decided_at ? new Date(task.decided_at).toLocaleString("nl-NL") : new Date(task.created_at).toLocaleString("nl-NL")}</p></div>)}</div>
-      {!applied.length && !rejected.length && <p className="text-sm text-mu">Nog geen afgehandelde voorstellen.</p>}
-    </section>
-    <p className="mt-3 text-sm"><Link href="/audit" className="text-ac underline">Bekijk de auditlog</Link> voor alle vastgelegde wijzigingen.</p>
-  </>;
+    <p className="text-sm"><Link href="/audit" className="text-ac underline">Bekijk de auditlog</Link> voor alle vastgelegde wijzigingen.</p>
+  </div>;
 }

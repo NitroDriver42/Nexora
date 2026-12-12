@@ -1,6 +1,6 @@
 # Domeinmodel (ERD) NEXORA
 
-Stand na Fase 3b (migratie `20261211000000_phase3b_demo_dataset.sql`). Alle tenantgegevens hangen aan
+Stand na Fase 7c (migratie `20261217000000_phase7c_collector_monitoring.sql`); alerts en meldingen staan in ADR 0013. Alle tenantgegevens hangen aan
 `organizations` via `org_id` en worden met RLS per organisatie afgeschermd. Verwijzingen tussen tenanttabellen
 zijn **samengestelde** foreign keys `(id, org_id)`: een rij kan dus nooit naar een rij van een andere organisatie
 wijzen, ook niet tussen een productie-organisatie en haar demo-omgeving.
@@ -27,6 +27,15 @@ erDiagram
   components ||--o{ hardware_agents : "oude Python-agent, niet meer gebruikt"
   hardware_agents ||--o{ hardware_inventory : ""
   hardware_agents ||--o{ inventory_scans : ""
+  components ||--o| collectors : "rol van een computer met de agent"
+  collectors ||--o{ discovery_scopes : "toegestane subnetten"
+  discovery_scopes ||--o{ discovery_scans : "scanlogboek"
+  collectors ||--o{ discovery_candidates : "gevonden, nog geen apparaat"
+  components ||--o{ discovery_candidates : "na toevoegen of koppelen"
+  components ||--o| monitoring_states : "gemeten status (samen in de view device_overview)"
+  components ||--o{ network_ports : "poorten naar andere netwerkapparaten"
+  components ||--o{ network_neighbours : "gevonden via LLDP of CDP"
+  topology_connections |o--o{ network_neighbours : "na bevestigen"
   organizations ||--o{ automation_rules : ""
   automation_rules ||--o{ automation_tasks : "(rule_id, org_id)"
   components ||--o{ automation_tasks : ""
@@ -42,6 +51,10 @@ erDiagram
 | Netwerk hoort bij de locatie van het apparaat; IP ligt in het netwerk; gateway ligt in het netwerk | trigger `components_network_check`, check `networks_gateway_in_cidr` |
 | Demofuncties alleen in demo, aansluiten en ingest alleen in productie | `app.assert_demo_org`, `app.assert_production_org` |
 | Hardware- en software-inventaris alleen via RPC's (geen schrijfpolicy) | RLS op `hardware_inventory`, `software_inventory` |
+| Alleen privé-IPv4 tot 4096 adressen scannen; collectors alleen in productie | check `discovery_scopes_private`, trigger `production_only` |
+| Een vondst wordt pas een apparaat via een RPC, en verliest de koppeling als het apparaat verdwijnt | `accept_candidate`, `link_candidate`, trigger `component_gone` |
+| De collector meet alleen toegevoegde apparaten binnen een actief subnet, zonder andere bron | view `app.collector_targets`, functie `collector_measure` |
+| Een gevonden verbinding komt pas op de kaart via een RPC | `accept_neighbour`, trigger `neighbour_connection_gone` |
 | Een melding van een apparaat overschrijft geen ingevulde hostname, MAC, fabrikant of model | `app.save_reported_hardware` |
 
 `risk_findings` is een view (regelrisico's afgeleid van `components` en `dependencies`).

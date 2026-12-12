@@ -1,5 +1,6 @@
 // nexora-agent meldt status, metingen en inventaris van een Windows-computer aan NEXORA.
-// Hij leest alleen, luistert nergens op en voert geen opdrachten van de server uit.
+// Hij leest alleen, luistert nergens op en voert geen opdrachten van de server uit. Met de collectorrol zoekt hij ook
+// apparaten in het netwerk, uitsluitend in subnetten die een beheerder van deze computer zelf heeft toegestaan.
 package main
 
 import (
@@ -13,12 +14,14 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 
 	"nexora/agent/core"
+	"nexora/agent/discovery"
 )
 
 const usage = `NEXORA Agent %s
@@ -32,6 +35,15 @@ Gebruik: nexora-agent <opdracht>
   unenroll                     afmelden bij NEXORA; de service blijft staan
   uninstall                    afmelden, service en bestanden verwijderen
   version                      versienummer tonen
+
+Netwerkdetectie (staat uit tot u hem aanzet):
+
+  collector enable --subnet 192.168.1.0/24,10.0.5.0/24   apparaten zoeken in deze subnetten toestaan
+  collector show                                         toegestane subnetten tonen
+  collector disable                                      uitzetten en SNMP-gegevens wissen
+  snmp add --subnet 192.168.1.0/24 --user naam           SNMPv3-aanmelding bewaren (vraagt om wachtwoorden)
+  snmp list                                              aanmeldingen tonen, zonder geheimen
+  snmp remove --subnet 192.168.1.0/24                    aanmelding verwijderen
 
 De meeste opdrachten vragen een PowerShell-venster "als administrator".
 `
@@ -48,14 +60,20 @@ func command(args []string) error {
 		fmt.Printf(usage, core.Version)
 		return nil
 	}
+	action, rest := "", args[1:]
+	if (args[0] == "collector" || args[0] == "snmp") && len(rest) > 0 {
+		action, rest = rest[0], rest[1:]
+	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	server := flags.String("server", "", "adres van NEXORA")
 	dataDir := flags.String("data-dir", "", "andere datamap, om zonder service te testen")
-	if err := flags.Parse(args[1:]); err != nil {
+	snmp := snmpFlags(flags)
+	flags.StringVar(&snmp.subnet, "subnet", "", "subnet, of een lijst met komma's bij collector enable")
+	if err := flags.Parse(rest); err != nil {
 		return errors.New("onbekende optie")
 	}
 	if flags.NArg() > 0 {
-		return errors.New("onverwacht argument; geef het token niet op de opdrachtregel, de agent vraagt erom")
+		return errors.New("onverwacht argument; geef tokens en wachtwoorden niet op de opdrachtregel, de agent vraagt erom")
 	}
 	dir, err := installDir()
 	if err != nil {
@@ -75,9 +93,9 @@ func command(args []string) error {
 		return run(data)
 	case "install", "upgrade", "uninstall":
 		if !managed {
-			return errors.New("--data-dir werkt alleen met enroll, run, status en unenroll")
+			return errors.New("--data-dir werkt alleen met enroll, run, status, unenroll, collector en snmp")
 		}
-	case "enroll", "status", "unenroll":
+	case "enroll", "status", "unenroll", "collector", "snmp":
 	default:
 		return fmt.Errorf("onbekende opdracht %q", args[0])
 	}
@@ -96,6 +114,18 @@ func command(args []string) error {
 		return showStatus(data, managed)
 	case "unenroll":
 		return unenroll(data, managed)
+	case "collector", "snmp":
+		if _, err := os.Stat(data); err != nil {
+			return core.ErrNotEnrolled
+		}
+		store, err := core.OpenStore(data, dpapi{})
+		if err != nil {
+			return err
+		}
+		if args[0] == "collector" {
+			return collectorCommand(store, action, snmp.subnet)
+		}
+		return snmpCommand(store, action, snmp)
 	default:
 		return uninstall(dir, data)
 	}
@@ -121,7 +151,13 @@ func run(data string) error {
 			log.Printf("niet gestart: %v", err)
 			return err
 		}
+		// Netwerkdetectie draait ernaast: een lange scan mag de eigen heartbeat niet ophouden.
+		var wg sync.WaitGroup
+		network := &prober{}
+		wg.Go(func() { discovery.NewLoop(store, network, log).Run(ctx) })
+		wg.Go(func() { discovery.NewMonitor(store, network, log).Run(ctx) })
 		runner.Run(ctx)
+		wg.Wait()
 		return nil
 	}
 	if service {
@@ -171,6 +207,15 @@ func connect(data, server, token string) error {
 	}
 	if err := store.SaveState(core.State{ClockOffsetMs: core.ClockOffset(serverTime, time.Now()).Milliseconds()}); err != nil {
 		return err
+	}
+	if oldErr == nil && old.Server != config.Server {
+		// De toestemming gold voor de vorige server.
+		if _, enabled, _ := discovery.LoadSettings(store); enabled {
+			fmt.Println("Netwerkdetectie is uitgezet, omdat dit apparaat nu op een andere server is aangesloten.")
+		}
+		if err := discovery.Disable(store); err != nil {
+			return err
+		}
 	}
 	if oldErr == nil {
 		if c, err := core.NewClient(old.Server); err == nil {
@@ -312,6 +357,9 @@ func showStatus(data string, managed bool) error {
 	if state.LastError != "" {
 		fmt.Println("Laatste fout:      ", state.LastError)
 	}
+	if err := showCollector(store); err != nil {
+		fmt.Println("Netwerkdetectie:   ", err)
+	}
 	if managed {
 		fmt.Println("Logboek:           ", filepath.Join(data, "agent.log"))
 	}
@@ -336,7 +384,7 @@ func signOff(data string) error {
 		defer cancel()
 		remote = client.Unenroll(ctx, config.Credential)
 	}
-	if err := store.Forget(); err != nil {
+	if err := errors.Join(store.Forget(), discovery.Disable(store)); err != nil {
 		return err
 	}
 	if remote != nil {

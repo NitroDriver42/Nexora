@@ -1,19 +1,14 @@
-import type { Severity } from "@/components/Status";
+/** Meetgegevens van een apparaat. De toestand bepaalt de database (device_overview); hier alleen de toelichting. */
+export type MonitoringState = {
+  state: string; last_seen_at: string; interval_s: number; state_since: string; collector_checked_at?: string | null; collector_problem?: string | null;
+} | null;
 
-/**
- * Monitoringstatus van een apparaat (master prompt §9.1). De toestand zelf wordt elke minuut in de database
- * bepaald, met hysterese (app.evaluate_monitoring); hier alleen de weergave.
- */
-export type MonitoringState = { state: string; last_seen_at: string; interval_s: number; state_since: string } | null;
-export type MonitoringView = { key: "maintenance" | "online" | "unknown" | "offline" | "none"; label: string; severity: Severity; lastSeen: string | null };
-
-export function monitoringView(componentStatus: string, state: MonitoringState): MonitoringView {
-  const lastSeen = state?.last_seen_at ?? null;
-  if (componentStatus === "maintenance") return { key: "maintenance", label: "Onderhoud", severity: "info", lastSeen };
-  if (!state) return { key: "none", label: "Niet gekoppeld", severity: "unknown", lastSeen: null };
-  if (state.state === "online") return { key: "online", label: "Online", severity: "ok", lastSeen };
-  if (state.state === "offline") return { key: "offline", label: "Offline", severity: "critical", lastSeen };
-  return { key: "unknown", label: "Onbekend", severity: "warning", lastSeen };
+/** Waarom weten we niet dat het apparaat online is? Alleen voor apparaten die een collector meet. */
+export function collectorNote(state: MonitoringState, now = Date.now()): string | null {
+  if (!state?.collector_checked_at) return null;
+  if (now - new Date(state.collector_checked_at).getTime() > 2.5 * state.interval_s * 1000) return "de collector meet nu niet";
+  if (state.collector_problem === "other_device") return "op dit adres antwoordt een ander apparaat";
+  return state.collector_problem === "no_reply" ? "geeft de collector geen antwoord" : null;
 }
 
 /** "zojuist", "12 min geleden", "3 uur geleden", anders datum en tijd. */

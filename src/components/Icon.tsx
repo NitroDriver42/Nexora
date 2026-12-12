@@ -1,8 +1,11 @@
 /**
  * De enige icoonset van NEXORA (docs/DESIGN.md §8): lijniconen op een raster van 24 px,
  * lijndikte 1,5, ronde uiteinden. Iconen zijn decoratief (aria-hidden); de betekenis staat
- * altijd in tekst ernaast of in een sr-only label.
+ * altijd in tekst ernaast of in een sr-only label. In het thema Windows Vista Aero (ADR 0020) toont CSS
+ * in plaats van de lijn de gekleurde variant uit aero-icons.tsx, als die er is.
  */
+import { AERO } from "./aero-icons";
+
 const PATHS = {
   overview: "M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z",
   devices: "M3 5h18v11H3zM8 20h8M12 16v4",
@@ -34,10 +37,15 @@ const PATHS = {
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   location: "M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
   menu: "M4 7h16M4 12h16M4 17h16",
+  window: "M3 5h18v14H3zM3 9h18M16.5 7h2",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
 export default function Icon({ name, className = "icon" }: { name: IconName; className?: string }) {
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}><path d={PATHS[name]} /></svg>;
+  const aero = AERO[name];
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path className={aero ? "i-line" : undefined} d={PATHS[name]} />
+    {aero && <g className="i-aero" strokeWidth={1}>{aero}</g>}
+  </svg>;
 }
