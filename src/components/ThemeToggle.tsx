@@ -6,16 +6,17 @@ import { THEME_LABELS, THEME_MODES, type ThemeMode } from "@/lib/theme";
 import Icon from "@/components/Icon";
 import { useHydrated } from "@/components/useHydrated";
 
-const NOTES: Record<ThemeMode, string> = { system: "Volgt de instelling van je computer", light: "Lichte werkruimte", dark: "Donkere werkruimte" };
-const ICONS: Record<ThemeMode, "monitor" | "sun" | "moon"> = { system: "monitor", light: "sun", dark: "moon" };
+const NOTES: Record<ThemeMode, string> = { system: "Volgt de instelling van je computer", light: "Lichte werkruimte", dark: "Donkere werkruimte", vista: "Glas, glans en aurora" };
+const ICONS: Record<ThemeMode, "monitor" | "sun" | "moon" | "window"> = { system: "monitor", light: "sun", dark: "moon", vista: "window" };
 
 function applyMode(mode: ThemeMode) {
   const root = document.documentElement;
   root.setAttribute("data-mode", mode);
   root.classList.toggle("dark", mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches));
+  root.classList.toggle("vista", mode === "vista");
 }
 
-/** Systeem, Licht of Donker. Wisselt direct in de pagina en slaat daarna op (cookie en profiel). */
+/** Systeem, Licht, Donker of Windows Vista Aero. Wisselt direct in de pagina en slaat daarna op (cookie en profiel). */
 export default function ThemeToggle({ initial }: { initial: ThemeMode }) {
   const [mode, setMode] = useState<ThemeMode>(initial);
   const [error, setError] = useState<string | null>(null);

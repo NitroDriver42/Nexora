@@ -6,7 +6,7 @@
  * Het thema-initscript (src/lib/theme.ts) staat er daarnaast met zijn hash in;
  * tests/theme.test.ts bewaakt dat die hash klopt.
  */
-export const THEME_SCRIPT_HASH = "sha256-wfMUjfLyyUKt5lPmz9RXuYbmWV1/otUQjiYGJrC+sMk=";
+export const THEME_SCRIPT_HASH = "sha256-JjBNnU2EixooUP/SpRcX0JbLFLuL4OEz+BXMOhggVfg=";
 
 export function createNonce(): string {
   const bytes = new Uint8Array(16);
