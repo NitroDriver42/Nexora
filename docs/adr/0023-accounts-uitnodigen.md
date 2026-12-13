@@ -1,6 +1,6 @@
 # ADR 0023: Accounts uitnodigen zonder openbare registratie
 
-Status: voorgesteld (2026-12-13), wacht op akkoord. Branch `accounts-uitnodigen`.
+Status: goedgekeurd en gemerged in `main` (2026-12-13). Migratie op de lokale ontwikkeldatabase uitgevoerd en de lokale Supabase herstart, met back-up vooraf.
 
 ## Context
 Een account toevoegen in Toegang faalde met:

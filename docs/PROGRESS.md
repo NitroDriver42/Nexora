@@ -23,7 +23,7 @@
 | Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0020, `docs/DESIGN.md` §15 |
 | Taal: Nederlands of English | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0021, `docs/DESIGN.md` §16 |
 | Laadindicator | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0022, `docs/DESIGN.md` §17 |
-| Accounts uitnodigen (registratie dicht) | Klaar op branch `accounts-uitnodigen`, wacht op akkoord (2026-12-13). Migratie nog niet op de ontwikkeldatabase | ADR 0023 |
+| Accounts uitnodigen (registratie dicht) | Goedgekeurd 2026-12-13 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd en lokale Supabase herstart (2026-12-13, met back-up vooraf) | ADR 0023 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -33,10 +33,6 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-Accounts uitnodigen (ADR 0023) staat klaar op de branch `accounts-uitnodigen` en wacht op akkoord. Na akkoord:
-1. pushen en samenvoegen met `main`;
-2. een back-up van de ontwikkeldatabase maken en daarna migratie `20261221000000_member_invitations` uitvoeren;
-3. de lokale Supabase opnieuw starten, zodat `enable_signup = false` en `otp_expiry = 86400` gelden. De gegevens blijven bewaard.
+Accounts uitnodigen (ADR 0023) staat in `main` (2026-12-13). De ontwikkeldatabase heeft migratie `20261221000000_member_invitations`, en de lokale Supabase draait met `enable_signup = false` en `otp_expiry = 86400` (registratie geeft `signup_disabled`). `.env.local` heeft `SUPABASE_SERVICE_ROLE_KEY`.
 
-Open daarna nog: R39 (demo aanmaken zit op de grens van de time-out), 8c (export en import), meldingen in de app
-zelf, en de punten uit de zes-rollenopdracht (beveiligingsaudit, Vercel-voorbereiding, QA-ronde).
+Open: R39 (demo aanmaken zit op de grens van de time-out), 8c (export en import), meldingen in de app zelf, en de punten uit de zes-rollenopdracht (beveiligingsaudit, Vercel-voorbereiding met de Supabase-instellingen uit BACKLOG, QA-ronde).
