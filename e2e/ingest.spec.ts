@@ -1,23 +1,19 @@
 import { test, expect } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 6a (master prompt §8.2, §8.6, §9.1): token maken in de app, apparaat aansluiten via de API,
  * gegevens sturen, status zien, en intrekken werkt direct.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 test.describe("apparaat aansluiten en ingest", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(180_000);
 
   test("enrollment, heartbeat, status en intrekken", async ({ page, request }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `ingest-${Date.now()}@example.test`;
     const password = "Ingest-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Ingest BV" });
     if (org.error) throw org.error;
     const device = await supabase.from("components").insert({ org_id: org.data as string, name: "E2E-SRV-01", type: "server", hostname: "e2e-srv-01" }).select("id").single();

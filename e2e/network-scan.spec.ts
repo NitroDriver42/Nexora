@@ -1,25 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 7b (master prompt §8.4): een beheerder wijst een collector aan en voegt een subnet toe; een nagebootste
  * collector meldt gevonden apparaten. Fase 7c: bevestigde apparaten worden gemeten en een gevonden verbinding wordt bevestigd. Er wordt in deze test geen enkel echt netwerk gescand.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 test.describe("Netwerkdetectie", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(240_000);
 
   test("collector aanwijzen, scannen, koppelen, toevoegen en negeren", async ({ page, request }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `scan-${Date.now()}@example.test`;
     const password = "Scan-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Scan BV" });
     if (org.error) throw org.error;
     const orgId = org.data as string;

@@ -1,4 +1,4 @@
-import { signIn, signUp } from "./actions";
+import { signIn } from "./actions";
 import Brand from "@/components/Brand";
 import AuthStage from "@/components/AuthStage";
 import SubmitButton from "@/components/SubmitButton";
@@ -24,8 +24,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <label>{t("E-mailadres")}<input name="email" type="email" required className="input" autoComplete="email" /></label>
             <label>{t("Wachtwoord")}<input name="password" type="password" required minLength={8} className="input" autoComplete="current-password" /></label>
             <SubmitButton formAction={signIn} className="btn-primary login-submit justify-center">{t("Inloggen")}</SubmitButton>
-            <details className="login-register"><summary className="btn">{t("Registreren")}</summary><label className="mt-3 block">{t("Naam")}<input name="name" className="input" autoComplete="name" /></label><SubmitButton formAction={signUp} className="btn mt-3">{t("Account registreren")}</SubmitButton></details>
           </form>
+          <p className="login-note text-xs text-mu">{t("Nog geen account? Een beheerder van je organisatie nodigt je uit.")}</p>
         </div>
       </section>
     </main>

@@ -1,13 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Weergave per gebruiker (master prompt §12): de keuze in de app gaat via het profiel mee naar een
  * nieuwe browser, en de kernschermen hebben in Licht, Donker en Windows Vista Aero geen axe-fouten.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function login(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -18,15 +16,13 @@ async function login(page: Page, email: string, password: string) {
 }
 
 test.describe("weergave per gebruiker", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(180_000);
 
   test("Donker blijft bewaard in een nieuwe browser en de kernschermen zijn toegankelijk", async ({ browser }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `weergave-${Date.now()}@example.test`;
     const password = "Weergave-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Weergave BV" });
     if (org.error) throw org.error;
     const sandbox = await supabase.rpc("create_demo_organization", { p_org: org.data as string });
@@ -66,11 +62,9 @@ test.describe("weergave per gebruiker", () => {
   });
 
   test("Windows Vista Aero blijft bewaard, wordt nooit donker en heeft in Instellingen een eigen keuze", async ({ browser }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `vista-${Date.now()}@example.test`;
     const password = "Vista-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Vista BV" });
     if (org.error) throw org.error;
 

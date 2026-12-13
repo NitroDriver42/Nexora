@@ -1,14 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Laadindicator (ADR 0022): een andere pagina laden toont de indicator over de werkruimte tot het adres verandert,
  * een filter of anker op dezelfde pagina niet, en een knop met een server-actie laat zien dat hij bezig is.
  * Verzoeken worden in de test vertraagd; anders is een lokale pagina sneller dan de 150 ms waarna de sluier verschijnt.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function slowDown(page: Page, match: (headers: Record<string, string>) => boolean, ms: number) {
   let active = true;
@@ -20,15 +18,13 @@ async function slowDown(page: Page, match: (headers: Record<string, string>) => 
 }
 
 test.describe("laadindicator", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(120_000);
 
   test("navigatie, toegankelijkheid en een bezige knop", async ({ page }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `laden-${Date.now()}@example.test`;
     const password = "Laden-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Laden BV" });
     if (org.error) throw org.error;
 

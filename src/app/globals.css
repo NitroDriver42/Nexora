@@ -507,7 +507,7 @@ label { font-size:.8125rem; }
 .login-form .input { min-height:2.4rem; }
 .login-form .login-check { flex-direction:row; align-items:center; gap:.5rem; font-weight:400; }
 .login-submit { min-height:2.4rem; margin-top:.25rem; }
-.login-register { padding-top:1rem; border-top:1px solid var(--ln); }
+.login-note { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--ln); }
 .login-message { border:1px solid color-mix(in srgb, var(--ac) 35%, transparent); border-left-width:3px; border-radius:var(--r-md); background:var(--acs); color:var(--ac); padding:.6rem .8rem; }
 
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
@@ -602,6 +602,17 @@ label { font-size:.8125rem; }
 .page-sub h2 { font-size:1.0625rem; font-weight:600; letter-spacing:-.01em; }
 .page-sub .page-lead { font-size:.8125rem; }
 /* Filterbalk boven een lijst: één rij velden op een vlak, zonder kaartgevoel. */
+/* Uitnodigen in Toegang (ADR 0023): formulier, eenmalige link en venster voor een nieuwe link. */
+.invite-block { margin-bottom:1rem; padding:.8rem .9rem; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf2); }
+.invite-block > p { margin:.2rem 0 .75rem; max-width:60rem; }
+.invite-form { display:grid; grid-template-columns:minmax(14rem,1.4fr) minmax(10rem,1fr) minmax(9rem,.7fr) auto; gap:.6rem; align-items:end; }
+.invite-form label { display:flex; flex-direction:column; gap:.25rem; font-size:.75rem; font-weight:500; color:var(--mu); }
+.invite-error { grid-column:1 / -1; margin:0; }
+.invite-link { padding:.8rem .9rem; border:1px solid var(--ln2); border-left:3px solid var(--ac); border-radius:var(--r-md); background:var(--sf); font-size:.8125rem; }
+.invite-dialog { width:min(36rem, calc(100vw - 1.5rem)); margin:auto; padding:0; border:0; background:transparent; color:var(--ink); }
+.invite-dialog .invite-link { box-shadow:var(--shadow-pop); }
+.invite-dialog::backdrop { background:rgb(10 14 20 / .4); }
+@media (max-width:860px) { .invite-form { grid-template-columns:1fr; } }
 .filter-bar { display:grid; gap:.5rem; padding:.6rem; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf2); }
 .filter-bar .input { background:var(--sf); }
 .list-meta { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.5rem; margin:.9rem 0 .5rem; color:var(--mu); font-size:.8125rem; }
@@ -785,6 +796,10 @@ label { font-size:.8125rem; }
 :root.vista .stat-card { border-right-color:#c9d8ea; }
 :root.vista a.stat-card:hover, :root.vista .flow-counts a:hover, :root.vista a.empty-action:hover, :root.vista a.empty-action:focus-visible { background:var(--v-hot); }
 :root.vista .filter-bar, :root.vista .topology-toolbar { border-color:#b7c9de; border-radius:4px; background:var(--v-toolbar); box-shadow:inset 0 1px 0 #fff; }
+:root.vista .invite-block { border-color:#b7c9de; border-radius:4px; background:var(--v-toolbar); box-shadow:inset 0 1px 0 #fff; }
+:root.vista .invite-link { border-color:#b7c9de; border-left-color:#3d7bad; border-radius:4px; }
+:root.vista .invite-dialog .invite-link { border:1px solid rgb(6 24 50 / .8); border-radius:7px; box-shadow:inset 0 0 0 1px #fff, 0 0 0 7px rgb(150 200 245 / .55), 0 0 0 8px rgb(6 24 50 / .55), 0 20px 60px rgb(0 10 30 / .55); }
+:root.vista .invite-dialog::backdrop { background:rgb(0 20 50 / .35); }
 :root.vista .summary:not(.console-state) { border-radius:5px; background:var(--v-pane); }
 
 /* Tabellen: kolomkoppen zoals Verkenner, rijen lichten op bij zweven. */

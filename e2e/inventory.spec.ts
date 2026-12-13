@@ -1,19 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 5 (master prompt §7 en §19): één inventaris met filters in de URL, oude routes die doorverwijzen,
  * en een topologiekaart waarop de Delete-toets nooit iets verwijdert.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function loginInDemo(page: Page) {
-  const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
   const email = `inventaris-${Date.now()}@example.test`;
   const password = "Inventaris-wachtwoord-1";
-  const signUp = await supabase.auth.signUp({ email, password });
-  if (signUp.error) throw signUp.error;
+  const supabase = await createTestUser(email, password);
   const org = await supabase.rpc("create_organization", { p_name: "Inventaris BV" });
   if (org.error) throw org.error;
   const sandbox = await supabase.rpc("create_demo_organization", { p_org: org.data as string });
@@ -28,7 +24,7 @@ async function loginInDemo(page: Page) {
 }
 
 test.describe("inventaris en topologie", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(180_000);
 
   test("oude routes, URL-filters en een veilige kaart", async ({ page }) => {

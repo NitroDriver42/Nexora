@@ -1,13 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Lektest demo <-> productie (master prompt §6.2): herkenbare canary's aan beide kanten; elke pagina en elke
  * detailroute wordt in beide omgevingen geladen en de volledige HTML (inclusief de RSC-payload) mag nooit een
  * canary van de andere kant bevatten. Vereist een draaiende Supabase (NEXT_PUBLIC_SUPABASE_URL/ANON_KEY).
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const ROUTES = [
   "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/environment?status=unmeasured", "/infrastructure/hardware",
@@ -21,11 +19,9 @@ const DEMO_ONLY_DEVICE = "LT-UTR-001";
 type Seeded = { email: string; password: string; prodDevice: string; demoDevice: string };
 
 async function seed(): Promise<Seeded> {
-  const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
   const email = `lektest-${Date.now()}@example.test`;
   const password = "Lektest-wachtwoord-1";
-  const signUp = await supabase.auth.signUp({ email, password });
-  if (signUp.error) throw signUp.error;
+  const supabase = await createTestUser(email, password);
   const org = await supabase.rpc("create_organization", { p_name: "Canary BV" });
   if (org.error) throw org.error;
   const prod = org.data as string;
@@ -63,7 +59,7 @@ async function expectClean(page: Page, route: string, forbidden: string[]) {
 }
 
 test.describe("lektest demo en productie", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(300_000);
 
   test("geen enkele route toont gegevens van de andere omgeving", async ({ page }) => {

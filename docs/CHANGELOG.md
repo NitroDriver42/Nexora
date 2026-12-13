@@ -1,5 +1,17 @@
 # Changelog
 
+## Accounts uitnodigen (2026-12-13)
+Migratie `supabase/migrations/20261221000000_member_invitations.sql` (alleen functies; geen tabellen of gegevens gewijzigd). Geen wijziging in monitoring, automatisering of de machine-API's (ADR 0023).
+- **Oorzaak hersteld**: "Geen gebruiker met dit e-mailadres. Laat de persoon zich eerst registreren." kwam doordat NEXORA alleen bestaande accounts kon toevoegen. Accounts ontstonden alleen via openbare registratie.
+- **Uitnodigen** in Toegang: een beheerder vult e-mailadres, naam en rol in. Bestaat het account nog niet, dan maakt NEXORA het aan en toont het één keer een link van 24 uur, die de beheerder zelf doorgeeft. Bestaat het al, dan wordt het meteen lid.
+- **Activeren** op `/welkom`: de persoon kiest een wachtwoord en komt op het dashboard, met de gekozen rol. Een gebruikte of verlopen link werkt niet meer.
+- **Ledenlijst**: beheerders zien e-mailadressen en de status Uitgenodigd of Actief. Er zijn knoppen voor "Nieuwe link" en "Uitnodiging intrekken". Intrekken verwijdert een account dat nooit is gebruikt.
+- **Geen dubbele accounts of stille rolwijziging**: nog een keer uitnodigen geeft "Dit account is al lid van de organisatie".
+- **Openbare registratie dicht**: de knop "Registreren" en de actie zijn weg, en Supabase weigert `/auth/v1/signup` (`enable_signup = false`). Ook magic link, anoniem inloggen, OAuth en uitnodigen zonder beheersleutel worden geweigerd, en een lid kan zichzelf geen beheerder maken (getest). Het eerste account maak je in Supabase Studio.
+- **Nieuwe omgevingsvariabelen**: `SUPABASE_SERVICE_ROLE_KEY` (alleen server) en `SITE_URL` (optioneel).
+- **CI**: geeft de beheersleutel door aan de e2e-tests en draait nu ook `vista_theme_smoke.sql`, `locale_smoke.sql` en `invite_smoke.sql`.
+- **Tests**: `tests/invite.test.ts`, `supabase/tests/invite_smoke.sql`, `e2e/invite.spec.ts`; e2e-testgebruikers via `e2e/users.ts`.
+
 ## Laadindicator (2026-12-12)
 Geen wijziging in gegevens, monitoring, automatisering, API of rechten (ADR 0022).
 - **Eigen laadindicator**: het netwerk uit het logo meet zijn drie knooppunten om de beurt, binnen een meetschaal met een meelopende wijzer. Eigen uitwerking in Licht, Donker en Windows Vista Aero; rustig bij minder beweging.

@@ -26,14 +26,15 @@ Gebruik drie browserprofielen (of een gewoon en twee privévensters) met drie ac
 
 | Stap | Verwacht |
 |---|---|
-| Registreer A, maak organisatie met demodata | Dashboard: 11 componenten, 7 risico's |
-| A: Instellingen, voeg B toe als Engineer en C als Alleen lezen | Beide verschijnen bij Leden |
+| Maak A aan in Supabase Studio, log in, maak organisatie met demodata | Dashboard: 11 componenten, 7 risico's |
+| A: Toegang, nodig B uit als Engineer en C als Alleen lezen; open elke link in een eigen profiel en kies een wachtwoord | Beide verschijnen bij Leden, eerst als Uitgenodigd en na activeren als Actief |
 | B: voeg component toe, sleep in Topologie, leg een afhankelijkheid | Wijzigingen blijven na verversen |
 | B: Instellingen | Velden uitgeschakeld |
 | C: bekijk alle pagina's | Geen formulieren of knoppen om te wijzigen; Auditlog toont melding |
 | A: zet SPOF-drempel op 11 | Single-point-of-failure-risico's verdwijnen |
 | A: voeg component zonder eigenaar toe | Direct een "Geen eigenaar"-risico |
-| Registreer D (geen lid) | Onboarding; ziet geen data van A |
+| Maak D aan in Studio (geen lid) en log in | Onboarding; ziet geen data van A |
+| Registreren via de API (`POST /auth/v1/signup` met de anon-sleutel) | 422 `signup_disabled` |
 
 ## Laag 4: rechten omzeilen (de database moet het afvangen)
 Haal de sessietoken van C (viewer) uit de browser (DevTools, Application, Cookies) en probeer direct de API:

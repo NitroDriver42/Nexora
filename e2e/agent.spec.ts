@@ -1,24 +1,20 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 7a (master prompt §8.1-8.5): een nagebootste agent doorloopt dezelfde stappen als de Windows-agent:
  * aansluiten, heartbeat met hardware, status, alert en afmelden. De nabootsing staat alleen hier, niet in de exe.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 test.describe("Windows-agent", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(300_000);
 
   test("aansluiten, inventaris, status, alert, dubbel apparaat en afmelden", async ({ page, request }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `agent-${Date.now()}@example.test`;
     const password = "Agent-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Agent BV" });
     if (org.error) throw org.error;
     const devices = await supabase.from("components").insert([

@@ -59,6 +59,7 @@ Let op: de huidige implementatie kiest het eerste lidmaatschap op basis van `cre
 - RLS in PostgreSQL is de uiteindelijke beveiligingsgrens; controle in Server Actions is een extra laag en vervangt RLS niet.
 - Iedere nieuwe tabel met organisatiegegevens moet passende RLS-policies krijgen.
 - Gebruik nooit een Supabase service-role key in de browser of in een `NEXT_PUBLIC_*`-variabele.
+- **Accounts** (ADR 0023): geen openbare registratie (`enable_signup = false`). Een beheerder nodigt uit in Toegang (`src/app/(app)/access/actions.ts`); de persoon activeert op `/welkom`. De beheersleutel staat alleen in `src/lib/supabase/admin.ts` (`SUPABASE_SERVICE_ROLE_KEY`, server) en wordt pas gebruikt na `add_member_by_email` of `org_member_accounts` als de beheerder zelf. Helpers zonder `"use server"` in `src/lib/accounts.ts`. e2e-testgebruikers via `e2e/users.ts`.
 
 ### Componenten en topologie
 - Componenten worden in de tabel `components` opgeslagen.
@@ -205,10 +206,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - **Types**: `src/lib/database.types.ts` is gegenereerd (`npx supabase gen types typescript --local --schema public`, daarna Prettier). Na elke migratie opnieuw genereren; CI faalt als het bestand afwijkt. `createClient()` geeft een `AppSupabaseClient` (`SupabaseClient<Database>`); de cast daar is tijdelijk (R10).
 - **Toegestane waarden**: `ALLOWED` in `src/lib/validate.ts` komt uit de DB-enums (`Constants`). `ALLOWED.x.has(v)` vernauwt het type; gebruik `if (!ALLOWED.x.has(v)) return flashError(...)`. Een `await flashError()` zonder `return` vernauwt niet.
 - **Embeds**: een many-to-one-embed (`components!fk(...)`) is één object, geen array. Vertrouw op de gegenereerde types.
-- **Rate limiting**: `app.enforce_rate_limit(scope, key, limiet, seconden)` in nieuwe zware RPC's; de melding (P0001) komt via `friendlyDbError` ongewijzigd bij de gebruiker. Login/registratie: `check_auth_rate_limit` in `src/app/login/actions.ts`, met sleutels uit `authRateLimitKeys`.
+- **Rate limiting**: `app.enforce_rate_limit(scope, key, limiet, seconden)` in nieuwe zware RPC's; de melding (P0001) komt via `friendlyDbError` ongewijzigd bij de gebruiker. Inloggen en activeren: `check_auth_rate_limit` in `src/app/login/actions.ts` en `src/app/welkom/actions.ts`, met sleutels uit `authRateLimitKeys`.
 - **Redirects**: gebruik altijd `safeNext()` uit `src/lib/security.ts` voor een `next`-parameter.
 - **Logging**: `logError(event, error, velden)` uit `src/lib/log.ts`; geen `console.error` met hele objecten. Log nooit invoer, tokens of rijen. Elk verzoek heeft `x-request-id` (middleware).
-- **Open paden** zonder sessie: `isOpenPath` in `src/lib/supabase/middleware.ts` (`/login`, `/auth/*`, `/api/health`). Andere `/api/*` zonder sessie krijgen 401-JSON.
+- **Open paden** zonder sessie: `isOpenPath` in `src/lib/supabase/middleware.ts` (`/login`, `/welkom`, `/auth/*`, `/api/health`). Andere `/api/*` zonder sessie krijgen 401-JSON.
 - **Lokaal**: zonder de 2b-migratie faalt inloggen gesloten ("tijdelijk niet beschikbaar"). Draai `npx supabase migration up --local`.
 
 ## 10c. Fase 3 (2026-12-09): demo als sandbox-organisatie
