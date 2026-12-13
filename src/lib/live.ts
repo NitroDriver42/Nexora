@@ -2,6 +2,8 @@
  * Live bijwerken (ADR 0017): een open scherm vraagt elke 30 seconden of er iets nieuws is en laat de server alleen dan
  * opnieuw renderen. De detectie zelf draait elke minuut, dus sneller vragen levert niets op.
  */
+import type { T } from "@/lib/i18n";
+
 export type LiveState = { alerts: number; critical: number; stamp: string };
 export const NO_LIVE_STATE: LiveState = { alerts: 0, critical: 0, stamp: "" };
 
@@ -17,9 +19,9 @@ export function parseLiveResponse(value: unknown): (LiveState & { org: string })
 }
 
 /** Voor schermlezers. Alleen bij een verandering uitgesproken. */
-export function announceAlerts(state: Pick<LiveState, "alerts" | "critical">) {
-  if (!state.alerts) return "Geen actieve alerts meer.";
-  return `${state.alerts} actieve ${state.alerts === 1 ? "alert" : "alerts"}${state.critical ? `, waarvan ${state.critical} kritiek` : ""}.`;
+export function announceAlerts(state: Pick<LiveState, "alerts" | "critical">, t: T) {
+  if (!state.alerts) return t("Geen actieve alerts meer.");
+  return `${t.plural(state.alerts, "{n} actieve alert", "{n} actieve alerts")}${state.critical ? t(", waarvan {n} kritiek", { n: state.critical }) : ""}.`;
 }
 
 const IDLE_MS = 60_000;

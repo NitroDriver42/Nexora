@@ -1,6 +1,6 @@
 # ADR 0020: Thema Windows Vista Aero
 
-Status: goedgekeurd en gemerged in `main` (2026-12-12). De migratie staat nog niet in de lokale ontwikkeldatabase en wacht op akkoord.
+Status: goedgekeurd en gemerged in `main` (2026-12-12). De migratie is op 2026-12-12 uitgevoerd op de lokale ontwikkeldatabase, met een back-up vooraf.
 
 Vervangt uit ADR 0003 de regel dat "een tweede stijl later alleen als pure tokenoverschrijving" mag. De rest van ADR 0003 blijft gelden, net als ADR 0018 en 0019 voor Licht, Donker en Systeem.
 
@@ -97,4 +97,4 @@ Alle regels staan onder `:root.vista`. Licht, Donker en Systeem raken ze niet.
 - e2e op een productiebuild (`next build` en `next start`): eerst faalden 5 tests met `statement timeout` (57014) bij het aanmaken van de demo. Dat komt door R39 en heeft niets met dit thema te maken. Met een grens van 20 s, alleen in de verify-stack, slaagden alle 16.
 - axe (WCAG 2.1 AA) op alle routes in Vista, en op de kernschermen in Licht en Donker, ook op de productiebuild: geen schendingen.
 - Schermafbeeldingen van alle routes in Vista (1440 px en 390 px) bekeken; nergens loopt iets breder dan het scherm. Licht en Donker zijn onveranderd.
-- Nog niet gedaan: de migratie op de ontwikkeldatabase. Die wacht op akkoord.
+- Na akkoord uitgevoerd op de lokale ontwikkeldatabase (2026-12-12), met een back-up vooraf. Daarna toegestaan: `system`, `light`, `dark` en `vista`; bestaande profielen ongewijzigd.

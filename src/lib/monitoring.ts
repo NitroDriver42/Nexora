@@ -1,11 +1,12 @@
 import type { MetricSample } from "@/lib/types";
+import { m } from "@/lib/i18n";
 
 export const PERIODS = [
-  { value: "1h", label: "1 uur", hours: 1 },
-  { value: "6h", label: "6 uur", hours: 6 },
-  { value: "24h", label: "24 uur", hours: 24 },
-  { value: "7d", label: "7 dagen", hours: 24 * 7 },
-  { value: "30d", label: "30 dagen", hours: 24 * 30 },
+  { value: "1h", label: m("1 uur"), hours: 1 },
+  { value: "6h", label: m("6 uur"), hours: 6 },
+  { value: "24h", label: m("24 uur"), hours: 24 },
+  { value: "7d", label: m("7 dagen"), hours: 24 * 7 },
+  { value: "30d", label: m("30 dagen"), hours: 24 * 30 },
 ] as const;
 
 export type Period = (typeof PERIODS)[number]["value"];

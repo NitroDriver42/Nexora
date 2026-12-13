@@ -295,3 +295,16 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Zoeken: `GET /api/search` → `search_all` (security invoker). Pagina's en acties staan in `src/lib/search.ts`, per rol.
 - Geschiedenis: `infrastructure_history` met cursor (`p_before`, `p_before_key`). Nieuwe tabellen met audittrigger die in de tijdlijn horen, toevoegen aan de lijst in die functie; velden en waarden vertalen in `src/lib/history.ts`.
 - Wijzig je `app.alert_signals`, begin dan bij de versie in `20261218000000_phase8a_status_search_history.sql`.
+
+## 10m. Taal (2026-12-12): Nederlands of English
+- ADR 0021. Elke tekst in de interface gaat via `t("Nederlandse tekst")`; de Nederlandse tekst is de sleutel. Engelse vertalingen staan per gebied in `src/lib/i18n/en/*.ts`. Een tekst zonder vertaling is een TypeScript-fout.
+- Server: `const t = await getT()` (`@/lib/i18n/server`). Client: `const t = useT()` (`@/components/I18nProvider`). Kleine servercomponenten mogen `async` zijn en zelf `getT()` aanroepen.
+- Foutmeldingen: markeer met `m("…")` in `flashError`, `ActionResult.error` en zod; ze worden vertaald waar ze getoond worden (`t.loose`). `flashError(message, vars)` vertaalt zelf.
+- Meervoud: `t.plural(n, "1 alert", "{n} alerts")`. Heeft een Nederlandse tekst per plek een andere Engelse vertaling nodig, gebruik dan een contextsleutel (`"Bevestigen§alert"`).
+- Tekst uit de database en meldingen van de machine-API's blijven Nederlands (BACKLOG).
+- `hardware_inventory` komt via PostgREST als lijst terug (koppeling over twee kolommen). Lees altijd zowel lijst als object.
+
+## 10n. Laadindicator (2026-12-12)
+- ADR 0022. `src/lib/activity.ts` houdt navigatie en activiteit bij en zet `data-navigating` / `data-busy` op `<html>`. `RouteLoader` (in de root-layout) toont de sluier en luistert naar kliks op links, GET-formulieren en terug/vooruit.
+- Nieuwe client-code die gegevens ophaalt: `activity.track(fetch(…))` of `useActivity(pending)`. Een `router.push` naar een andere pagina: eerst `activity.startNavigation()` (zie `leavesPage`).
+- Geen `loading.tsx` toevoegen: streaming maakt van een 404 een 200 en van een redirect een client-redirect.

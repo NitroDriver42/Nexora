@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { T } from "@/lib/i18n";
 
 const BASE = "http://nexora.invalid";
 
@@ -36,7 +37,7 @@ export function authRateLimitKeys(email: string, ip: string) {
   return { ipKey: sha256Hex(`ip|${ip}`), accountKey: sha256Hex(`account|${email.trim().toLowerCase()}|${ip}`) };
 }
 
-export function waitMessage(seconds: number): string {
+export function waitMessage(seconds: number, t: T): string {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
-  return `Te veel pogingen. Probeer het over ${minutes} ${minutes === 1 ? "minuut" : "minuten"} opnieuw.`;
+  return t.plural(minutes, "Te veel pogingen. Probeer het over {n} minuut opnieuw.", "Te veel pogingen. Probeer het over {n} minuten opnieuw.");
 }

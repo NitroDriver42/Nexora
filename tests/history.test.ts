@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dayStart, describeChange, formatValue, historyHref, parseHistoryParams, referencedIds, toChanges } from "@/lib/history";
+import { translator } from "@/lib/i18n";
+
+const nl = translator("nl");
 
 const ID = "6f9619ff-8b86-4011-b42d-00c04fc964ff";
 
@@ -30,19 +33,19 @@ describe("filters", () => {
 
 describe("weergave", () => {
   it("noemt onderwerp en actie", () => {
-    expect(describeChange("topology_connections", "DELETE")).toBe("Verbinding verwijderd");
-    expect(describeChange("onbekend", null)).toBe("Gegevens gewijzigd");
+    expect(describeChange("topology_connections", "DELETE", nl)).toBe("Verbinding verwijderd");
+    expect(describeChange("onbekend", null, nl)).toBe("Gegevens gewijzigd");
   });
   it("vertaalt waarden en toont nooit een kaal id", () => {
     const names = new Map([[ID, "Tilburg"]]);
-    expect(formatValue("components", "location_id", ID, names)).toBe("Tilburg");
-    expect(formatValue("components", "location_id", ID, new Map())).toBe("niet meer aanwezig");
-    expect(formatValue("components", "status", "active", names)).toBe("In gebruik");
-    expect(formatValue("components", "status", "constructor", names)).toBe("constructor");
-    expect(formatValue("components", "owner_name", null, names)).toBe("leeg");
-    expect(formatValue("components", "is_outdated", false, names)).toBe("nee");
-    expect(formatValue("components", "cert_expires_on", "2026-12-31", names)).toBe("31 dec 2026");
-    expect(formatValue("components", "description", "x".repeat(500), names)).toHaveLength(120);
+    expect(formatValue("components", "location_id", ID, names, nl)).toBe("Tilburg");
+    expect(formatValue("components", "location_id", ID, new Map(), nl)).toBe("niet meer aanwezig");
+    expect(formatValue("components", "status", "active", names, nl)).toBe("In gebruik");
+    expect(formatValue("components", "status", "constructor", names, nl)).toBe("constructor");
+    expect(formatValue("components", "owner_name", null, names, nl)).toBe("leeg");
+    expect(formatValue("components", "is_outdated", false, names, nl)).toBe("nee");
+    expect(formatValue("components", "cert_expires_on", "2026-12-31", names, nl)).toBe("31 dec 2026");
+    expect(formatValue("components", "description", "x".repeat(500), names, nl)).toHaveLength(120);
   });
   it("verzamelt verwijzingen en negeert vreemde invoer", () => {
     expect(toChanges("x")).toEqual([]);

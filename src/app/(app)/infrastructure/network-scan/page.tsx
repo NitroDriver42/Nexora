@@ -15,6 +15,8 @@ import {
   requestScan, restoreCandidate, updateScope,
 } from "./actions";
 import LinksPanel, { type FoundLink } from "./LinksPanel";
+import { getT } from "@/lib/i18n/server";
+import { m } from "@/lib/i18n";
 
 type Collector = { id: string; component_id: string; enabled: boolean; local_subnets: string[] | null; snmp_subnets: string[] | null; last_contact_at: string | null; components: { name: string } | null };
 type Scope = {
@@ -36,39 +38,41 @@ const EXE = '& "$env:ProgramFiles\\NEXORA Agent\\nexora-agent.exe"';
 const link = "text-ac underline";
 const hhmm = (time: string | null) => time?.slice(0, 5) ?? "";
 
-function When({ iso }: { iso: string }) {
-  return <time dateTime={iso} title={new Date(iso).toLocaleString("nl-NL", { timeZone: "Europe/Amsterdam" })}>{relativeTime(iso)}</time>;
+async function When({ iso }: { iso: string }) {
+  const t = await getT();
+  return <time dateTime={iso} title={t.dateTime(iso, { timeZone: "Europe/Amsterdam" })}>{relativeTime(iso, t)}</time>;
 }
 
 function Command({ label, children }: { label: string; children: string }) {
   return <pre className="mono mt-1 overflow-x-auto rounded-[var(--r-sm)] border border-ln bg-sf2 p-2 text-xs" tabIndex={0} aria-label={label}>{children}</pre>;
 }
 
-function ScopeFields({ scope, prefix }: { scope?: Scope; prefix: string }) {
+async function ScopeFields({ scope, prefix }: { scope?: Scope; prefix: string }) {
+  const t = await getT();
   return <>
-    <div><label htmlFor={`${prefix}-name`}>Naam</label>
-      <input id={`${prefix}-name`} name="name" required maxLength={80} defaultValue={scope?.name} placeholder="Bijvoorbeeld: kantoor Utrecht" className="input mt-1" /></div>
-    <div><label htmlFor={`${prefix}-interval`}>Hoe vaak</label>
+    <div><label htmlFor={`${prefix}-name`}>{t("Naam")}</label>
+      <input id={`${prefix}-name`} name="name" required maxLength={80} defaultValue={scope?.name} placeholder={t("Bijvoorbeeld: kantoor Utrecht")} className="input mt-1" /></div>
+    <div><label htmlFor={`${prefix}-interval`}>{t("Hoe vaak")}</label>
       <select id={`${prefix}-interval`} name="interval" defaultValue={scope?.interval_minutes ?? 1440} className="input mt-1">
-        {INTERVALS.map(([minutes, label]) => <option key={minutes} value={minutes}>{label}</option>)}
+        {INTERVALS.map(([minutes, label]) => <option key={minutes} value={minutes}>{t(label)}</option>)}
       </select></div>
-    <div><label htmlFor={`${prefix}-rate`}>Adressen per seconde</label>
+    <div><label htmlFor={`${prefix}-rate`}>{t("Adressen per seconde")}</label>
       <input id={`${prefix}-rate`} name="rate" type="number" min={1} max={100} required defaultValue={scope?.rate_per_second ?? 20} className="input mt-1" /></div>
-    <fieldset><legend>Alleen tussen (optioneel)</legend>
+    <fieldset><legend>{t("Alleen tussen (optioneel)")}</legend>
       <div className="mt-1 flex items-center gap-2">
-        <input name="window_start" type="time" aria-label="Vanaf" defaultValue={hhmm(scope?.window_start ?? null)} className="input" />
-        <span>en</span>
-        <input name="window_end" type="time" aria-label="Tot" defaultValue={hhmm(scope?.window_end ?? null)} className="input" />
+        <input name="window_start" type="time" aria-label={t("Vanaf")} defaultValue={hhmm(scope?.window_start ?? null)} className="input" />
+        <span>{t("en")}</span>
+        <input name="window_end" type="time" aria-label={t("Tot")} defaultValue={hhmm(scope?.window_end ?? null)} className="input" />
       </div></fieldset>
-    <label className="flex items-center gap-2"><input type="checkbox" name="use_snmp" defaultChecked={scope?.use_snmp ?? true} />Ook uitlezen via SNMP</label>
+    <label className="flex items-center gap-2"><input type="checkbox" name="use_snmp" defaultChecked={scope?.use_snmp ?? true} />{t("Ook uitlezen via SNMP")}</label>
   </>;
 }
 
 export default async function NetworkScanPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { supabase, orgId, role, environment } = await getContext();
+  const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   if (environment !== "production") return <section className="panel"><div className="panel-body text-sm">
-    <h2 className="text-sm font-semibold">Netwerkdetectie werkt alleen in Productie</h2>
-    <p className="mt-2 text-mu">Een collector zoekt apparaten in een echt netwerk. In de demo-omgeving wordt niets gescand en staan hier geen voorbeelden. Schakel bovenaan naar Productie om een collector in te stellen.</p>
+    <h2 className="text-sm font-semibold">{t("Netwerkdetectie werkt alleen in Productie")}</h2>
+    <p className="mt-2 text-mu">{t("Een collector zoekt apparaten in een echt netwerk. In de demo-omgeving wordt niets gescand en staan hier geen voorbeelden. Schakel bovenaan naar Productie om een collector in te stellen.")}</p>
   </div></section>;
 
   const params = await searchParams;
@@ -96,7 +100,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const failed = [collectorsResult, scopesResult, scansResult, countsResult, listResult, selectedResult, agentsResult, devicesResult, monitoredResult, ...linkResults].find((result) => result?.error);
   if (failed?.error) {
     await logError("discovery.load_failed", failed.error);
-    throw new Error("Netwerkdetectie kon niet worden geladen.");
+    throw new Error(t("Netwerkdetectie kon niet worden geladen."));
   }
   const collectors = (collectorsResult.data ?? []) as unknown as Collector[];
   const scopes = (scopesResult.data ?? []) as unknown as Scope[];
@@ -110,7 +114,7 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
   const linkCounts = Object.fromEntries(LINK_FILTERS.map(([key], index) => [key, links[index].length])) as Record<LinkFilter, number>;
   const total = candidates[0]?.total ?? 0;
   const pages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
-  const collectorName = (id: string) => collectors.find((c) => c.id === id)?.components?.name ?? "Onbekend";
+  const collectorName = (id: string) => collectors.find((c) => c.id === id)?.components?.name ?? t("Onbekend");
   const href = (next: { toon?: CandidateFilter; pagina?: number; beoordeel?: string; wijzig?: string; verbindingen?: LinkFilter; verbinding?: string }) => {
     const query = new URLSearchParams();
     if ((next.toon ?? filter) !== "nieuw") query.set("toon", next.toon ?? filter);
@@ -122,143 +126,143 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
     return `/infrastructure/network-scan${query.size ? `?${query}` : ""}`;
   };
 
-  const collectorStatus = (c: Collector) => !c.enabled ? <Status severity="unknown" label="Uitgezet" />
-    : !c.last_contact_at ? <Status severity="unknown" label="Wacht op de computer" />
-    : contactLost(c.last_contact_at) ? <Status severity="warning" label="Geen contact" />
-    : <Status severity="ok" label="Actief" />;
+  const collectorStatus = (c: Collector) => !c.enabled ? <Status severity="unknown" label={t("Uitgezet")} />
+    : !c.last_contact_at ? <Status severity="unknown" label={t("Wacht op de computer")} />
+    : contactLost(c.last_contact_at) ? <Status severity="warning" label={t("Geen contact")} />
+    : <Status severity="ok" label={t("Actief")} />;
 
   const scopeState = (s: Scope) => {
     const collector = collectors.find((c) => c.id === s.collector_id);
     const last = scans.find((scan) => scan.scope_id === s.id);
-    if (!s.enabled) return <Status severity="unknown" label="Uitgezet" />;
-    if (collector && allowedLocally(s.cidr, collector.local_subnets) === false) return <><Status severity="warning" label="Niet toegestaan op de computer" /><span className="sub">Voer daar de opdracht bij Collectors uit.</span></>;
-    if (last?.status === "running") return <Status severity="info" label={`Bezig: ${last.hosts_probed} van ${last.hosts_total}`} />;
-    if (s.scan_requested_at && (!last || s.scan_requested_at > last.started_at)) return <><Status severity="info" label="Aangevraagd" />{s.window_start && <span className="sub">Begint binnen het tijdvenster.</span>}</>;
-    return last ? <>Laatst <When iso={last.started_at} /></> : <span className="text-mu">Nog niet gescand</span>;
+    if (!s.enabled) return <Status severity="unknown" label={t("Uitgezet")} />;
+    if (collector && allowedLocally(s.cidr, collector.local_subnets) === false) return <><Status severity="warning" label={t("Niet toegestaan op de computer")} /><span className="sub">{t("Voer daar de opdracht bij Collectors uit.")}</span></>;
+    if (last?.status === "running") return <Status severity="info" label={t("Bezig: {done} van {total}", { done: last.hosts_probed, total: last.hosts_total })} />;
+    if (s.scan_requested_at && (!last || s.scan_requested_at > last.started_at)) return <><Status severity="info" label={t("Aangevraagd")} />{s.window_start && <span className="sub">{t("Begint binnen het tijdvenster.")}</span>}</>;
+    return last ? <>{t("Laatst")} <When iso={last.started_at} /></> : <span className="text-mu">{t("Nog niet gescand")}</span>;
   };
 
   return <div className="space-y-4">
     {selectedId && <section className="panel" aria-labelledby="beoordelen">
-      <div className="panel-head"><h2 id="beoordelen" className="text-sm font-semibold">{selected ? `Gevonden op ${selected.ip}` : "Gevonden apparaat"}</h2><Link href={href({ pagina: pageNumber })}>Sluiten</Link></div>
-      {!selected ? <p className="panel-body text-sm text-mu">Dit gevonden apparaat bestaat niet meer.</p> : <div className="panel-body grid grid-cols-1 gap-6 text-sm lg:grid-cols-2">
+      <div className="panel-head"><h2 id="beoordelen" className="text-sm font-semibold">{selected ? t("Gevonden op {ip}", { ip: selected.ip }) : t("Gevonden apparaat")}</h2><Link href={href({ pagina: pageNumber })}>{t("Sluiten")}</Link></div>
+      {!selected ? <p className="panel-body text-sm text-mu">{t("Dit gevonden apparaat bestaat niet meer.")}</p> : <div className="panel-body grid grid-cols-1 gap-6 text-sm lg:grid-cols-2">
         <dl className="grid grid-cols-[8rem_minmax(0,1fr)] content-start gap-x-3 gap-y-1.5">
-          {([["Naam", selected.sys_name ?? selected.hostname], ["MAC-adres", selected.mac_address], ["Fabrikant", selected.vendor], ["Model", selected.model], ["Serienummer", selected.serial],
-            ["Omschrijving", selected.sys_descr], ["Gevonden via", selected.methods.map((m) => METHODS[m] ?? m).join(", ")], ["Subnet", selected.scope_name], ["Collector", selected.collector_name]] as const)
-            .map(([label, text]) => <div key={label} className="contents"><dt className="text-mu">{label}</dt><dd className="break-words">{text || <span className="text-mu">Niet bekend</span>}</dd></div>)}
-          <dt className="text-mu">Eerst gezien</dt><dd><When iso={selected.first_seen_at} /></dd>
-          <dt className="text-mu">Laatst gezien</dt><dd><When iso={selected.last_seen_at} /></dd>
+          {([[m("Naam"), selected.sys_name ?? selected.hostname], [m("MAC-adres"), selected.mac_address], [m("Fabrikant"), selected.vendor], [m("Model"), selected.model], [m("Serienummer"), selected.serial],
+            [m("Omschrijving"), selected.sys_descr], [m("Gevonden via"), selected.methods.map((method) => METHODS[method] ?? method).join(", ")], [m("Subnet"), selected.scope_name], [m("Collector"), selected.collector_name]] as const)
+            .map(([label, text]) => <div key={label} className="contents"><dt className="text-mu">{t(label)}</dt><dd className="break-words">{text || <span className="text-mu">{t("Niet bekend")}</span>}</dd></div>)}
+          <dt className="text-mu">{t("Eerst gezien")}</dt><dd><When iso={selected.first_seen_at} /></dd>
+          <dt className="text-mu">{t("Laatst gezien")}</dt><dd><When iso={selected.last_seen_at} /></dd>
         </dl>
         {selected.bucket === "toegevoegd" && selected.component_id ? <div className="space-y-3">
-          <p>Hoort bij <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link> in de inventaris.</p>
-          <p className="text-mu">{monitored.some((item) => item.component_id === selected.component_id) ? "De collector meet dit apparaat elke minuut. Uitzetten kan op de pagina van het apparaat."
-            : "De collector meet dit apparaat niet: het heeft een eigen agent, meten is uitgezet, of de collector of het subnet staat uit."}</p>
-          {editor && <RowAction action={restoreCandidate} id={selected.id} label="Koppeling verbreken" busyLabel="Bezig…" confirm="De koppeling verbreken? Het apparaat zelf blijft in de inventaris." />}
-        </div> : !editor ? <p className="text-mu">Alleen beheerders en engineers voegen gevonden apparaten toe.</p> : <div className="space-y-4">
-          {selected.component_id && <p>Dit lijkt op <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link>: {MATCH_TEXT[selected.match_kind ?? ""] ?? "overeenkomst"}. Klopt dat, koppel het dan.</p>}
+          <p>{t("Hoort bij")} <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link> {t("in de inventaris.")}</p>
+          <p className="text-mu">{monitored.some((item) => item.component_id === selected.component_id) ? t("De collector meet dit apparaat elke minuut. Uitzetten kan op de pagina van het apparaat.")
+            : t("De collector meet dit apparaat niet: het heeft een eigen agent, meten is uitgezet, of de collector of het subnet staat uit.")}</p>
+          {editor && <RowAction action={restoreCandidate} id={selected.id} label={t("Koppeling verbreken")} busyLabel={t("Bezig…")} confirm={t("De koppeling verbreken? Het apparaat zelf blijft in de inventaris.")} />}
+        </div> : !editor ? <p className="text-mu">{t("Alleen beheerders en engineers voegen gevonden apparaten toe.")}</p> : <div className="space-y-4">
+          {selected.component_id && <p>{t("Dit lijkt op")} <Link href={deviceHref(selected.component_id)} className={link}>{selected.component_name}</Link>: {MATCH_TEXT[selected.match_kind ?? ""] ? t(MATCH_TEXT[selected.match_kind ?? ""]) : t("overeenkomst")}. {t("Klopt dat, koppel het dan.")}</p>}
           <ActionForm action={linkCandidate} className="form-group space-y-3">
-            <h3 className="font-semibold">Koppelen aan een bestaand apparaat</h3>
+            <h3 className="font-semibold">{t("Koppelen aan een bestaand apparaat")}</h3>
             <input type="hidden" name="id" value={selected.id} />
-            <div><label htmlFor="link-component">Apparaat</label>
+            <div><label htmlFor="link-component">{t("Apparaat")}</label>
               <select id="link-component" name="component_id" required defaultValue={selected.component_id ?? ""} className="input mt-1">
-                <option value="" disabled>Kies een apparaat</option>
+                <option value="" disabled>{t("Kies een apparaat")}</option>
                 {(devicesResult?.data ?? []).map((device) => <option key={device.id} value={device.id}>{device.name}</option>)}
               </select></div>
-            <p className="text-xs text-mu">Alleen lege velden worden aangevuld.</p>
-            <ActionButton className={selected.component_id ? "btn-primary" : "btn"}>Koppelen</ActionButton>
+            <p className="text-xs text-mu">{t("Alleen lege velden worden aangevuld.")}</p>
+            <ActionButton className={selected.component_id ? "btn-primary" : "btn"}>{t("Koppelen")}</ActionButton>
           </ActionForm>
           <ActionForm action={acceptCandidate} className="form-group space-y-3">
-            <h3 className="font-semibold">Toevoegen als nieuw apparaat</h3>
+            <h3 className="font-semibold">{t("Toevoegen als nieuw apparaat")}</h3>
             <input type="hidden" name="id" value={selected.id} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label htmlFor="accept-name">Naam</label><input id="accept-name" name="name" required maxLength={120} defaultValue={suggestName(selected)} className="input mt-1" /></div>
-              <div><label htmlFor="accept-category">Soort</label>
+              <div><label htmlFor="accept-name">{t("Naam")}</label><input id="accept-name" name="name" required maxLength={120} defaultValue={suggestName(selected)} className="input mt-1" /></div>
+              <div><label htmlFor="accept-category">{t("Soort")}</label>
                 <select id="accept-category" name="category" required defaultValue={selected.category ?? ""} className="input mt-1">
-                  <option value="" disabled>Kies een soort</option>
-                  {HARDWARE_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  <option value="" disabled>{t("Kies een soort")}</option>
+                  {HARDWARE_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{t(item.label)}</option>)}
                 </select></div>
             </div>
-            <ActionButton className={selected.component_id ? "btn" : "btn-primary"}>Toevoegen</ActionButton>
+            <ActionButton className={selected.component_id ? "btn" : "btn-primary"}>{t("Toevoegen")}</ActionButton>
           </ActionForm>
-          {selected.bucket === "genegeerd" ? <RowAction action={restoreCandidate} id={selected.id} label="Niet meer negeren" busyLabel="Bezig…" />
-            : <RowAction action={ignoreCandidate} id={selected.id} label="Negeren" busyLabel="Bezig…" />}
+          {selected.bucket === "genegeerd" ? <RowAction action={restoreCandidate} id={selected.id} label={t("Niet meer negeren")} busyLabel={t("Bezig…")} />
+            : <RowAction action={ignoreCandidate} id={selected.id} label={t("Negeren")} busyLabel={t("Bezig…")} />}
         </div>}
       </div>}
     </section>}
 
     <section className="panel" aria-labelledby="gevonden">
-      <div className="panel-head flex-wrap"><h2 id="gevonden" className="text-sm font-semibold">Gevonden apparaten</h2>
-        <nav className="segmented max-w-full overflow-x-auto" aria-label="Toon gevonden apparaten">{CANDIDATE_FILTERS.map(([key, label]) =>
-          <Link key={key} href={href({ toon: key })} aria-current={key === filter ? "true" : undefined} className="whitespace-nowrap">{label} ({counts.get(key) ?? 0})</Link>)}</nav></div>
-      <p className="px-4 py-3 text-sm text-mu">Deze lijst staat los van de inventaris: niets hiervan telt mee tot iemand het toevoegt of koppelt. Daarna meet de collector het apparaat elke minuut.</p>
+      <div className="panel-head flex-wrap"><h2 id="gevonden" className="text-sm font-semibold">{t("Gevonden apparaten")}</h2>
+        <nav className="segmented max-w-full overflow-x-auto" aria-label={t("Toon gevonden apparaten")}>{CANDIDATE_FILTERS.map(([key, label]) =>
+          <Link key={key} href={href({ toon: key })} aria-current={key === filter ? "true" : undefined} className="whitespace-nowrap">{t("{label} ({n})", { label: t(label), n: counts.get(key) ?? 0 })}</Link>)}</nav></div>
+      <p className="px-4 py-3 text-sm text-mu">{t("Deze lijst staat los van de inventaris: niets hiervan telt mee tot iemand het toevoegt of koppelt. Daarna meet de collector het apparaat elke minuut.")}</p>
       <div className="overflow-x-auto"><table className="data-table min-w-[760px]">
-        <thead><tr><th scope="col">Adres</th><th scope="col">Naam</th><th scope="col">Fabrikant en model</th><th scope="col">Gevonden via</th><th scope="col">Laatst gezien</th><th scope="col">{filter === "nieuw" || filter === "genegeerd" ? "Subnet" : filter === "bekend" ? "Lijkt op" : "Apparaat"}</th><th scope="col"><span className="sr-only">Acties</span></th></tr></thead>
+        <thead><tr><th scope="col">{t("Adres")}</th><th scope="col">{t("Naam")}</th><th scope="col">{t("Fabrikant en model")}</th><th scope="col">{t("Gevonden via")}</th><th scope="col">{t("Laatst gezien")}</th><th scope="col">{filter === "nieuw" || filter === "genegeerd" ? t("Subnet") : filter === "bekend" ? t("Lijkt op") : t("Apparaat")}</th><th scope="col"><span className="sr-only">{t("Acties")}</span></th></tr></thead>
         <tbody>
           {candidates.map((c) => <tr key={c.id}>
             <th scope="row" className="mono font-medium">{c.ip}{c.mac_address && <span className="sub">{c.mac_address}</span>}</th>
-            <td>{c.sys_name ?? c.hostname ?? <span className="text-mu">Onbekend</span>}</td>
-            <td>{c.vendor || c.model ? <>{c.vendor}{c.model && <span className="sub">{c.model}</span>}</> : <span className="text-mu">Onbekend</span>}</td>
-            <td>{c.methods.map((m) => METHODS[m] ?? m).join(", ")}</td>
+            <td>{c.sys_name ?? c.hostname ?? <span className="text-mu">{t("Onbekend")}</span>}</td>
+            <td>{c.vendor || c.model ? <>{c.vendor}{c.model && <span className="sub">{c.model}</span>}</> : <span className="text-mu">{t("Onbekend")}</span>}</td>
+            <td>{c.methods.map((method) => METHODS[method] ?? method).join(", ")}</td>
             <td><When iso={c.last_seen_at} /></td>
-            <td>{c.component_id ? <><Link href={deviceHref(c.component_id)}>{c.component_name}</Link>{c.match_kind && <span className="sub">{MATCH_TEXT[c.match_kind]}</span>}</> : c.scope_name ?? <span className="text-mu">Verwijderd</span>}</td>
-            <td><Link href={href({ pagina: pageNumber, beoordeel: c.id })}>{editor && c.bucket !== "toegevoegd" ? "Beoordelen" : "Bekijken"}<span className="sr-only"> {c.ip}</span></Link></td>
+            <td>{c.component_id ? <><Link href={deviceHref(c.component_id)}>{c.component_name}</Link>{c.match_kind && MATCH_TEXT[c.match_kind] && <span className="sub">{t(MATCH_TEXT[c.match_kind])}</span>}</> : c.scope_name ?? <span className="text-mu">{t("Verwijderd")}</span>}</td>
+            <td><Link href={href({ pagina: pageNumber, beoordeel: c.id })}>{editor && c.bucket !== "toegevoegd" ? t("Beoordelen") : t("Bekijken")}<span className="sr-only"> {c.ip}</span></Link></td>
           </tr>)}
-          {!candidates.length && <tr><td colSpan={7} className="text-mu">{counts.size ? "Geen apparaten in deze lijst." : collectors.length ? "Er zijn nog geen apparaten gevonden." : <>Er is nog niets gezocht. Begin met <a href="#collectors" className={link}>een collector</a>.</>}</td></tr>}
+          {!candidates.length && <tr><td colSpan={7} className="text-mu">{counts.size ? t("Geen apparaten in deze lijst.") : collectors.length ? t("Er zijn nog geen apparaten gevonden.") : <>{t("Er is nog niets gezocht. Begin met")} <a href="#collectors" className={link}>{t("een collector")}</a>.</>}</td></tr>}
         </tbody>
       </table></div>
-      {pages > 1 && <nav className="flex items-center gap-4 border-t border-ln px-4 py-2 text-sm" aria-label="Pagina's">
-        {pageNumber > 1 && <Link href={href({ pagina: pageNumber - 1 })} className={link}>Vorige</Link>}
-        <span className="text-mu">Pagina {pageNumber} van {pages}</span>
-        {pageNumber < pages && <Link href={href({ pagina: pageNumber + 1 })} className={link}>Volgende</Link>}
+      {pages > 1 && <nav className="flex items-center gap-4 border-t border-ln px-4 py-2 text-sm" aria-label={t("Pagina's")}>
+        {pageNumber > 1 && <Link href={href({ pagina: pageNumber - 1 })} className={link}>{t("Vorige")}</Link>}
+        <span className="text-mu">{t("Pagina {page} van {pages}", { page: pageNumber, pages })}</span>
+        {pageNumber < pages && <Link href={href({ pagina: pageNumber + 1 })} className={link}>{t("Volgende")}</Link>}
       </nav>}
     </section>
 
     <LinksPanel links={links[LINK_FILTERS.findIndex(([key]) => key === linkFilter)]} counts={linkCounts} filter={linkFilter} editor={editor} selected={linkId} devices={devicesResult?.data ?? []}
-      href={(next) => href({ pagina: pageNumber, ...next })} when={(iso) => <When iso={iso} />} />
+      href={(next) => href({ pagina: pageNumber, ...next })} when={(iso) => <When iso={iso} />} t={t} />
 
     <section className="panel" aria-labelledby="subnetten">
-      <div className="panel-head"><h2 id="subnetten" className="text-sm font-semibold">Subnetten</h2></div>
+      <div className="panel-head"><h2 id="subnetten" className="text-sm font-semibold">{t("Subnetten")}</h2></div>
       <div className="overflow-x-auto"><table className="data-table min-w-[760px]">
-        <thead><tr><th scope="col">Subnet</th><th scope="col">Collector</th><th scope="col">Rooster</th><th scope="col">Tempo</th><th scope="col">Stand</th>{admin && <th scope="col"><span className="sr-only">Acties</span></th>}</tr></thead>
+        <thead><tr><th scope="col">{t("Subnet")}</th><th scope="col">{t("Collector")}</th><th scope="col">{t("Rooster")}</th><th scope="col">{t("Tempo")}</th><th scope="col">{t("Stand")}</th>{admin && <th scope="col"><span className="sr-only">{t("Acties")}</span></th>}</tr></thead>
         <tbody>
           {scopes.map((s) => <Fragment key={s.id}><tr>
             <th scope="row" className="font-medium">{s.name}<span className="sub mono">{s.cidr}</span></th>
             <td>{collectorName(s.collector_id)}</td>
-            <td>{intervalText(s.interval_minutes)}{s.window_start && <span className="sub">tussen {hhmm(s.window_start)} en {hhmm(s.window_end)}</span>}</td>
-            <td>{s.rate_per_second} per seconde<span className="sub">{hostCount(s.cidr)} adressen, {s.use_snmp ? "met" : "zonder"} SNMP</span></td>
+            <td>{intervalText(s.interval_minutes, t)}{s.window_start && <span className="sub">{t("tussen {from} en {to}", { from: hhmm(s.window_start), to: hhmm(s.window_end) })}</span>}</td>
+            <td>{t("{n} per seconde", { n: s.rate_per_second })}<span className="sub">{s.use_snmp ? t("{n} adressen, met SNMP", { n: hostCount(s.cidr) }) : t("{n} adressen, zonder SNMP", { n: hostCount(s.cidr) })}</span></td>
             <td>{scopeState(s)}</td>
             {admin && <td><div className="flex flex-wrap items-start gap-3">
-              {s.enabled && <RowAction action={requestScan} id={s.id} label="Nu scannen" busyLabel="Bezig…" className="text-xs text-ac hover:underline" />}
-              <Link href={editingId === s.id ? href({}) : href({ wijzig: s.id })} scroll={false} className="text-xs">{editingId === s.id ? "Sluiten" : "Wijzigen"}<span className="sr-only"> {s.name}</span></Link>
-              <RowAction action={removeScope} id={s.id} label="Verwijderen" busyLabel="Bezig…" className="text-xs text-da hover:underline" confirm={`${s.name} (${s.cidr}) niet meer scannen? Gevonden apparaten blijven staan.`} />
+              {s.enabled && <RowAction action={requestScan} id={s.id} label={t("Nu scannen")} busyLabel={t("Bezig…")} className="text-xs text-ac hover:underline" />}
+              <Link href={editingId === s.id ? href({}) : href({ wijzig: s.id })} scroll={false} className="text-xs">{editingId === s.id ? t("Sluiten") : t("Wijzigen")}<span className="sr-only"> {s.name}</span></Link>
+              <RowAction action={removeScope} id={s.id} label={t("Verwijderen")} busyLabel={t("Bezig…")} className="text-xs text-da hover:underline" confirm={t("{name} ({cidr}) niet meer scannen? Gevonden apparaten blijven staan.", { name: s.name, cidr: s.cidr })} />
             </div></td>}
           </tr>
           {admin && editingId === s.id && <tr><td colSpan={6}>
-            <ActionForm action={updateScope} className="grid gap-4 py-2 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-label={`${s.name} wijzigen`}>
+            <ActionForm action={updateScope} className="grid gap-4 py-2 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-label={t("{name} wijzigen", { name: s.name })}>
               <input type="hidden" name="id" value={s.id} />
               <ScopeFields scope={s} prefix={`s-${s.id}`} />
-              <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={s.enabled} />Scannen staat aan</label>
-              <div className="sm:col-span-2 lg:col-span-3"><ActionButton className="btn-primary">Opslaan</ActionButton></div>
+              <label className="flex items-center gap-2"><input type="checkbox" name="enabled" defaultChecked={s.enabled} />{t("Scannen staat aan")}</label>
+              <div className="sm:col-span-2 lg:col-span-3"><ActionButton className="btn-primary">{t("Opslaan")}</ActionButton></div>
             </ActionForm></td></tr>}
           </Fragment>)}
-          {!scopes.length && <tr><td colSpan={admin ? 6 : 5} className="text-mu">{collectors.length ? "Er wordt nog niets gescand. Voeg een subnet toe." : "Er wordt niets gescand."}</td></tr>}
+          {!scopes.length && <tr><td colSpan={admin ? 6 : 5} className="text-mu">{collectors.length ? t("Er wordt nog niets gescand. Voeg een subnet toe.") : t("Er wordt niets gescand.")}</td></tr>}
         </tbody>
       </table></div>
-      {admin && collectors.length > 0 && <details className="border-t border-ln"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Subnet toevoegen</summary>
+      {admin && collectors.length > 0 && <details className="border-t border-ln"><summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{t("Subnet toevoegen")}</summary>
         <ActionForm action={addScope} className="grid gap-4 px-4 pb-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div><label htmlFor="scope-collector">Collector</label>
+          <div><label htmlFor="scope-collector">{t("Collector")}</label>
             <select id="scope-collector" name="collector_id" className="input mt-1">{collectors.map((c) => <option key={c.id} value={c.id}>{c.components?.name}</option>)}</select></div>
-          <div><label htmlFor="scope-cidr">Subnet</label><input id="scope-cidr" name="cidr" required maxLength={18} placeholder="192.168.1.0/24" className="input mono mt-1" /></div>
+          <div><label htmlFor="scope-cidr">{t("Subnet")}</label><input id="scope-cidr" name="cidr" required maxLength={18} placeholder="192.168.1.0/24" className="input mono mt-1" /></div>
           <ScopeFields prefix="scope" />
           <div className="sm:col-span-2 lg:col-span-3">
-            <p className="mb-3 text-xs text-mu">Alleen privéadressen, hoogstens 4096 per subnet. Scan alleen netwerken waarvoor je toestemming hebt.</p>
-            <ActionButton className="btn-primary">Subnet toevoegen</ActionButton>
+            <p className="mb-3 text-xs text-mu">{t("Alleen privéadressen, hoogstens 4096 per subnet. Scan alleen netwerken waarvoor je toestemming hebt.")}</p>
+            <ActionButton className="btn-primary">{t("Subnet toevoegen")}</ActionButton>
           </div>
         </ActionForm></details>}
     </section>
 
     <section className="panel" aria-labelledby="collectors">
-      <div className="panel-head"><h2 id="collectors" className="text-sm font-semibold">Collectors</h2></div>
-      <p className="px-4 py-3 text-sm text-mu">Een collector is een computer met de NEXORA Agent die het netwerk om zich heen onderzoekt. Hij scant alleen subnetten die hier staan én die op de computer zelf zijn toegestaan.</p>
+      <div className="panel-head"><h2 id="collectors" className="text-sm font-semibold">{t("Collectors")}</h2></div>
+      <p className="px-4 py-3 text-sm text-mu">{t("Een collector is een computer met de NEXORA Agent die het netwerk om zich heen onderzoekt. Hij scant alleen subnetten die hier staan én die op de computer zelf zijn toegestaan.")}</p>
       <div className="divide-y divide-ln border-t border-ln">
         {collectors.map((c) => {
           const own = scopes.filter((s) => s.collector_id === c.id).map((s) => s.cidr);
@@ -267,56 +271,56 @@ export default async function NetworkScanPage({ searchParams }: { searchParams: 
           const missing = own.some((cidr) => allowedLocally(cidr, c.local_subnets) !== true);
           return <div key={c.id} className="grid grid-cols-1 gap-3 p-4 text-sm lg:grid-cols-[16rem_minmax(0,1fr)]">
             <div className="space-y-1">
-              <Link href={deviceHref(c.component_id)} className="font-semibold text-ac hover:underline">{c.components?.name ?? "Onbekend"}</Link>
+              <Link href={deviceHref(c.component_id)} className="font-semibold text-ac hover:underline">{c.components?.name ?? t("Onbekend")}</Link>
               <div>{collectorStatus(c)}</div>
-              {c.last_contact_at && <p className="text-xs text-mu">Laatste contact <When iso={c.last_contact_at} /></p>}
+              {c.last_contact_at && <p className="text-xs text-mu">{t("Laatste contact")} <When iso={c.last_contact_at} /></p>}
               {admin && <div className="flex gap-3 pt-1">
-                {c.enabled ? <RowAction action={disableCollector} id={c.id} label="Uitzetten" busyLabel="Bezig…" className="text-xs text-ac hover:underline" />
-                  : <RowAction action={enableCollector} id={c.id} label="Aanzetten" busyLabel="Bezig…" className="text-xs text-ac hover:underline" />}
-                <RowAction action={removeCollector} id={c.id} label="Verwijderen" busyLabel="Bezig…" className="text-xs text-da hover:underline" confirm="Deze collector verwijderen? Zijn subnetten en scanlogboek verdwijnen ook. Gevonden apparaten blijven staan." />
+                {c.enabled ? <RowAction action={disableCollector} id={c.id} label={t("Uitzetten")} busyLabel={t("Bezig…")} className="text-xs text-ac hover:underline" />
+                  : <RowAction action={enableCollector} id={c.id} label={t("Aanzetten")} busyLabel={t("Bezig…")} className="text-xs text-ac hover:underline" />}
+                <RowAction action={removeCollector} id={c.id} label={t("Verwijderen")} busyLabel={t("Bezig…")} className="text-xs text-da hover:underline" confirm={t("Deze collector verwijderen? Zijn subnetten en scanlogboek verdwijnen ook. Gevonden apparaten blijven staan.")} />
               </div>}
             </div>
             <div className="min-w-0 space-y-3">
-              <p>Toegestaan op de computer: {c.local_subnets?.length ? <span className="mono">{c.local_subnets.join(", ")}</span> : <span className="text-mu">{c.local_subnets ? "niets" : "nog niet gemeld"}</span>}
-                <br />SNMP-aanmelding voor: {c.snmp_subnets?.length ? <span className="mono">{c.snmp_subnets.join(", ")}</span> : <span className="text-mu">geen subnet</span>}
-                <br />Meet {measured === 1 ? "1 apparaat" : `${measured} apparaten`}{measured > 0 ? " elke minuut" : ""}{measured > 500 ? "; hoogstens 500 tegelijk, gebruik een tweede collector" : ""}.</p>
-              {admin && measured > 0 && !agentAtLeast(version, "1.2.0") && <p className="text-wa">Voor blijvend meten is agent 1.2.0 nodig; hier draait {version ?? "een onbekende versie"}.</p>}
-              {admin && own.length === 0 && <p className="text-mu">Voeg eerst een subnet toe; daarna staat hier de opdracht voor de computer.</p>}
-              {admin && own.length > 0 && <details open={missing}><summary className="cursor-pointer font-medium">Instellen op de computer</summary>
-                <p className="mt-2">Open daar PowerShell als administrator en geef toestemming voor deze subnetten. De lijst vervangt de vorige.</p>
-                <Command label="Opdracht om te scannen toe te staan">{`${EXE} collector enable --subnet ${own.join(",")}`}</Command>
-                <p className="mt-2">Voor gegevens uit switches, routers en printers: bewaar daar ook een SNMPv3-aanmelding. De opdracht vraagt om de wachtwoorden; die blijven op de computer.</p>
-                <Command label="Opdracht om een SNMP-aanmelding te bewaren">{`${EXE} snmp add --subnet ${own[0]} --user GEBRUIKER`}</Command>
+              <p>{t("Toegestaan op de computer:")} {c.local_subnets?.length ? <span className="mono">{c.local_subnets.join(", ")}</span> : <span className="text-mu">{c.local_subnets ? t("niets") : t("nog niet gemeld")}</span>}
+                <br />{t("SNMP-aanmelding voor:")} {c.snmp_subnets?.length ? <span className="mono">{c.snmp_subnets.join(", ")}</span> : <span className="text-mu">{t("geen subnet")}</span>}
+                <br />{measured === 1 ? t("Meet 1 apparaat") : t("Meet {n} apparaten", { n: measured })}{measured > 0 ? t(" elke minuut") : ""}{measured > 500 ? t("; hoogstens 500 tegelijk, gebruik een tweede collector") : ""}.</p>
+              {admin && measured > 0 && !agentAtLeast(version, "1.2.0") && <p className="text-wa">{t("Voor blijvend meten is agent 1.2.0 nodig; hier draait {version}.", { version: version ?? t("een onbekende versie") })}</p>}
+              {admin && own.length === 0 && <p className="text-mu">{t("Voeg eerst een subnet toe; daarna staat hier de opdracht voor de computer.")}</p>}
+              {admin && own.length > 0 && <details open={missing}><summary className="cursor-pointer font-medium">{t("Instellen op de computer")}</summary>
+                <p className="mt-2">{t("Open daar PowerShell als administrator en geef toestemming voor deze subnetten. De lijst vervangt de vorige.")}</p>
+                <Command label={t("Opdracht om te scannen toe te staan")}>{`${EXE} collector enable --subnet ${own.join(",")}`}</Command>
+                <p className="mt-2">{t("Voor gegevens uit switches, routers en printers: bewaar daar ook een SNMPv3-aanmelding. De opdracht vraagt om de wachtwoorden; die blijven op de computer.")}</p>
+                <Command label={t("Opdracht om een SNMP-aanmelding te bewaren")}>{`${EXE} snmp add --subnet ${own[0]} --user GEBRUIKER`}</Command>
               </details>}
             </div>
           </div>;
         })}
-        {!collectors.length && <p className="p-4 text-sm text-mu">Er is nog geen collector.</p>}
+        {!collectors.length && <p className="p-4 text-sm text-mu">{t("Er is nog geen collector.")}</p>}
       </div>
       {admin && (agents.length > 0 ? <ActionForm action={addCollector} className="flex flex-wrap items-end gap-3 border-t border-ln p-4 text-sm">
-        <div className="min-w-0"><label htmlFor="collector-device">Computer met de agent</label>
+        <div className="min-w-0"><label htmlFor="collector-device">{t("Computer met de agent")}</label>
           <select id="collector-device" name="component_id" required defaultValue="" className="input mt-1">
-            <option value="" disabled>Kies een computer</option>
-            {agents.map((agent) => <option key={agent.component_id} value={agent.component_id}>{agent.component_name} (agent {agent.agent_version ?? "onbekend"})</option>)}
+            <option value="" disabled>{t("Kies een computer")}</option>
+            {agents.map((agent) => <option key={agent.component_id} value={agent.component_id}>{t("{name} (agent {version})", { name: agent.component_name, version: agent.agent_version ?? t("onbekend") })}</option>)}
           </select></div>
-        <ActionButton className={collectors.length ? "btn" : "btn-primary"}>Aanwijzen als collector</ActionButton>
-        <p className="w-full text-xs text-mu">Agent 1.1.0 of nieuwer is nodig; voor blijvend meten 1.2.0.</p>
-      </ActionForm> : !collectors.length && <p className="border-t border-ln p-4 text-sm">Sluit eerst een computer aan met de Windows-agent. <Link href="/infrastructure/discovery" className={link}>Apparaat aansluiten</Link></p>)}
+        <ActionButton className={collectors.length ? "btn" : "btn-primary"}>{t("Aanwijzen als collector")}</ActionButton>
+        <p className="w-full text-xs text-mu">{t("Agent 1.1.0 of nieuwer is nodig; voor blijvend meten 1.2.0.")}</p>
+      </ActionForm> : !collectors.length && <p className="border-t border-ln p-4 text-sm">{t("Sluit eerst een computer aan met de Windows-agent.")} <Link href="/infrastructure/discovery" className={link}>{t("Apparaat aansluiten")}</Link></p>)}
     </section>
 
     <section className="panel" aria-labelledby="logboek">
-      <div className="panel-head"><h2 id="logboek" className="text-sm font-semibold">Scanlogboek</h2><span className="text-xs text-mu">Laatste 20 scans; na 90 dagen verwijderd</span></div>
+      <div className="panel-head"><h2 id="logboek" className="text-sm font-semibold">{t("Scanlogboek")}</h2><span className="text-xs text-mu">{t("Laatste 20 scans; na 90 dagen verwijderd")}</span></div>
       <div className="overflow-x-auto"><table className="data-table min-w-[640px]">
-        <thead><tr><th scope="col">Begonnen</th><th scope="col">Subnet</th><th scope="col">Aanleiding</th><th scope="col">Resultaat</th><th scope="col">Onderzocht</th><th scope="col">Gevonden</th><th scope="col">Nieuw</th></tr></thead>
+        <thead><tr><th scope="col">{t("Begonnen")}</th><th scope="col">{t("Subnet")}</th><th scope="col">{t("Aanleiding")}</th><th scope="col">{t("Resultaat")}</th><th scope="col">{t("Onderzocht")}</th><th scope="col">{t("Gevonden")}</th><th scope="col">{t("Nieuw")}</th></tr></thead>
         <tbody>
           {scans.map((scan) => <tr key={scan.id}>
             <td><When iso={scan.started_at} /></td>
             <td>{scan.scope_name}<span className="sub mono">{scan.cidr}</span></td>
-            <td>{scan.trigger === "manual" ? "Aangevraagd" : "Rooster"}</td>
-            <td><Status severity={SCAN_STATUS[scan.status]?.severity ?? "unknown"} label={SCAN_STATUS[scan.status]?.label ?? scan.status} />{scan.error && <span className="sub">{scan.error}</span>}</td>
-            <td>{scan.hosts_probed} van {scan.hosts_total}</td><td>{scan.responders}</td><td>{scan.new_candidates}</td>
+            <td>{scan.trigger === "manual" ? t("Aangevraagd") : t("Rooster")}</td>
+            <td><Status severity={SCAN_STATUS[scan.status]?.severity ?? "unknown"} label={SCAN_STATUS[scan.status] ? t(SCAN_STATUS[scan.status].label) : scan.status} />{scan.error && <span className="sub">{scan.error}</span>}</td>
+            <td>{t("{done} van {total}", { done: scan.hosts_probed, total: scan.hosts_total })}</td><td>{scan.responders}</td><td>{scan.new_candidates}</td>
           </tr>)}
-          {!scans.length && <tr><td colSpan={7} className="text-mu">Er is nog niet gescand.</td></tr>}
+          {!scans.length && <tr><td colSpan={7} className="text-mu">{t("Er is nog niet gescand.")}</td></tr>}
         </tbody>
       </table></div>
     </section>

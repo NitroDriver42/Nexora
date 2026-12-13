@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getContextOrNull } from "@/lib/org";
 import { logError } from "@/lib/log";
 import { normaliseQuery, toSearchHits } from "@/lib/search";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     if (!q) return NextResponse.json({ hits: [] }, { headers });
     const { data, error } = await ctx.supabase.rpc("search_all", { p_org: ctx.orgId, p_q: q });
     if (error) throw error;
-    return NextResponse.json({ hits: toSearchHits(data ?? []) }, { headers });
+    return NextResponse.json({ hits: toSearchHits(data ?? [], await getT()) }, { headers });
   } catch (error) {
     await logError("search.failed", error);
     return NextResponse.json({ error: "Zoeken is nu niet beschikbaar." }, { status: 503, headers });

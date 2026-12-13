@@ -4,10 +4,11 @@
  */
 import { WORKLOAD_TYPES, CONNECTION_TYPES, CONNECTION_STATUS, CRIT, TYPES } from "@/lib/types";
 import { isUuid } from "@/lib/validate";
+import { m, type Msg, type T } from "@/lib/i18n";
 
 export const HISTORY = "/infrastructure/history";
 export const HISTORY_PAGE = 50;
-export const KINDS = { event: "Gebeurtenissen", scan: "Inventarisaties", change: "Wijzigingen" } as const;
+export const KINDS = { event: m("Gebeurtenissen"), scan: m("Inventarisaties"), change: m("Wijzigingen") } as const;
 export type Kind = keyof typeof KINDS;
 export type HistoryParams = { kind: Kind | ""; device: string; q: string; from: string; to: string; before: string; key: string };
 
@@ -50,15 +51,15 @@ export function dayStart(value: string, next = false): string | undefined {
   return base.toISOString();
 }
 
-const ACTION: Record<string, string> = { INSERT: "toegevoegd", UPDATE: "gewijzigd", DELETE: "verwijderd" };
-const SUBJECT: Record<string, string> = {
+const ACTION: Record<string, Msg> = { INSERT: "toegevoegd", UPDATE: "gewijzigd", DELETE: "verwijderd" };
+const SUBJECT: Record<string, Msg> = {
   components: "Apparaat", dependencies: "Afhankelijkheid", topology_connections: "Verbinding", component_workloads: "Workload", locations: "Locatie",
   networks: "Netwerk", collectors: "Collector", discovery_scopes: "Scanbereik", discovery_candidates: "Gevonden apparaat", network_neighbours: "Verbindingsvoorstel",
   maintenance_windows: "Onderhoudsvenster",
 };
-export const describeChange = (subject: string | null, action: string | null) => `${SUBJECT[subject ?? ""] ?? "Gegevens"} ${ACTION[action ?? ""] ?? "gewijzigd"}`;
+export const describeChange = (subject: string | null, action: string | null, t: T) => t("{subject} {action}", { subject: t(SUBJECT[subject ?? ""] ?? "Gegevens"), action: t(ACTION[action ?? ""] ?? "gewijzigd") });
 
-const FIELD: Record<string, string> = {
+const FIELD: Record<string, Msg> = {
   name: "Naam", type: "Type", hostname: "Hostname", ip_address: "IP-adres", mac_address: "MAC-adres", os_or_version: "Versie of OS", location: "Locatie", location_id: "Locatie",
   description: "Omschrijving", criticality: "Belang", owner_name: "Eigenaar", owner_user_id: "Eigenaar (gebruiker)", status: "Status", is_outdated: "Verouderd", cert_expires_on: "Certificaat verloopt op",
   documentation_url: "Documentatie", vendor: "Leverancier", model: "Model", monitoring_source: "Bron van de meting", discovered: "Automatisch gevonden", network_id: "Netwerk", department: "Afdeling",
@@ -69,9 +70,9 @@ const FIELD: Record<string, string> = {
   window_start: "Tijdvenster vanaf", window_end: "Tijdvenster tot", use_snmp: "SNMP gebruiken", scan_requested_at: "Scan aangevraagd", decided_by: "Beslist door", connection_id: "Verbinding",
   scope_type: "Geldt voor", component_type: "Apparaattype", recurrence: "Herhaling", starts_at: "Begin", ends_at: "Einde", weekdays: "Weekdagen", start_time: "Starttijd", duration_minutes: "Duur (min)", timezone: "Tijdzone",
 };
-export const fieldLabel = (field: string) => FIELD[field] ?? field;
+export const fieldLabel = (field: string, t: T) => Object.hasOwn(FIELD, field) ? t(FIELD[field]) : field;
 
-const VALUE: Record<string, Record<string, string>> = {
+const VALUE: Record<string, Record<string, Msg>> = {
   "components.status": { active: "In gebruik", offline: "Offline (ingevuld)", maintenance: "Onderhoud", retired: "Buiten gebruik" },
   "topology_connections.status": CONNECTION_STATUS,
   "discovery_candidates.status": { new: "Nieuw", accepted: "Toegevoegd", ignored: "Genegeerd" },
@@ -90,16 +91,16 @@ export function referencedIds(changes: Change[]) {
   return [...new Set(changes.flatMap((change) => [change.old, change.new]).filter((value): value is string => typeof value === "string" && isUuid(value)))];
 }
 
-export function formatValue(subject: string | null, field: string, value: unknown, names: Map<string, string>): string {
-  if (value === null || value === undefined || value === "") return "leeg";
-  if (typeof value === "boolean") return value ? "ja" : "nee";
-  if (Array.isArray(value)) return value.length ? value.map(String).join(", ") : "leeg";
-  if (typeof value === "object") return "gewijzigd";
+export function formatValue(subject: string | null, field: string, value: unknown, names: Map<string, string>, t: T): string {
+  if (value === null || value === undefined || value === "") return t("leeg");
+  if (typeof value === "boolean") return value ? t("ja") : t("nee");
+  if (Array.isArray(value)) return value.length ? value.map(String).join(", ") : t("leeg");
+  if (typeof value === "object") return t("gewijzigd");
   const text = String(value);
-  if (isUuid(text)) return names.get(text) ?? "niet meer aanwezig";
+  if (isUuid(text)) return names.get(text) ?? t("niet meer aanwezig");
   const known = VALUE[`${subject}.${field}`];
-  if (known && Object.hasOwn(known, text)) return known[text];
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return new Date(`${text}T12:00:00Z`).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" });
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) return new Date(text).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
+  if (known && Object.hasOwn(known, text)) return t(known[text]);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return t.date(`${text}T12:00:00Z`, { day: "numeric", month: "short", year: "numeric" });
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) return t.dateTime(text, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
   return text.length > 120 ? `${text.slice(0, 119)}…` : text;
 }

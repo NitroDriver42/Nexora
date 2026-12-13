@@ -3,6 +3,9 @@ import {
   alertState, alertsHref, describeSchedule, formatAvailability, formatMinutes, formatSeconds, localDateTime,
   parseAlertParams, parseThreshold, ruleSettingsSchema, windowSchema,
 } from "@/lib/alerts";
+import { translator } from "@/lib/i18n";
+
+const nl = translator("nl");
 
 const NOW = Date.parse("2026-12-09T12:00:00Z");
 const alert = (over: Partial<{ status: string; suppressed_reason: string | null; snoozed_until: string | null }> = {}) =>
@@ -35,13 +38,13 @@ describe("parseAlertParams en alertsHref", () => {
 
 describe("onderhoud: omschrijving en invoer", () => {
   it("eenmalig in Nederlandse tijd", () => {
-    const text = describeSchedule({ recurrence: "once", starts_at: "2026-12-14T21:00:00Z", ends_at: "2026-12-15T01:00:00Z", weekdays: null, start_time: null, duration_minutes: null });
+    const text = describeSchedule({ recurrence: "once", starts_at: "2026-12-14T21:00:00Z", ends_at: "2026-12-15T01:00:00Z", weekdays: null, start_time: null, duration_minutes: null }, nl);
     expect(text).toContain("22:00");
     expect(text).toContain("02:00");
   });
-  it("wekelijks met gesorteerde dagen", () => expect(describeSchedule({ recurrence: "weekly", starts_at: "2026-12-01T00:00:00Z", ends_at: null, weekdays: [3, 1], start_time: "22:00:00", duration_minutes: 180 }))
+  it("wekelijks met gesorteerde dagen", () => expect(describeSchedule({ recurrence: "weekly", starts_at: "2026-12-01T00:00:00Z", ends_at: null, weekdays: [3, 1], start_time: "22:00:00", duration_minutes: 180 }, nl))
     .toBe("Elke ma, wo om 22:00, 3 uur"));
-  it("dagelijks met einddatum", () => expect(describeSchedule({ recurrence: "daily", starts_at: "2026-12-01T00:00:00Z", ends_at: "2027-01-31T22:59:59Z", weekdays: null, start_time: "06:30:00", duration_minutes: 45 }))
+  it("dagelijks met einddatum", () => expect(describeSchedule({ recurrence: "daily", starts_at: "2026-12-01T00:00:00Z", ends_at: "2027-01-31T22:59:59Z", weekdays: null, start_time: "06:30:00", duration_minutes: 45 }, nl))
     .toMatch(/^Elke dag om 06:30, 45 min · tot 31 jan\.? 2027$/));
   it("datetime-local wordt invoer in Europe/Amsterdam", () => expect(localDateTime("2026-03-29T02:30")).toBe("2026-03-29 02:30:00 Europe/Amsterdam"));
   it.each(["2026-02-30T10:00", "2026-12-14 10:00", "2026-12-14T25:00", "", "x"])("weigert %j", (v) => expect(localDateTime(v)).toBeNull());
@@ -68,12 +71,12 @@ describe("onderhoud: omschrijving en invoer", () => {
 
 describe("regels", () => {
   it("drempel per type", () => {
-    expect(parseThreshold("cpu_high", "85,5")).toEqual({ ok: true, value: 85.5 });
-    expect(parseThreshold("cpu_high", "101").ok).toBe(false);
-    expect(parseThreshold("cpu_high", "").ok).toBe(false);
-    expect(parseThreshold("cert_expiring", "14")).toEqual({ ok: true, value: 14 });
-    expect(parseThreshold("cert_expiring", "14.5").ok).toBe(false);
-    expect(parseThreshold("offline", "999")).toEqual({ ok: true, value: null });
+    expect(parseThreshold("cpu_high", "85,5", nl)).toEqual({ ok: true, value: 85.5 });
+    expect(parseThreshold("cpu_high", "101", nl).ok).toBe(false);
+    expect(parseThreshold("cpu_high", "", nl).ok).toBe(false);
+    expect(parseThreshold("cert_expiring", "14", nl)).toEqual({ ok: true, value: 14 });
+    expect(parseThreshold("cert_expiring", "14.5", nl).ok).toBe(false);
+    expect(parseThreshold("offline", "999", nl)).toEqual({ ok: true, value: null });
   });
   it("instellingen", () => {
     expect(ruleSettingsSchema.safeParse({ name: " CPU ", severity: "critical", duration: "15", enabled: true }).data).toEqual({ name: "CPU", severity: "critical", duration: 15, enabled: true });
@@ -84,11 +87,11 @@ describe("regels", () => {
 });
 
 describe("weergave", () => {
-  it("niet gemeten is geen 0 %", () => expect(formatAvailability(null)).toBe("Niet gemeten"));
+  it("niet gemeten is geen 0 %", () => expect(formatAvailability(null, nl)).toBe("Niet gemeten"));
   it("percentage in nl-NL", () => {
-    expect(formatAvailability(94.737)).toBe("94,74 %");
-    expect(formatAvailability(100)).toBe("100 %");
+    expect(formatAvailability(94.737, nl)).toBe("94,74 %");
+    expect(formatAvailability(100, nl)).toBe("100 %");
   });
-  it.each([[0, "0 min"], [45, "45 min"], [60, "1 uur"], [90, "1 uur 30 min"], [1440, "1 dag"], [2880, "2 dagen"]])("%i minuten = %s", (m, text) => expect(formatMinutes(m)).toBe(text));
-  it.each([[0, "0 min"], [30, "30 s"], [1800, "30 min"], [3600, "1 uur"]])("%i seconden = %s", (s, text) => expect(formatSeconds(s)).toBe(text));
+  it.each([[0, "0 min"], [45, "45 min"], [60, "1 uur"], [90, "1 uur 30 min"], [1440, "1 dag"], [2880, "2 dagen"]])("%i minuten = %s", (m, text) => expect(formatMinutes(m, nl)).toBe(text));
+  it.each([[0, "0 min"], [30, "30 s"], [1800, "30 min"], [3600, "1 uur"]])("%i seconden = %s", (s, text) => expect(formatSeconds(s, nl)).toBe(text));
 });

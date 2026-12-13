@@ -1,10 +1,13 @@
 import Link from "next/link";
-import Status, { eventSeverity } from "@/components/Status";
+import Status from "@/components/Status";
+import { eventSeverity } from "@/lib/severity";
 import type { Health } from "@/lib/health";
 import { getContext } from "@/lib/org";
 import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import EmptyProduction from "@/components/EmptyProduction";
 import { type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
+import { m, type T } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
 type ComponentSummary = Pick<Component, "id" | "name" | "type">;
@@ -18,20 +21,20 @@ function Stat({ label, value, href, note, tone = "" }: { label: string; value: n
 }
 
 const TZ = "Europe/Amsterdam";
-const clock = (value: string) => new Date(value).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-const day = (value: string) => new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short", timeZone: TZ });
-const when = (value: string) => new Date(value).toDateString() === new Date().toDateString() ? clock(value) : day(value);
-const pct = (value: number) => `${value.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}%`;
+const clock = (t: T, value: string) => t.time(value, { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const day = (t: T, value: string) => t.date(value, { day: "numeric", month: "short", timeZone: TZ });
+const when = (t: T, value: string) => new Date(value).toDateString() === new Date().toDateString() ? clock(t, value) : day(t, value);
+const pct = (t: T, value: number) => `${t.num(value, { maximumFractionDigits: 1 })}%`;
 
 /** Een smalle meter: de waarde als balk tot 100%, oranje vanaf 80, rood vanaf 90. Het getal staat ernaast. */
-function Meter({ value }: { value: number | undefined }) {
+function Meter({ value, t }: { value: number | undefined; t: T }) {
   if (value === undefined) return <span className="text-mu">—</span>;
   const tone = value >= 90 ? "var(--da)" : value >= 80 ? "var(--wa)" : "var(--chart-1)";
-  return <span className="meter"><span className="meter-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: tone }} /></span><span className="mono">{pct(value)}</span></span>;
+  return <span className="meter"><span className="meter-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: tone }} /></span><span className="mono">{pct(t, value)}</span></span>;
 }
 
 export default async function InfrastructureOverview() {
-  const { supabase, orgId, role, environment } = await getContext();
+  const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const componentResult = await supabase.from("components")
     .select("id,name,type", { count: "exact" })
     .eq("org_id", orgId).order("name");
@@ -96,11 +99,11 @@ export default async function InfrastructureOverview() {
   const busiest = [...latest.entries()].filter(([id]) => componentNames[id])
     .sort((a, b) => (b[1].cpu ?? -1) - (a[1].cpu ?? -1) || (b[1].memory ?? -1) - (a[1].memory ?? -1)).slice(0, 10);
   const deviceCounts = [
-    ["Servers", hardwareCounts.get("server") ?? 0],
-    ["Laptops en desktops", (hardwareCounts.get("laptop") ?? 0) + (hardwareCounts.get("desktop") ?? 0)],
-    ["Netwerkapparatuur", ["network_switch", "router", "firewall", "access_point"].reduce((sum, category) => sum + (hardwareCounts.get(category as typeof categories[number]) ?? 0), 0)],
-    ["Virtuele machines", hardwareCounts.get("virtual_machine") ?? 0],
-    ["Opslag", hardwareCounts.get("nas") ?? 0],
+    [m("Servers"), hardwareCounts.get("server") ?? 0],
+    [m("Laptops en desktops"), (hardwareCounts.get("laptop") ?? 0) + (hardwareCounts.get("desktop") ?? 0)],
+    [m("Netwerkapparatuur"), ["network_switch", "router", "firewall", "access_point"].reduce((sum, category) => sum + (hardwareCounts.get(category as typeof categories[number]) ?? 0), 0)],
+    [m("Virtuele machines"), hardwareCounts.get("virtual_machine") ?? 0],
+    [m("Opslag"), hardwareCounts.get("nas") ?? 0],
   ] as const;
   const maxDevices = Math.max(1, ...deviceCounts.map(([, count]) => count));
   const totalComponents = componentResult.count ?? components.length;
@@ -111,67 +114,67 @@ export default async function InfrastructureOverview() {
       {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <section aria-labelledby="inventaris-kop">
-          <div className="section-head"><h2 id="inventaris-kop">Inventaris</h2><span className="section-meta">wat is vastgelegd</span></div>
+          <div className="section-head"><h2 id="inventaris-kop">{t("Inventaris")}</h2><span className="section-meta">{t("wat is vastgelegd")}</span></div>
           <div className="stat-grid">
-            <Stat label="Apparaten" value={totalComponents} note="in deze omgeving" href="/infrastructure/environment" />
-            <Stat label="Hardware" value={hardwareTotal} note="geregistreerde onderdelen" href="/infrastructure/environment?hardware=1" />
-            <Stat label="Software" value={softwareResult.count ?? 0} note="installaties" href="/infrastructure/software" />
-            <Stat label="Verbindingen" value={connectionResult.count ?? 0} note="fysiek en logisch" href="/infrastructure/network" />
+            <Stat label={t("Apparaten")} value={totalComponents} note={t("in deze omgeving")} href="/infrastructure/environment" />
+            <Stat label={t("Hardware")} value={hardwareTotal} note={t("geregistreerde onderdelen")} href="/infrastructure/environment?hardware=1" />
+            <Stat label={t("Software")} value={softwareResult.count ?? 0} note={t("installaties")} href="/infrastructure/software" />
+            <Stat label={t("Verbindingen")} value={connectionResult.count ?? 0} note={t("fysiek en logisch")} href="/infrastructure/network" />
           </div>
         </section>
         <section aria-labelledby="meting-kop">
-          <div className="section-head"><h2 id="meting-kop">Meting</h2><span className="section-meta">{environment === "demo" ? "volgens de demodata" : "alleen gemeten status"}</span></div>
+          <div className="section-head"><h2 id="meting-kop">{t("Meting")}</h2><span className="section-meta">{environment === "demo" ? t("volgens de demodata") : t("alleen gemeten status")}</span></div>
           <div className="stat-grid">
-            <Stat label="Online" value={onlineResult.count ?? 0} note="gemeten" href="/infrastructure/environment?status=online" />
-            <Stat label="Offline" value={offline} note="gemeten" tone={offline ? "critical" : ""} href="/infrastructure/environment?status=offline" />
-            <Stat label="Niet gemeten" value={unmeasuredResult.count ?? 0} note="geen agent, API of collector" href="/infrastructure/environment?status=unmeasured" />
-            <Stat label="Aangesloten" value={agentResult.data?.length ?? 0} note="met een eigen sleutel" href="/infrastructure/discovery" />
-            <Stat label="Waarschuwingen" value={warningCount} note="in recente gebeurtenissen" tone={warningCount ? "warning" : ""} href="/infrastructure/history" />
+            <Stat label={t("Online")} value={onlineResult.count ?? 0} note={t("gemeten")} href="/infrastructure/environment?status=online" />
+            <Stat label={t("Offline")} value={offline} note={t("gemeten")} tone={offline ? "critical" : ""} href="/infrastructure/environment?status=offline" />
+            <Stat label={t("Niet gemeten")} value={unmeasuredResult.count ?? 0} note={t("geen agent, API of collector")} href="/infrastructure/environment?status=unmeasured" />
+            <Stat label={t("Aangesloten")} value={agentResult.data?.length ?? 0} note={t("met een eigen sleutel")} href="/infrastructure/discovery" />
+            <Stat label={t("Waarschuwingen")} value={warningCount} note={t("in recente gebeurtenissen")} tone={warningCount ? "warning" : ""} href="/infrastructure/history" />
           </div>
         </section>
       </div>
       <p className="text-xs text-mu">{environment === "demo"
-        ? "Alle cijfers komen uit de fictieve demo-inventaris en gesimuleerde metingen."
-        : "Alle cijfers komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving."} Een apparaat telt pas als online wanneer dat is gemeten.</p>
+        ? t("Alle cijfers komen uit de fictieve demo-inventaris en gesimuleerde metingen.")
+        : t("Alle cijfers komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving.")} {t("Een apparaat telt pas als online wanneer dat is gemeten.")}</p>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section className="panel" aria-labelledby="belasting-kop">
-          <div className="panel-head"><h2 id="belasting-kop">Hoogste belasting<span className="count">{busiest.length}</span></h2><Link href="/infrastructure/monitoring">Monitoring</Link></div>
+          <div className="panel-head"><h2 id="belasting-kop">{t("Hoogste belasting")}<span className="count">{busiest.length}</span></h2><Link href="/infrastructure/monitoring">{t("Monitoring")}</Link></div>
           {busiest.length ? <div className="overflow-x-auto"><table className="data-table">
-            <thead><tr><th scope="col">Apparaat</th><th scope="col">CPU</th><th scope="col">Geheugen</th><th scope="col" className="num hide-sm">Gemeten</th></tr></thead>
+            <thead><tr><th scope="col">{t("Apparaat")}</th><th scope="col">{t("CPU")}</th><th scope="col">{t("Geheugen")}</th><th scope="col" className="num hide-sm">{t("Gemeten")}</th></tr></thead>
             <tbody>{busiest.map(([id, value]) => <tr key={id} data-sev={(value.cpu ?? 0) >= 90 || (value.memory ?? 0) >= 90 ? "critical" : (value.cpu ?? 0) >= 80 || (value.memory ?? 0) >= 80 ? "warning" : undefined}>
               <td><Link href={`/infrastructure/environment/${id}`} className="mono">{componentNames[id]}</Link></td>
-              <td><Meter value={value.cpu} /></td>
-              <td><Meter value={value.memory} /></td>
-              <td className="num hide-sm"><time className="mono text-mu" dateTime={value.at}>{when(value.at)}</time></td>
+              <td><Meter value={value.cpu} t={t} /></td>
+              <td><Meter value={value.memory} t={t} /></td>
+              <td className="num hide-sm"><time className="mono text-mu" dateTime={value.at}>{when(t, value.at)}</time></td>
             </tr>)}</tbody>
-          </table></div> : <p className="panel-body text-sm text-mu">Nog geen CPU- of geheugenmetingen.</p>}
+          </table></div> : <p className="panel-body text-sm text-mu">{t("Nog geen CPU- of geheugenmetingen.")}</p>}
         </section>
         <section className="panel" aria-labelledby="categorie-kop">
-          <div className="panel-head"><h2 id="categorie-kop">Hardware per categorie</h2><Link href="/infrastructure/environment?hardware=1">Hardware</Link></div>
+          <div className="panel-head"><h2 id="categorie-kop">{t("Hardware per categorie")}</h2><Link href="/infrastructure/environment?hardware=1">{t("Hardware")}</Link></div>
           <div className="px-4 py-1">{deviceCounts.map(([label, count]) => <div className="distribution-row" key={label}>
-            <span>{label}</span><div className="distribution-track" aria-hidden="true"><i style={{ width: `${(count / maxDevices) * 100}%` }} /></div><b>{count}</b>
+            <span>{t(label)}</span><div className="distribution-track" aria-hidden="true"><i style={{ width: `${(count / maxDevices) * 100}%` }} /></div><b>{count}</b>
           </div>)}</div>
-          <p className="border-t border-ln px-4 py-2 text-xs text-mu">Servers en netwerkapparatuur zijn gegroepeerd uit de hardware-inventaris.</p>
+          <p className="border-t border-ln px-4 py-2 text-xs text-mu">{t("Servers en netwerkapparatuur zijn gegroepeerd uit de hardware-inventaris.")}</p>
         </section>
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <section className="panel" aria-labelledby="wijzigingen-kop">
-          <div className="panel-head"><h2 id="wijzigingen-kop">Recente gebeurtenissen</h2><Link href="/infrastructure/history">Volledige geschiedenis</Link></div>
+          <div className="panel-head"><h2 id="wijzigingen-kop">{t("Recente gebeurtenissen")}</h2><Link href="/infrastructure/history">{t("Volledige geschiedenis")}</Link></div>
           {events.length ? <ul className="feed">{events.map((event) => <li key={event.id}>
-            <time dateTime={event.created_at}>{when(event.created_at)}</time>
+            <time dateTime={event.created_at}>{when(t, event.created_at)}</time>
             <span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span>
-            <span><Link href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"}>{event.message}</Link><small>{event.component_id ? componentNames[event.component_id] ?? "Apparaat" : "Infrastructuur"}</small></span>
-          </li>)}</ul> : <p className="panel-body text-sm text-mu">Er zijn nog geen infrastructuurgebeurtenissen.</p>}
+            <span><Link href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"}>{event.message}</Link><small>{event.component_id ? componentNames[event.component_id] ?? t("Apparaat") : t("Infrastructuur")}</small></span>
+          </li>)}</ul> : <p className="panel-body text-sm text-mu">{t("Er zijn nog geen infrastructuurgebeurtenissen.")}</p>}
         </section>
         <section className="panel" aria-labelledby="scans-kop">
-          <div className="panel-head"><h2 id="scans-kop">Laatste inventarisaties</h2><Link href="/infrastructure/discovery">Aangesloten apparaten</Link></div>
+          <div className="panel-head"><h2 id="scans-kop">{t("Laatste inventarisaties")}</h2><Link href="/infrastructure/discovery">{t("Aangesloten apparaten")}</Link></div>
           {scans.length ? <ul className="feed">{scans.map((scan) => <li key={scan.id}>
-            <time dateTime={scan.scanned_at}>{when(scan.scanned_at)}</time>
+            <time dateTime={scan.scanned_at}>{when(t, scan.scanned_at)}</time>
             <span className="node"><Status severity="info" label={null} /></span>
-            <span><Link href={`/infrastructure/environment/${scan.component_id}`}>{componentNames[scan.component_id]}</Link><small>{scan.software_count} software-items · {inventorySource(scan.source)}</small></span>
-          </li>)}</ul> : <p className="panel-body text-sm text-mu">Er zijn nog geen inventarisaties opgeslagen.</p>}
+            <span><Link href={`/infrastructure/environment/${scan.component_id}`}>{componentNames[scan.component_id]}</Link><small>{t("{n} software-items", { n: scan.software_count })} · {t(inventorySource(scan.source))}</small></span>
+          </li>)}</ul> : <p className="panel-body text-sm text-mu">{t("Er zijn nog geen inventarisaties opgeslagen.")}</p>}
         </section>
       </div>
     </div>

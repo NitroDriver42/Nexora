@@ -3,7 +3,8 @@
  * De database beslist (evaluatie, tijdzones, rechten); hier staan labels, URL-parameters en invoercontrole.
  */
 import { z } from "zod";
-import type { Severity } from "@/components/Status";
+import type { Severity } from "@/lib/severity";
+import { m, type Msg, type T } from "@/lib/i18n";
 
 export const ALERTS = "/alerts";
 export const alertHref = (id: string) => `${ALERTS}/${id}`;
@@ -17,16 +18,16 @@ export const RULE_TYPES = {
   disk_full: { label: "Schijf bijna vol", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Gebruikte opslag op of boven de drempel." },
   cert_expiring: { label: "Certificaat verloopt", threshold: { unit: "dagen", min: 1, max: 365, label: "Dagen vooraf" }, duration: false, help: "Op basis van de vervaldatum die bij het apparaat staat." },
   os_outdated: { label: "Verouderd besturingssysteem", threshold: null, duration: false, help: "Apparaten die als verouderd zijn gemarkeerd." },
-} as const;
+} as const satisfies Record<string, { label: Msg; threshold: { unit: "%" | "dagen"; min: number; max: number; label: Msg } | null; duration: boolean; help: Msg }>;
 export type RuleType = keyof typeof RULE_TYPES;
 export const isRuleType = (value: string): value is RuleType => Object.hasOwn(RULE_TYPES, value);
 
-export const ALERT_SEVERITY: Record<string, string> = { warning: "Waarschuwing", critical: "Kritiek" };
+export const ALERT_SEVERITY: Record<string, Msg> = { warning: "Waarschuwing", critical: "Kritiek" };
 export const alertSeverity = (severity: string): Severity => (severity === "critical" ? "critical" : "warning");
 
 /** Wat iemand ziet: opgelost gaat voor onderdrukt, dat gaat voor gesnoozed, dat gaat voor bevestigd. */
 export type AlertState = "open" | "acknowledged" | "snoozed" | "suppressed" | "resolved";
-export const STATE_LABEL: Record<AlertState, string> = {
+export const STATE_LABEL: Record<AlertState, Msg> = {
   open: "Open", acknowledged: "Bevestigd", snoozed: "Gesnoozed", suppressed: "Onderdrukt", resolved: "Opgelost",
 };
 export function alertState(alert: { status: string; suppressed_reason: string | null; snoozed_until: string | null }, now = Date.now()): AlertState {
@@ -35,19 +36,19 @@ export function alertState(alert: { status: string; suppressed_reason: string | 
   if (alert.snoozed_until && Date.parse(alert.snoozed_until) > now) return "snoozed";
   return alert.status === "acknowledged" ? "acknowledged" : "open";
 }
-export const SUPPRESSED_LABEL: Record<string, string> = { maintenance: "in onderhoud", parent_down: "bovenliggend apparaat offline" };
+export const SUPPRESSED_LABEL: Record<string, Msg> = { maintenance: "in onderhoud", parent_down: "bovenliggend apparaat offline" };
 
-export const ACTIVITY_LABEL: Record<string, string> = {
+export const ACTIVITY_LABEL: Record<string, Msg> = {
   opened: "Geopend", reopened: "Opnieuw geopend", acknowledged: "Bevestigd", snoozed: "Gesnoozed", unsnoozed: "Snooze beëindigd",
   resolved: "Opgelost", auto_resolved: "Automatisch opgelost", suppressed: "Onderdrukt", unsuppressed: "Niet meer onderdrukt",
 };
 
-export const SNOOZE_OPTIONS = [[60, "1 uur"], [240, "4 uur"], [1440, "1 dag"], [10080, "1 week"]] as const;
+export const SNOOZE_OPTIONS = [[60, m("1 uur")], [240, m("4 uur")], [1440, m("1 dag")], [10080, m("1 week")]] as const;
 export const SNOOZE_MINUTES = new Set<number>([0, ...SNOOZE_OPTIONS.map(([minutes]) => minutes)]);
 
 // Lijst: filters in de URL ------------------------------------------------------------------------
 
-export const ALERT_FILTERS = { actief: "Actief", open: "Open", bevestigd: "Bevestigd", onderdrukt: "Onderdrukt", opgelost: "Opgelost", alle: "Alle" } as const;
+export const ALERT_FILTERS = { actief: m("Actief"), open: m("Open"), bevestigd: m("Bevestigd"), onderdrukt: m("Onderdrukt"), opgelost: m("Opgelost"), alle: m("Alle") } as const;
 export type AlertFilter = keyof typeof ALERT_FILTERS;
 export const ALERT_PAGE_SIZE = 50;
 export type AlertParams = { filter: AlertFilter; severity: "" | "warning" | "critical"; q: string; page: number };
@@ -78,18 +79,18 @@ export function alertsHref(params: AlertParams, change: Partial<AlertParams> = {
 
 // Onderhoudsvensters -------------------------------------------------------------------------------
 
-export const WEEKDAYS = [[1, "ma"], [2, "di"], [3, "wo"], [4, "do"], [5, "vr"], [6, "za"], [7, "zo"]] as const;
-const DAY_NAME: Record<number, string> = Object.fromEntries(WEEKDAYS);
+export const WEEKDAYS = [[1, m("ma")], [2, m("di")], [3, m("wo")], [4, m("do")], [5, m("vr")], [6, m("za")], [7, m("zo")]] as const;
+const DAY_NAME: Record<number, Msg> = Object.fromEntries(WEEKDAYS);
 
-const dateTime = (iso: string) => new Date(iso).toLocaleString("nl-NL", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
-const date = (iso: string) => new Date(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Amsterdam" });
-export const formatDateTime = dateTime;
+const dateTime = (iso: string, t: T) => t.dateTime(iso, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
+const date = (iso: string, t: T) => t.date(iso, { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Amsterdam" });
+export const formatDateTime = (iso: string, t: T) => dateTime(iso, t);
 
-export function formatMinutes(minutes: number) {
-  if (minutes <= 0) return "0 min";
-  if (minutes % 1440 === 0) return minutes === 1440 ? "1 dag" : `${minutes / 1440} dagen`;
-  if (minutes % 60 === 0) return `${minutes / 60} uur`;
-  return minutes > 60 ? `${Math.floor(minutes / 60)} uur ${minutes % 60} min` : `${minutes} min`;
+export function formatMinutes(minutes: number, t: T) {
+  if (minutes <= 0) return t("{n} min", { n: 0 });
+  if (minutes % 1440 === 0) return minutes === 1440 ? t("1 dag") : t("{n} dagen", { n: minutes / 1440 });
+  if (minutes % 60 === 0) return minutes === 60 ? t("1 uur") : t("{n} uur", { n: minutes / 60 });
+  return minutes > 60 ? t("{h} uur {m} min", { h: Math.floor(minutes / 60), m: minutes % 60 }) : t("{n} min", { n: minutes });
 }
 
 export type WindowSchedule = {
@@ -97,13 +98,13 @@ export type WindowSchedule = {
 };
 
 /** Leesbare omschrijving, bijvoorbeeld "Elke ma, wo om 22:00, 3 uur". */
-export function describeSchedule(w: WindowSchedule) {
-  if (w.recurrence === "once") return `${dateTime(w.starts_at)} tot ${w.ends_at ? dateTime(w.ends_at) : "—"}`;
+export function describeSchedule(w: WindowSchedule, t: T) {
+  if (w.recurrence === "once") return t("{from} tot {to}", { from: dateTime(w.starts_at, t), to: w.ends_at ? dateTime(w.ends_at, t) : "—" });
   const time = (w.start_time ?? "").slice(0, 5);
-  const length = w.duration_minutes ? formatMinutes(w.duration_minutes) : "";
-  const days = w.recurrence === "daily" ? "Elke dag" : `Elke ${[...(w.weekdays ?? [])].sort((a, b) => a - b).map((d) => DAY_NAME[d] ?? "?").join(", ")}`;
-  const until = w.ends_at ? ` · tot ${date(w.ends_at)}` : "";
-  return `${days} om ${time}, ${length}${until}`;
+  const length = w.duration_minutes ? formatMinutes(w.duration_minutes, t) : "";
+  const days = w.recurrence === "daily" ? t("Elke dag") : t("Elke {days}", { days: [...(w.weekdays ?? [])].sort((a, b) => a - b).map((d) => DAY_NAME[d] ? t(DAY_NAME[d]) : "?").join(", ") });
+  const until = w.ends_at ? ` · ${t("tot {date}", { date: date(w.ends_at, t) })}` : "";
+  return `${t("{days} om {time}, {length}", { days, time, length })}${until}`;
 }
 
 /** "2026-12-14T22:00" (datetime-local, lokale tijd) naar invoer die Postgres in Europe/Amsterdam leest. */
@@ -115,48 +116,48 @@ export function localDateTime(value: string) {
   return `${match[1]} ${match[2]}:00 Europe/Amsterdam`;
 }
 
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Kies een tijd.");
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, m("Kies een tijd."));
 
 export const windowSchema = z.discriminatedUnion("recurrence", [
   z.object({
     recurrence: z.literal("once"),
-    starts: z.string().transform((v, ctx) => localDateTime(v) ?? (ctx.addIssue({ code: "custom", message: "Kies een begin." }), z.NEVER)),
-    ends: z.string().transform((v, ctx) => localDateTime(v) ?? (ctx.addIssue({ code: "custom", message: "Kies een einde." }), z.NEVER)),
-  }).refine((v) => v.ends.slice(0, 16) > v.starts.slice(0, 16), { message: "Het einde moet na het begin liggen." })
+    starts: z.string().transform((v, ctx) => localDateTime(v) ?? (ctx.addIssue({ code: "custom", message: m("Kies een begin.") }), z.NEVER)),
+    ends: z.string().transform((v, ctx) => localDateTime(v) ?? (ctx.addIssue({ code: "custom", message: m("Kies een einde.") }), z.NEVER)),
+  }).refine((v) => v.ends.slice(0, 16) > v.starts.slice(0, 16), { message: m("Het einde moet na het begin liggen.") })
     .refine((v) => Date.parse(`${v.ends.slice(0, 10)}T00:00Z`) - Date.parse(`${v.starts.slice(0, 10)}T00:00Z`) <= 30 * 86_400_000,
-      { message: "Eenmalig onderhoud duurt hoogstens 30 dagen; gebruik anders een terugkerend venster." }),
+      { message: m("Eenmalig onderhoud duurt hoogstens 30 dagen; gebruik anders een terugkerend venster.") }),
   z.object({
     recurrence: z.enum(["daily", "weekly"]),
     startTime: time,
-    duration: z.coerce.number().int().min(5, "Minstens 5 minuten.").max(1440, "Hoogstens 24 uur."),
+    duration: z.coerce.number().int().min(5, m("Minstens 5 minuten.")).max(1440, m("Hoogstens 24 uur.")),
     weekdays: z.array(z.coerce.number().int().min(1).max(7)).max(7),
-  }).refine((v) => v.recurrence === "daily" || v.weekdays.length > 0, { message: "Kies minstens één weekdag." }),
+  }).refine((v) => v.recurrence === "daily" || v.weekdays.length > 0, { message: m("Kies minstens één weekdag.") }),
 ]);
 
 export const ruleSettingsSchema = z.object({
-  name: z.string().trim().min(1, "Geef de regel een naam.").max(120, "Hoogstens 120 tekens."),
-  severity: z.enum(["warning", "critical"], { message: "Kies een ernst." }),
-  duration: z.coerce.number().int().min(0, "Duur kan niet negatief zijn.").max(1440, "Hoogstens 1440 minuten."),
+  name: z.string().trim().min(1, m("Geef de regel een naam.")).max(120, m("Hoogstens 120 tekens.")),
+  severity: z.enum(["warning", "critical"], { message: m("Kies een ernst.") }),
+  duration: z.coerce.number().int().min(0, m("Duur kan niet negatief zijn.")).max(1440, m("Hoogstens 1440 minuten.")),
   enabled: z.boolean(),
 });
 
 /** Drempel controleren tegen het regeltype; null als het type geen drempel heeft. */
-export function parseThreshold(type: RuleType, raw: string): { ok: true; value: number | null } | { ok: false; error: string } {
+export function parseThreshold(type: RuleType, raw: string, t: T): { ok: true; value: number | null } | { ok: false; error: string } {
   const spec = RULE_TYPES[type].threshold;
   if (!spec) return { ok: true, value: null };
   const value = Number(raw.replace(",", "."));
-  if (!raw.trim() || !Number.isFinite(value)) return { ok: false, error: "Vul een drempel in." };
-  if (value < spec.min || value > spec.max) return { ok: false, error: `De drempel ligt tussen ${spec.min} en ${spec.max} ${spec.unit}.` };
-  if (type === "cert_expiring" && !Number.isInteger(value)) return { ok: false, error: "Gebruik hele dagen." };
+  if (!raw.trim() || !Number.isFinite(value)) return { ok: false, error: t("Vul een drempel in.") };
+  if (value < spec.min || value > spec.max) return { ok: false, error: t("De drempel ligt tussen {min} en {max} {unit}.", { min: spec.min, max: spec.max, unit: spec.unit === "%" ? "%" : t("dagen") }) };
+  if (type === "cert_expiring" && !Number.isInteger(value)) return { ok: false, error: t("Gebruik hele dagen.") };
   return { ok: true, value };
 }
 
 /** Beschikbaarheid als tekst; zonder metingen geen getal. */
-export function formatAvailability(value: number | null | undefined) {
-  if (value == null) return "Niet gemeten";
-  return `${value.toLocaleString("nl-NL", { minimumFractionDigits: value === 100 ? 0 : 2, maximumFractionDigits: 2 })} %`;
+export function formatAvailability(value: number | null | undefined, t: T) {
+  if (value == null) return t("Niet gemeten");
+  return `${t.num(value, { minimumFractionDigits: value === 100 ? 0 : 2, maximumFractionDigits: 2 })} %`;
 }
 
-export function formatSeconds(seconds: number) {
-  return seconds > 0 && seconds < 60 ? `${seconds} s` : formatMinutes(Math.round(seconds / 60));
+export function formatSeconds(seconds: number, t: T) {
+  return seconds > 0 && seconds < 60 ? `${seconds} s` : formatMinutes(Math.round(seconds / 60), t);
 }

@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useT } from "./I18nProvider";
 
 export default function FlashBanner() {
   const params = useSearchParams();
   const router = useRouter();
+  const t = useT();
   const message = params.get("fout");
   const [visible, setVisible] = useState(Boolean(message));
 
@@ -23,5 +25,5 @@ export default function FlashBanner() {
   }, [message, close]);
 
   if (!visible || !message) return null;
-  return <p role="alert" className="flash" style={{ margin: 12 }}>{message}<button type="button" className="btn ml-3" onClick={close}>Sluiten</button></p>;
+  return <p role="alert" className="flash" style={{ margin: 12 }}>{t.loose(message)}<button type="button" className="btn ml-3" onClick={close}>{t("Sluiten")}</button></p>;
 }

@@ -5,6 +5,8 @@ import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import { HEALTH, toHealth } from "@/lib/health";
 import { canEdit } from "@/lib/types";
 import { updateManualHardware } from "@/app/(app)/hardware/actions";
+import { m, type Msg, type T } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -16,9 +18,10 @@ function asRows(value: unknown): JsonRecord[] {
   return Array.isArray(value) ? value.filter((item): item is JsonRecord => typeof item === "object" && item !== null && !Array.isArray(item)) : [];
 }
 
+/** Leeg als de waarde ontbreekt; SpecList en de tabellen tonen dan "Niet beschikbaar" in de taal van de gebruiker. */
 function text(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
-  return "Niet beschikbaar";
+  return "";
 }
 
 function inputValue(value: unknown): string {
@@ -26,35 +29,38 @@ function inputValue(value: unknown): string {
 }
 
 function formatBytes(value: unknown): string {
-  if (typeof value !== "number" || !Number.isFinite(value)) return "Niet beschikbaar";
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
   if (value < 1024 ** 3) return `${(value / 1024 ** 2).toFixed(0)} MB`;
   return `${(value / 1024 ** 3).toFixed(1)} GB`;
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return "Nog niet geïnventariseerd";
-  return new Date(value).toLocaleString("nl-NL");
+function formatDate(t: T, value: string | null): string {
+  if (!value) return t("Nog niet geïnventariseerd");
+  return t.dateTime(value);
 }
 
-function SpecList({ entries }: { entries: [string, string][] }) {
+const TABS = [["overzicht", m("Overzicht")], ["hardware", m("Hardware")], ["processor", m("Processor")], ["geheugen", m("Geheugen")], ["opslag", m("Opslag")], ["netwerk", m("Netwerk")], ["grafisch", m("Grafisch")], ["software", m("Software")], ["geschiedenis", m("Geschiedenis")], ["agent", m("Agent")]] as const;
+
+function SpecList({ entries, t }: { entries: [Msg, string][]; t: T }) {
   return (
     <dl className="hardware-spec-grid">
-      {entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Niet beschikbaar"}</dd></div>)}
+      {entries.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value || t("Niet beschikbaar")}</dd></div>)}
     </dl>
   );
 }
 
 export default async function HardwareDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, orgId, role, environment } = await getContext();
+  const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
+  const na = t("Niet beschikbaar");
   const { data: hardware, error: hardwareError } = await supabase.from("hardware_inventory")
     .select("id, component_id, category, source, inventory, last_scanned_at, updated_at")
     .eq("org_id", orgId).eq("component_id", id).maybeSingle();
   if (hardwareError) throw new Error(hardwareError.message);
   if (!hardware) return <section className="card text-sm">
-    <h3 className="font-semibold">Nog geen hardwaregegevens</h3>
-    <p className="mt-1 text-mu">Voor dit apparaat zijn geen processor-, geheugen- of schijfgegevens vastgelegd. Die komen binnen via de Windows-agent, de API of een handmatige registratie.</p>
-    {canEdit(role) && <p className="mt-3"><Link className="btn" href="/infrastructure/discovery#handmatig">Hardware registreren</Link></p>}
+    <h3 className="font-semibold">{t("Nog geen hardwaregegevens")}</h3>
+    <p className="mt-1 text-mu">{t("Voor dit apparaat zijn geen processor-, geheugen- of schijfgegevens vastgelegd. Die komen binnen via de Windows-agent, de API of een handmatige registratie.")}</p>
+    {canEdit(role) && <p className="mt-3"><Link className="btn" href="/infrastructure/discovery#handmatig">{t("Hardware registreren")}</Link></p>}
   </section>;
 
   const [componentResult, softwareResult, scansResult, agentResult] = await Promise.all([
@@ -83,189 +89,190 @@ export default async function HardwareDetail({ params }: { params: Promise<{ id:
   const software = softwareResult.data ?? [];
   const scans = scansResult.data ?? [];
   const agent = agentResult.data;
-  const categoryLabel = HARDWARE_CATEGORIES.find((item) => item.value === hardware.category)?.label ?? hardware.category;
+  const category = HARDWARE_CATEGORIES.find((item) => item.value === hardware.category);
+  const categoryLabel = category ? t(category.label) : hardware.category;
   const canEditHardware = canEdit(role);
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-mu">{[categoryLabel, component.vendor, component.model].filter(Boolean).join(" · ")}</span>
-        <span className="tag">Bron: {inventorySource(hardware.source)}</span>
+        <span className="tag">{t("Bron: {source}", { source: t(inventorySource(hardware.source)) })}</span>
       </div>
 
-      <nav className="hardware-tabs mt-4" aria-label="Hardwaredetails">
-        {["overzicht", "hardware", "processor", "geheugen", "opslag", "netwerk", "grafisch", "software", "geschiedenis", "agent"].map((tab) =>
-          <a href={`#${tab}`} key={tab}>{tab[0].toUpperCase() + tab.slice(1)}</a>)}
+      <nav className="hardware-tabs mt-4" aria-label={t("Hardwaredetails")}>
+        {TABS.map(([tab, label]) =>
+          <a href={`#${tab}`} key={tab}>{t(label)}</a>)}
       </nav>
 
       {hardware.source === "manual" && canEditHardware && <section className="card">
-        <p className="section-kicker">Handmatig geregistreerd</p><h3 className="font-semibold">Hardwaregegevens bewerken</h3>
+        <p className="section-kicker">{t("Handmatig geregistreerd")}</p><h3 className="font-semibold">{t("Hardwaregegevens bewerken")}</h3>
         <form action={updateManualHardware} className="form-grid mt-3 text-sm">
           <input type="hidden" name="id" value={id} />
-          <label>Naam<input name="name" required maxLength={120} defaultValue={component.name} className="input mt-1" /></label>
-          <label>Categorie<select name="category" defaultValue={hardware.category} className="input mt-1">{HARDWARE_CATEGORIES.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}</select></label>
-          <label>Hostname<input name="hostname" maxLength={120} defaultValue={inputValue(system.hostname ?? component.hostname)} className="input mt-1" /></label>
-          <label>Fabrikant<input name="manufacturer" maxLength={200} defaultValue={inputValue(system.manufacturer ?? component.vendor)} className="input mt-1" /></label>
-          <label>Model<input name="model" maxLength={200} defaultValue={inputValue(system.model ?? component.model)} className="input mt-1" /></label>
-          <label>Serienummer<input name="serialNumber" maxLength={200} defaultValue={inputValue(system.serialNumber)} className="input mt-1" /></label>
-          <label>Systeem-UUID<input name="uuid" maxLength={100} defaultValue={inputValue(system.uuid)} className="input mt-1" /></label>
-          <label>Besturingssysteem<input name="operatingSystem" maxLength={200} defaultValue={inputValue(system.operatingSystem)} className="input mt-1" /></label>
-          <label>OS-versie<input name="osVersion" maxLength={100} defaultValue={inputValue(system.osVersion)} className="input mt-1" /></label>
-          <label>BIOS-versie<input name="biosVersion" maxLength={200} defaultValue={inputValue(system.biosVersion)} className="input mt-1" /></label>
-          <label>Firmwareversie<input name="firmwareVersion" maxLength={200} defaultValue={inputValue(system.firmwareVersion)} className="input mt-1" /></label>
-          <label>Beheer-IP-adres<input name="managementIpAddress" maxLength={45} defaultValue={inputValue(system.managementIpAddress ?? (Array.isArray(firstNetwork.ipAddresses) ? firstNetwork.ipAddresses[0] : ""))} className="input mt-1" /></label>
-          <label>MAC-adres<input name="macAddress" maxLength={40} defaultValue={inputValue(firstNetwork.macAddress)} className="input mt-1" /></label>
-          <label>Processormodel<input name="processorModel" maxLength={300} defaultValue={inputValue(processor.model)} className="input mt-1" /></label>
-          <label>CPU-cores<input name="processorCores" type="number" min={0} max={4096} step={1} defaultValue={inputValue(processor.physicalCores)} className="input mt-1" /></label>
-          <label>Geheugen (GB)<input name="memoryGb" type="number" min={0} max={2048} step="any" defaultValue={typeof memory.totalBytes === "number" ? String(memory.totalBytes / 1024 ** 3) : ""} className="input mt-1" /></label>
-          <label>Opslag (GB)<input name="storageGb" type="number" min={0} max={100000} step="any" defaultValue={typeof firstDisk.sizeBytes === "number" ? String(firstDisk.sizeBytes / 1024 ** 3) : ""} className="input mt-1" /></label>
-          <label className="md:col-span-2">Notities<textarea name="notes" maxLength={2000} defaultValue={inputValue(system.notes)} className="input mt-1 min-h-20" /></label>
-          <button className="btn-primary self-start">Hardware opslaan</button>
+          <label>{t("Naam")}<input name="name" required maxLength={120} defaultValue={component.name} className="input mt-1" /></label>
+          <label>{t("Categorie")}<select name="category" defaultValue={hardware.category} className="input mt-1">{HARDWARE_CATEGORIES.map((item) => <option value={item.value} key={item.value}>{t(item.label)}</option>)}</select></label>
+          <label>{t("Hostname")}<input name="hostname" maxLength={120} defaultValue={inputValue(system.hostname ?? component.hostname)} className="input mt-1" /></label>
+          <label>{t("Fabrikant")}<input name="manufacturer" maxLength={200} defaultValue={inputValue(system.manufacturer ?? component.vendor)} className="input mt-1" /></label>
+          <label>{t("Model")}<input name="model" maxLength={200} defaultValue={inputValue(system.model ?? component.model)} className="input mt-1" /></label>
+          <label>{t("Serienummer")}<input name="serialNumber" maxLength={200} defaultValue={inputValue(system.serialNumber)} className="input mt-1" /></label>
+          <label>{t("Systeem-UUID")}<input name="uuid" maxLength={100} defaultValue={inputValue(system.uuid)} className="input mt-1" /></label>
+          <label>{t("Besturingssysteem")}<input name="operatingSystem" maxLength={200} defaultValue={inputValue(system.operatingSystem)} className="input mt-1" /></label>
+          <label>{t("OS-versie")}<input name="osVersion" maxLength={100} defaultValue={inputValue(system.osVersion)} className="input mt-1" /></label>
+          <label>{t("BIOS-versie")}<input name="biosVersion" maxLength={200} defaultValue={inputValue(system.biosVersion)} className="input mt-1" /></label>
+          <label>{t("Firmwareversie")}<input name="firmwareVersion" maxLength={200} defaultValue={inputValue(system.firmwareVersion)} className="input mt-1" /></label>
+          <label>{t("Beheer-IP-adres")}<input name="managementIpAddress" maxLength={45} defaultValue={inputValue(system.managementIpAddress ?? (Array.isArray(firstNetwork.ipAddresses) ? firstNetwork.ipAddresses[0] : ""))} className="input mt-1" /></label>
+          <label>{t("MAC-adres")}<input name="macAddress" maxLength={40} defaultValue={inputValue(firstNetwork.macAddress)} className="input mt-1" /></label>
+          <label>{t("Processormodel")}<input name="processorModel" maxLength={300} defaultValue={inputValue(processor.model)} className="input mt-1" /></label>
+          <label>{t("CPU-cores")}<input name="processorCores" type="number" min={0} max={4096} step={1} defaultValue={inputValue(processor.physicalCores)} className="input mt-1" /></label>
+          <label>{t("Geheugen (GB)")}<input name="memoryGb" type="number" min={0} max={2048} step="any" defaultValue={typeof memory.totalBytes === "number" ? String(memory.totalBytes / 1024 ** 3) : ""} className="input mt-1" /></label>
+          <label>{t("Opslag (GB)")}<input name="storageGb" type="number" min={0} max={100000} step="any" defaultValue={typeof firstDisk.sizeBytes === "number" ? String(firstDisk.sizeBytes / 1024 ** 3) : ""} className="input mt-1" /></label>
+          <label className="md:col-span-2">{t("Notities")}<textarea name="notes" maxLength={2000} defaultValue={inputValue(system.notes)} className="input mt-1 min-h-20" /></label>
+          <button className="btn-primary self-start">{t("Hardware opslaan")}</button>
         </form>
       </section>}
 
       <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <section id="overzicht" className="card">
-          <p className="section-kicker">Overzicht</p><h3 className="font-semibold">Apparaatstatus</h3>
-          <SpecList entries={[
-            ["Status", HEALTH[toHealth(component.health)].label],
-            ["Laatst bijgewerkt", formatDate(hardware.last_scanned_at ?? hardware.updated_at)],
-            ["Besturingssysteem", [system.operatingSystem, system.osVersion, system.osBuild].filter(Boolean).map(text).join(" ")],
-            ["Systeemarchitectuur", text(system.architecture)],
-            ["Installatiedatum", text(system.installDate)],
+          <p className="section-kicker">{t("Overzicht")}</p><h3 className="font-semibold">{t("Apparaatstatus")}</h3>
+          <SpecList t={t} entries={[
+            [m("Status"), t(HEALTH[toHealth(component.health)].label)],
+            [m("Laatst bijgewerkt"), formatDate(t, hardware.last_scanned_at ?? hardware.updated_at)],
+            [m("Besturingssysteem"), [system.operatingSystem, system.osVersion, system.osBuild].filter(Boolean).map(text).join(" ")],
+            [m("Systeemarchitectuur"), text(system.architecture)],
+            [m("Installatiedatum"), text(system.installDate)],
           ]} />
         </section>
 
         <section id="hardware" className="card">
-          <p className="section-kicker">Hardware</p><h3 className="font-semibold">Systeem en firmware</h3>
-          <SpecList entries={[
-            ["Fabrikant", text(system.manufacturer ?? component.vendor)],
-            ["Model", text(system.model ?? component.model)],
-            ["Computernaam", text(system.hostname ?? component.hostname)],
-            ["Serienummer", text(system.serialNumber)],
-            ["Systeem-UUID", text(system.uuid)],
-            ["BIOS-fabrikant", text(system.biosManufacturer)],
-            ["BIOS-versie", text(system.biosVersion)],
-            ["Moederbordfabrikant", text(system.baseboardManufacturer)],
-            ["Moederbordmodel", text(system.baseboardModel)],
-            ["Firmwareversie", text(system.firmwareVersion)],
-            ["Notities", text(system.notes)],
+          <p className="section-kicker">{t("Hardware")}</p><h3 className="font-semibold">{t("Systeem en firmware")}</h3>
+          <SpecList t={t} entries={[
+            [m("Fabrikant"), text(system.manufacturer ?? component.vendor)],
+            [m("Model"), text(system.model ?? component.model)],
+            [m("Computernaam"), text(system.hostname ?? component.hostname)],
+            [m("Serienummer"), text(system.serialNumber)],
+            [m("Systeem-UUID"), text(system.uuid)],
+            [m("BIOS-fabrikant"), text(system.biosManufacturer)],
+            [m("BIOS-versie"), text(system.biosVersion)],
+            [m("Moederbordfabrikant"), text(system.baseboardManufacturer)],
+            [m("Moederbordmodel"), text(system.baseboardModel)],
+            [m("Firmwareversie"), text(system.firmwareVersion)],
+            [m("Notities"), text(system.notes)],
           ]} />
         </section>
 
         <section id="processor" className="card">
-          <p className="section-kicker">Processor</p><h3 className="font-semibold">CPU</h3>
-          <SpecList entries={[
-            ["Fabrikant", text(processor.manufacturer)],
-            ["Model", text(processor.model)],
-            ["Fysieke cores", text(processor.physicalCores)],
-            ["Logische processors", text(processor.logicalProcessors)],
-            ["Maximale kloksnelheid", typeof processor.maxClockMhz === "number" ? `${processor.maxClockMhz} MHz` : "Niet beschikbaar"],
-            ["Architectuur", text(processor.architecture)],
+          <p className="section-kicker">{t("Processor")}</p><h3 className="font-semibold">{t("CPU")}</h3>
+          <SpecList t={t} entries={[
+            [m("Fabrikant"), text(processor.manufacturer)],
+            [m("Model"), text(processor.model)],
+            [m("Fysieke cores"), text(processor.physicalCores)],
+            [m("Logische processors"), text(processor.logicalProcessors)],
+            [m("Maximale kloksnelheid"), typeof processor.maxClockMhz === "number" ? `${processor.maxClockMhz} MHz` : na],
+            [m("Architectuur"), text(processor.architecture)],
           ]} />
         </section>
 
         <section id="geheugen" className="card">
-          <p className="section-kicker">Geheugen</p><h3 className="font-semibold">RAM</h3>
-          <SpecList entries={[
-            ["Totaal", formatBytes(memory.totalBytes)],
-            ["Beschikbaar tijdens scan", formatBytes(memory.availableBytes)],
-            ["Type", text(memory.type)],
-            ["Snelheid", typeof memory.speedMhz === "number" ? `${memory.speedMhz} MHz` : "Niet beschikbaar"],
-            ["Geheugenslots gebruikt", text(memory.slotsUsed)],
-            ["Geheugenslots totaal", text(memory.slotsTotal)],
+          <p className="section-kicker">{t("Geheugen")}</p><h3 className="font-semibold">{t("RAM")}</h3>
+          <SpecList t={t} entries={[
+            [m("Totaal"), formatBytes(memory.totalBytes)],
+            [m("Beschikbaar tijdens scan"), formatBytes(memory.availableBytes)],
+            [m("Type"), text(memory.type)],
+            [m("Snelheid"), typeof memory.speedMhz === "number" ? `${memory.speedMhz} MHz` : na],
+            [m("Geheugenslots gebruikt"), text(memory.slotsUsed)],
+            [m("Geheugenslots totaal"), text(memory.slotsTotal)],
           ]} />
         </section>
 
         <section id="opslag" className="card">
-          <p className="section-kicker">Opslag</p><h3 className="font-semibold">Fysieke schijven</h3>
+          <p className="section-kicker">{t("Opslag")}</p><h3 className="font-semibold">{t("Fysieke schijven")}</h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[400px]"><thead><tr><th className="th">Fabrikant / model</th><th className="th">Type</th><th className="th">Capaciteit</th></tr></thead>
+            <table className="w-full min-w-[400px]"><thead><tr><th className="th">{t("Fabrikant / model")}</th><th className="th">{t("Type")}</th><th className="th">{t("Capaciteit")}</th></tr></thead>
               <tbody>{asRows(inventory.storage).map((disk, index) => <tr key={index}>
-                <td className="td">{[disk.manufacturer, disk.model].filter(Boolean).map(text).join(" ") || "Niet beschikbaar"}</td>
-                <td className="td">{text(disk.mediaType)}</td><td className="td">{formatBytes(disk.sizeBytes)}</td>
+                <td className="td">{[disk.manufacturer, disk.model].filter(Boolean).map(text).join(" ") || na}</td>
+                <td className="td">{text(disk.mediaType) || na}</td><td className="td">{formatBytes(disk.sizeBytes) || na}</td>
               </tr>)}
-              {!asRows(inventory.storage).length && <tr><td className="td text-mu" colSpan={3}>Geen fysieke schijven gevonden.</td></tr>}</tbody>
+              {!asRows(inventory.storage).length && <tr><td className="td text-mu" colSpan={3}>{t("Geen fysieke schijven gevonden.")}</td></tr>}</tbody>
             </table>
           </div>
-          <h3 className="mt-4 text-sm font-bold">Volumes</h3>
+          <h3 className="mt-4 text-sm font-bold">{t("Volumes")}</h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[400px]"><thead><tr><th className="th">Station</th><th className="th">Bestandssysteem</th><th className="th">Totaal</th><th className="th">Vrij</th></tr></thead>
+            <table className="w-full min-w-[400px]"><thead><tr><th className="th">{t("Station")}</th><th className="th">{t("Bestandssysteem")}</th><th className="th">{t("Totaal")}</th><th className="th">{t("Vrij")}</th></tr></thead>
               <tbody>{asRows(inventory.volumes).map((volume, index) => <tr key={index}>
-                <td className="td">{[volume.driveLetter, volume.label].filter(Boolean).map(text).join(" · ") || "Niet beschikbaar"}</td>
-                <td className="td">{text(volume.fileSystem)}</td><td className="td">{formatBytes(volume.totalBytes)}</td><td className="td">{formatBytes(volume.freeBytes)}</td>
+                <td className="td">{[volume.driveLetter, volume.label].filter(Boolean).map(text).join(" · ") || na}</td>
+                <td className="td">{text(volume.fileSystem) || na}</td><td className="td">{formatBytes(volume.totalBytes) || na}</td><td className="td">{formatBytes(volume.freeBytes) || na}</td>
               </tr>)}
-              {!asRows(inventory.volumes).length && <tr><td className="td text-mu" colSpan={4}>Geen volumes gevonden.</td></tr>}</tbody>
+              {!asRows(inventory.volumes).length && <tr><td className="td text-mu" colSpan={4}>{t("Geen volumes gevonden.")}</td></tr>}</tbody>
             </table>
           </div>
         </section>
 
         <section id="netwerk" className="card">
-          <p className="section-kicker">Netwerk</p><h3 className="font-semibold">Netwerkadapters</h3>
+          <p className="section-kicker">{t("Netwerk")}</p><h3 className="font-semibold">{t("Netwerkadapters")}</h3>
           {networkRows.map((adapter, index) => (
             <div className="border-t border-ln py-3 first:border-0" key={index}>
-              <strong>{text(adapter.name ?? adapter.description)}</strong>
-              <SpecList entries={[
-                ["Type", text(adapter.adapterType)],
-                ["MAC-adres", text(adapter.macAddress)],
-                ["IP-adressen", Array.isArray(adapter.ipAddresses) ? adapter.ipAddresses.map(text).join(", ") : "Niet beschikbaar"],
-                ["Verbinding", typeof adapter.connected === "boolean" ? (adapter.connected ? "Verbonden" : "Niet verbonden") : "Niet beschikbaar"],
-                ["Snelheid", typeof adapter.speedBps === "number" ? `${(adapter.speedBps / 1_000_000).toFixed(0)} Mbps` : "Niet beschikbaar"],
+              <strong>{text(adapter.name ?? adapter.description) || na}</strong>
+              <SpecList t={t} entries={[
+                [m("Type"), text(adapter.adapterType)],
+                [m("MAC-adres"), text(adapter.macAddress)],
+                [m("IP-adressen"), Array.isArray(adapter.ipAddresses) ? adapter.ipAddresses.map(text).join(", ") : na],
+                [m("Verbinding"), typeof adapter.connected === "boolean" ? (adapter.connected ? t("Verbonden") : t("Niet verbonden")) : na],
+                [m("Snelheid"), typeof adapter.speedBps === "number" ? `${(adapter.speedBps / 1_000_000).toFixed(0)} Mbps` : na],
               ]} />
             </div>
           ))}
-          {!networkRows.length && <p className="text-sm text-mu">Geen netwerkadapters gevonden.</p>}
+          {!networkRows.length && <p className="text-sm text-mu">{t("Geen netwerkadapters gevonden.")}</p>}
         </section>
 
         <section id="grafisch" className="card">
-          <p className="section-kicker">Grafische hardware</p><h3 className="font-semibold">GPU</h3>
+          <p className="section-kicker">{t("Grafische hardware")}</p><h3 className="font-semibold">{t("GPU")}</h3>
           {asRows(inventory.gpu).map((gpu, index) => <div className="border-t border-ln py-3 first:border-0" key={index}>
-            <strong>{text(gpu.name)}</strong>
-            <SpecList entries={[
-              ["Fabrikant", text(gpu.manufacturer)],
-              ["Videogeheugen", formatBytes(gpu.videoMemoryBytes)],
-              ["Driver-versie", text(gpu.driverVersion)],
+            <strong>{text(gpu.name) || na}</strong>
+            <SpecList t={t} entries={[
+              [m("Fabrikant"), text(gpu.manufacturer)],
+              [m("Videogeheugen"), formatBytes(gpu.videoMemoryBytes)],
+              [m("Driver-versie"), text(gpu.driverVersion)],
             ]} />
           </div>)}
-          {!asRows(inventory.gpu).length && <p className="text-sm text-mu">Geen grafische adapters gevonden.</p>}
+          {!asRows(inventory.gpu).length && <p className="text-sm text-mu">{t("Geen grafische adapters gevonden.")}</p>}
         </section>
 
         <section id="software" className="card xl:col-span-2">
-          <p className="section-kicker">Software-inventarisatie</p><h3 className="font-semibold">Geïnstalleerde software ({software.length})</h3>
+          <p className="section-kicker">{t("Software-inventarisatie")}</p><h3 className="font-semibold">{t("Geïnstalleerde software ({n})", { n: software.length })}</h3>
           <div className="max-h-[520px] overflow-auto">
             <table className="w-full min-w-[980px]"><thead><tr>
-              <th className="th">Naam</th><th className="th">Fabrikant</th><th className="th">Versie</th><th className="th">Installatiedatum</th><th className="th">Locatie</th><th className="th">Categorie</th>
+              <th className="th">{t("Naam")}</th><th className="th">{t("Fabrikant")}</th><th className="th">{t("Versie")}</th><th className="th">{t("Installatiedatum")}</th><th className="th">{t("Locatie")}</th><th className="th">{t("Categorie")}</th>
             </tr></thead><tbody>
               {software.map((program) => <tr key={program.id}>
                 <td className="td"><Link href={`/infrastructure/software/${program.id}`} className="text-ac hover:underline">{program.name}</Link></td><td className="td">{program.publisher ?? "—"}</td><td className="td">{program.version ?? "—"}</td>
                 <td className="td">{program.install_date ?? "—"}</td><td className="td break-all">{program.install_location ?? "—"}</td><td className="td">{program.category ?? "—"}</td>
               </tr>)}
-              {!software.length && <tr><td className="td text-mu" colSpan={6}>Geen software-inventaris beschikbaar.</td></tr>}
+              {!software.length && <tr><td className="td text-mu" colSpan={6}>{t("Geen software-inventaris beschikbaar.")}</td></tr>}
             </tbody></table>
           </div>
         </section>
 
         <section id="geschiedenis" className="card xl:col-span-2">
-          <p className="section-kicker">Inventarisatiegeschiedenis</p><h3 className="font-semibold">Scans ({scans.length})</h3>
+          <p className="section-kicker">{t("Inventarisatiegeschiedenis")}</p><h3 className="font-semibold">{t("Scans ({n})", { n: scans.length })}</h3>
           <div className="overflow-x-auto"><table className="w-full min-w-[520px]"><thead><tr>
-            <th className="th">Datum</th><th className="th">Bron</th><th className="th">Software-items</th><th className="th">Waarschuwingen</th>
+            <th className="th">{t("Datum")}</th><th className="th">{t("Bron")}</th><th className="th">{t("Software-items")}</th><th className="th">{t("Waarschuwingen")}</th>
           </tr></thead><tbody>
             {scans.map((scan) => <tr key={scan.id}>
-              <td className="td">{formatDate(scan.scanned_at)}</td><td className="td">{inventorySource(scan.source)}</td>
-              <td className="td">{scan.software_count}</td><td className="td">{Array.isArray(scan.warnings) ? scan.warnings.join(" ") || "Geen" : "Geen"}</td>
+              <td className="td">{formatDate(t, scan.scanned_at)}</td><td className="td">{t(inventorySource(scan.source))}</td>
+              <td className="td">{scan.software_count}</td><td className="td">{Array.isArray(scan.warnings) ? scan.warnings.join(" ") || t("Geen") : t("Geen")}</td>
             </tr>)}
-            {!scans.length && <tr><td className="td text-mu" colSpan={4}>Nog geen inventarisaties geregistreerd.</td></tr>}
+            {!scans.length && <tr><td className="td text-mu" colSpan={4}>{t("Nog geen inventarisaties geregistreerd.")}</td></tr>}
           </tbody></table></div>
         </section>
 
         <section id="agent" className="card xl:col-span-2">
-          <p className="section-kicker">Koppeling</p><h3 className="font-semibold">Agent</h3>
-          {agent ? <SpecList entries={[
-            ["Versie", agent.agent_version ?? "Onbekend"],
-            ["Aangesloten", formatDate(agent.connected_at)],
-            ["Laatste contact", agent.last_used_at ? formatDate(agent.last_used_at) : "Nog niet"],
-          ]} /> : <p className="text-sm text-mu">Dit apparaat heeft geen eigen sleutel en stuurt zelf niets.{hardware.source === "agent" ? " De gegevens hierboven zijn eerder door een agent gelezen." : ""}</p>}
-          {environment === "production" && role === "admin" && <p className="mt-3"><Link className="btn" href={agent ? "/integrations" : `/integrations?apparaat=${id}`}>{agent ? "Sleutel beheren" : "Agent aansluiten"}</Link></p>}
+          <p className="section-kicker">{t("Koppeling")}</p><h3 className="font-semibold">{t("Agent")}</h3>
+          {agent ? <SpecList t={t} entries={[
+            [m("Versie"), agent.agent_version ?? t("Onbekend")],
+            [m("Aangesloten"), formatDate(t, agent.connected_at)],
+            [m("Laatste contact"), agent.last_used_at ? formatDate(t, agent.last_used_at) : t("Nog niet")],
+          ]} /> : <p className="text-sm text-mu">{t("Dit apparaat heeft geen eigen sleutel en stuurt zelf niets.")}{hardware.source === "agent" ? ` ${t("De gegevens hierboven zijn eerder door een agent gelezen.")}` : ""}</p>}
+          {environment === "production" && role === "admin" && <p className="mt-3"><Link className="btn" href={agent ? "/integrations" : `/integrations?apparaat=${id}`}>{agent ? t("Sleutel beheren") : t("Agent aansluiten")}</Link></p>}
         </section>
       </div>
     </>

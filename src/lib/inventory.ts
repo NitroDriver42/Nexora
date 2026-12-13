@@ -2,13 +2,14 @@
  * Inventaris: filters, sortering en paginering staan in de URL (master prompt §7: deelbare links).
  * Alles wordt hier gevalideerd; onbekende waarden vallen terug op de standaard.
  */
+import { m } from "@/lib/i18n";
 import { ALLOWED } from "@/lib/validate";
 import type { Database } from "@/lib/database.types";
 import { parseHealth, type Health } from "@/lib/health";
 import { INVENTORY } from "@/lib/routes";
 
 export const PAGE_SIZE = 50;
-export const SORTS = { name: "Naam", type: "Type", status: "Status", ip_address: "IP-adres", owner_name: "Eigenaar" } as const;
+export const SORTS = { name: m("Naam"), type: m("Type"), status: m("Status"), ip_address: m("IP-adres"), owner_name: m("Eigenaar") } as const;
 export type SortKey = keyof typeof SORTS;
 
 export type InventoryParams = {

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { activity } from "@/lib/activity";
+import { useActivity } from "./useActivity";
 import { useRouter } from "next/navigation";
 import { announceAlerts, isBusy, nextDelay, parseLiveResponse, type LiveState } from "@/lib/live";
+import type { T } from "@/lib/i18n";
 
 const HOME = "/dashboard";
 
@@ -10,11 +13,14 @@ const HOME = "/dashboard";
  * Houdt het aantal alerts bij en ververst de pagina als er iets nieuws is. Alleen in een zichtbaar tabblad, nooit
  * terwijl iemand typt of sleept. Stopt als de sessie voorbij is; de volgende klik gaat dan naar het inlogscherm.
  */
-export function useLive(orgId: string, initial: LiveState) {
+export function useLive(orgId: string, initial: LiveState, t: T) {
   const router = useRouter();
   const [counts, setCounts] = useState(initial);
   const [announcement, setAnnouncement] = useState("");
   const seen = useRef(initial.stamp);
+  // Verversen telt als ophalen: het logo pulseert tot de nieuwe stand er is.
+  const [refreshing, startRefresh] = useTransition();
+  useActivity(refreshing);
 
   // De layout is opnieuw gerenderd: dat is de nieuwste stand.
   const [rendered, setRendered] = useState(initial.stamp);
@@ -37,7 +43,7 @@ export function useLive(orgId: string, initial: LiveState) {
     async function poll() {
       try {
         // Zonder sessie stuurt de middleware door naar /login: niet volgen, maar stoppen.
-        const response = await fetch("/api/live", { redirect: "manual", cache: "no-store" });
+        const response = await activity.track(fetch("/api/live", { redirect: "manual", cache: "no-store" }));
         if (response.type === "opaqueredirect" || response.status === 401) { stopped = true; return; }
         const state = response.ok ? parseLiveResponse(await response.json()) : null;
         if (!state) throw new Error("geen geldige stand");
@@ -48,9 +54,9 @@ export function useLive(orgId: string, initial: LiveState) {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           due = () => window.location.assign(HOME);
         } else {
-          if (state.alerts !== alerts) { alerts = state.alerts; setAnnouncement(announceAlerts(state)); }
+          if (state.alerts !== alerts) { alerts = state.alerts; setAnnouncement(announceAlerts(state, t)); }
           setCounts(state);
-          if (state.stamp !== seen.current) { seen.current = state.stamp; due = () => router.refresh(); }
+          if (state.stamp !== seen.current) { seen.current = state.stamp; due = () => startRefresh(() => router.refresh()); }
         }
         applyWhenIdle();
       } catch { failures += 1; }
@@ -74,6 +80,6 @@ export function useLive(orgId: string, initial: LiveState) {
       window.removeEventListener("pointercancel", onUp, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [orgId, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orgId, router, t]); // eslint-disable-line react-hooks/exhaustive-deps
   return { counts, announcement };
 }

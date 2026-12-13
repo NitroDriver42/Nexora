@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { Constants } from "@/lib/database.types";
+import { m } from "@/lib/i18n";
 
 export function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -47,12 +48,12 @@ export const ALLOWED = {
 
 export function friendlyDbError(error: { message?: string; code?: string }) {
   if (error.code === "P0001" && error.message) return error.message;
-  if (error.code === "42501" || /row-level security/i.test(error.message ?? "")) return "Je hebt geen rechten voor deze actie.";
-  if (error.code === "23505") return "Dit bestaat al: een naam of koppeling moet uniek zijn.";
-  if (error.code === "23503") return "Het gekozen apparaat bestaat niet (meer) in deze organisatie.";
-  if (/cidr|inet/i.test(error.message ?? "")) return "Het subnet is ongeldig.";
-  if (/uuid/i.test(error.message ?? "")) return "Het gekozen id is ongeldig.";
-  if (/ip address/i.test(error.message ?? "")) return "Het IP-adres is ongeldig.";
-  if (/mac address/i.test(error.message ?? "")) return "Het MAC-adres is ongeldig.";
-  return "Opslaan is niet gelukt. Probeer het opnieuw.";
+  if (error.code === "42501" || /row-level security/i.test(error.message ?? "")) return m("Je hebt geen rechten voor deze actie.");
+  if (error.code === "23505") return m("Dit bestaat al: een naam of koppeling moet uniek zijn.");
+  if (error.code === "23503") return m("Het gekozen apparaat bestaat niet (meer) in deze organisatie.");
+  if (/cidr|inet/i.test(error.message ?? "")) return m("Het subnet is ongeldig.");
+  if (/uuid/i.test(error.message ?? "")) return m("Het gekozen id is ongeldig.");
+  if (/ip address/i.test(error.message ?? "")) return m("Het IP-adres is ongeldig.");
+  if (/mac address/i.test(error.message ?? "")) return m("Het MAC-adres is ongeldig.");
+  return m("Opslaan is niet gelukt. Probeer het opnieuw.");
 }
