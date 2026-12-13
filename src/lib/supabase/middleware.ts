@@ -7,9 +7,9 @@ export function isTokenApi(path: string) {
   return path === "/api/v1" || path.startsWith("/api/v1/");
 }
 
-/** Paden zonder sessie: inloggen, de e-mailbevestiging, de health check en de token-API. */
+/** Paden zonder sessie: inloggen, een uitnodiging activeren, de e-mailbevestiging, de health check en de token-API. */
 export function isOpenPath(path: string) {
-  return path === "/login" || path.startsWith("/login/") || path.startsWith("/auth/") || path === "/api/health" || isTokenApi(path);
+  return path === "/login" || path.startsWith("/login/") || path === "/welkom" || path.startsWith("/auth/") || path === "/api/health" || isTokenApi(path);
 }
 
 export async function updateSession(request: NextRequest) {

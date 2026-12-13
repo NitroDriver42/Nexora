@@ -1,13 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Taal per gebruiker (ADR 0021): English kiezen in Instellingen zet het cookie en het profiel, de keuze gaat mee
  * naar een nieuwe browser, en de schermen hebben in het Engels geen axe-fouten.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const ROUTES = [
   "/dashboard", "/infrastructure", "/infrastructure/environment", "/infrastructure/monitoring", "/infrastructure/network",
@@ -25,15 +23,13 @@ async function login(page: Page, email: string, password: string) {
 }
 
 test.describe("taal per gebruiker", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(240_000);
 
   test("English blijft bewaard in een nieuwe browser en de schermen zijn toegankelijk", async ({ browser }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `taal-${Date.now()}@example.test`;
     const password = "Taal-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Taal BV" });
     if (org.error) throw org.error;
     const sandbox = await supabase.rpc("create_demo_organization", { p_org: org.data as string });

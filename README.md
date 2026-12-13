@@ -11,12 +11,14 @@ npm install
 supabase init            # eenmalig; maakt supabase/config.toml (bestaande migratie blijft staan)
 supabase start           # start lokale database + auth; toont URL en anon key
 supabase db reset        # past supabase/migrations/* toe
-cp .env.example .env.local   # vul NEXT_PUBLIC_SUPABASE_URL en _ANON_KEY in
+cp .env.example .env.local   # vul NEXT_PUBLIC_SUPABASE_URL, _ANON_KEY en SUPABASE_SERVICE_ROLE_KEY in (uit `supabase status -o env`)
 npm run dev              # http://localhost:3000
 ```
 
-Registreer een account, maak een organisatie aan en laat "fictieve demo-omgeving" aangevinkt.
-Lokale e-mails (bevestigingen) lees je op http://127.0.0.1:54324 (Mailpit).
+Er is geen openbare registratie (ADR 0023). Maak het eerste account aan in Supabase Studio
+(http://127.0.0.1:54323, Authentication, Add user, met "Auto Confirm User"), log in, maak een organisatie aan en
+laat "fictieve demo-omgeving" aangevinkt. Daarna nodig je anderen uit via Toegang: NEXORA toont een link van 24 uur
+die je zelf doorgeeft. Online werkt het eerste account net zo, via het dashboard van je Supabase-project.
 
 ## Structuur
 
@@ -24,7 +26,8 @@ Lokale e-mails (bevestigingen) lees je op http://127.0.0.1:54324 (Mailpit).
 src/middleware.ts             sessie verversen + routes beschermen + CSP-nonce
 src/lib/org.ts                huidige gebruiker, organisatie en rol
 src/lib/graph.ts              impactanalyse en standaardposities (unit-getest)
-src/app/login, onboarding     inloggen, registreren, organisatie aanmaken
+src/app/login, onboarding     inloggen, organisatie aanmaken
+src/app/welkom                account activeren met een uitnodigingslink (ADR 0023)
 src/app/(app)/                 dashboard, IT Infrastructure, risks, assistant, audit, settings
 src/app/(app)/actions.ts      alle schrijfacties (server actions, controleren rol)
 src/app/api/assistant         AI-route: stuurt alleen de nodige data naar OpenAI

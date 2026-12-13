@@ -1,12 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 6b (master prompt §9.2-9.4): een regel opent een alert (via pg_cron), iemand bevestigt en snoozet,
  * onderhoud onderdrukt de alert, regels en voorkeuren zijn instelbaar, en de demo verstuurt niets.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /** "YYYY-MM-DDTHH:MM" in Nederlandse tijd, zoals een datetime-local-veld het verwacht. */
 const amsterdam = (at: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -21,15 +19,13 @@ async function waitForRow(page: Page, path: string, name: RegExp) {
 }
 
 test.describe("alerts, onderhoud en meldingen", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(420_000);
 
   test("levenscyclus van een alert", async ({ page }) => {
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `alerts-${Date.now()}@example.test`;
     const password = "Alerts-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Alerts BV" });
     if (org.error) throw org.error;
     const expires = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);

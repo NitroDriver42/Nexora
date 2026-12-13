@@ -2951,6 +2951,18 @@ export type Database = {
           neighbour_id: string;
         }[];
       };
+      org_member_accounts: {
+        Args: { p_org: string };
+        Returns: {
+          email: string;
+          full_name: string;
+          invited_at: string;
+          last_sign_in_at: string;
+          member_since: string;
+          role: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+        }[];
+      };
       reject_task: { Args: { p_task: string }; Returns: undefined };
       resolve_alert: {
         Args: { p_alert: string; p_note?: string; p_org: string };

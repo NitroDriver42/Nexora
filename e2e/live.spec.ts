@@ -1,13 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
+import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 /**
  * Fase 8a (ADR 0017): een ingevuld apparaat is niet 'online', een nieuwe alert verschijnt zonder verversen,
  * globaal zoeken werkt met het toetsenbord, en de geschiedenis is te filteren en door te bladeren.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function expectAccessible(page: Page, name: string) {
   for (const mode of ["light", "dark"] as const) {
@@ -19,17 +17,15 @@ async function expectAccessible(page: Page, name: string) {
 }
 
 test.describe("status, live, zoeken en geschiedenis", () => {
-  test.skip(!url || !anonKey, "Supabase-omgevingsvariabelen ontbreken");
+  test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(420_000);
 
   test("van ingevuld apparaat tot alert zonder verversen", async ({ page, request }) => {
     expect((await request.get("/api/live")).status()).toBe(401);
     expect((await request.get("/api/search?q=test")).status()).toBe(401);
 
-    const supabase = createClient(url!, anonKey!, { auth: { persistSession: false } });
     const email = `live-${Date.now()}@example.test`, password = "Live-wachtwoord-1";
-    const signUp = await supabase.auth.signUp({ email, password });
-    if (signUp.error) throw signUp.error;
+    const supabase = await createTestUser(email, password);
     const org = await supabase.rpc("create_organization", { p_name: "Live BV" });
     if (org.error) throw org.error;
     const orgId = org.data as string;

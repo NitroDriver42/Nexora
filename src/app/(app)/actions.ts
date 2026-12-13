@@ -12,6 +12,7 @@ import { canSetStatus } from "@/lib/health";
 import { ALLOWED, friendlyDbError, isUuid, validIp, validMac, validCidr } from "@/lib/validate";
 import { canEdit, TYPES, type Role } from "@/lib/types";
 import { z } from "zod";
+import { removeUnusedAccount } from "@/lib/accounts";
 
 export type ActionResult = { ok: boolean; error?: string; id?: string };
 const value = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -193,17 +194,15 @@ export async function updateOrg(form: FormData) {
   const settings = { spof_threshold: Math.max(2, Number(value(form, "spof")) || 4), cert_warn_days: Math.max(1, Number(value(form, "cert")) || 30), rule_outdated: form.get("r_old") === "on", rule_no_owner: form.get("r_own") === "on", rule_spof: form.get("r_spof") === "on" };
   const { error } = await ctx.supabase.from("organizations").update({ name, settings }).eq("id", ctx.orgId); await check(error); revalidatePath("/", "layout");
 }
-export async function addMember(form: FormData) {
-  const ctx = await admin(); const email = value(form, "email"), role = value(form, "role"); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) await flashError(m("Voer een geldig e-mailadres in.")); if (!ALLOWED.memberRole.has(role)) return flashError(m("De gekozen rol is ongeldig."));
-  const { error } = await ctx.supabase.rpc("add_member_by_email", { p_org: ctx.productionOrg.id, p_email: email, p_role: role }); await check(error); revalidatePath("/access");
-}
 export async function updateMemberRole(form: FormData) {
   const ctx = await admin(); const userId = value(form, "user_id"), role = value(form, "role"); if (!isUuid(userId) || !ALLOWED.memberRole.has(role)) return flashError(m("Account of rol is ongeldig."));
   const { data, error } = await ctx.supabase.from("memberships").update({ role }).eq("org_id", ctx.productionOrg.id).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError(m("Lid niet gevonden of je hebt geen rechten om de rol te wijzigen.")); revalidatePath("/access");
 }
 export async function removeMember(form: FormData) {
   const ctx = await admin(); const userId = value(form, "user_id"); if (!isUuid(userId)) await flashError(m("Het gekozen account is ongeldig.")); if (userId === ctx.user.id) await flashError(m("Je kunt je eigen account niet verwijderen."));
-  const { data, error } = await ctx.supabase.from("memberships").delete().eq("org_id", ctx.productionOrg.id).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError(m("Lid niet gevonden of toegang kan niet worden ingetrokken.")); revalidatePath("/access");
+  const { data, error } = await ctx.supabase.from("memberships").delete().eq("org_id", ctx.productionOrg.id).eq("user_id", userId).select("user_id").maybeSingle(); await check(error); if (!data) await flashError(m("Lid niet gevonden of toegang kan niet worden ingetrokken."));
+  // Een ingetrokken uitnodiging laat geen los account achter (ADR 0023).
+  await removeUnusedAccount(userId); revalidatePath("/access");
 }
 export async function saveFeedback(question: string, answer: string, rating: 1 | -1): Promise<ActionResult> {
   const ctx = await tryEditor(); if (!("orgId" in ctx)) return ctx; if (rating !== 1 && rating !== -1) return { ok: false, error: m("Ongeldige beoordeling.") };
