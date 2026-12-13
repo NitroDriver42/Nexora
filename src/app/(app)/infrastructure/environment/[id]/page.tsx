@@ -14,9 +14,12 @@ import NetworkMonitoring from "./NetworkMonitoring";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { sourceLabel } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { isUuid } from "@/lib/validate";
 
 export default async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Eerst controleren: het id gaat ook in een PostgREST-filter (.or) en hoort daar alleen als UUID in.
+  if (!isUuid(id)) notFound();
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const [componentResult, allResult, depsResult, impactResult, risksResult, findingsResult, connectionsResult, workloadsResult, metricsResult, eventsResult] = await Promise.all([
     supabase.from("components").select("*").eq("id", id).eq("org_id", orgId).maybeSingle(),

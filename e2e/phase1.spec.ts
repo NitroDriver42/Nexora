@@ -7,10 +7,13 @@ test("login toont geen open redirect voor een externe next-waarde", async ({ pag
   await expect(next).toHaveValue("/dashboard");
 });
 
-test("auth callback ignoreert een externe next-waarde", async ({ request }) => {
+test("auth callback ignoreert een externe next-waarde en blijft op hetzelfde adres", async ({ request, baseURL }) => {
   const response = await request.get("/auth/callback?next=//evil.example", { maxRedirects: 0 });
   expect(response.status()).toBe(307);
-  expect(response.headers().location).not.toContain("evil.example");
+  const location = response.headers().location;
+  expect(location).not.toContain("evil.example");
+  // Terug naar het adres van het verzoek, niet naar de hostnaam van de server (ADR 0024).
+  expect(new URL(location, baseURL).origin).toBe(new URL(baseURL!).origin);
 });
 
 test("security headers zijn aanwezig", async ({ request }) => {

@@ -4,14 +4,12 @@ Next.js 15 (App Router) + TypeScript + Tailwind + Supabase (Auth, Postgres, RLS)
 
 ## Starten (lokaal)
 
-Vereist: Node 20+, Docker, [Supabase CLI](https://supabase.com/docs/guides/cli).
+Vereist: Node 22+ (CI test op 24) en Docker. De [Supabase CLI](https://supabase.com/docs/guides/cli) komt mee via `npm install` (`npx supabase`).
 
 ```bash
 npm install
-supabase init            # eenmalig; maakt supabase/config.toml (bestaande migratie blijft staan)
-supabase start           # start lokale database + auth; toont URL en anon key
-supabase db reset        # past supabase/migrations/* toe
-cp .env.example .env.local   # vul NEXT_PUBLIC_SUPABASE_URL, _ANON_KEY en SUPABASE_SERVICE_ROLE_KEY in (uit `supabase status -o env`)
+npx supabase start           # lokale database + auth (Docker); past supabase/migrations/* toe bij de eerste start
+cp .env.example .env.local   # vul NEXT_PUBLIC_SUPABASE_URL, _ANON_KEY en SUPABASE_SERVICE_ROLE_KEY in (uit `npx supabase status -o env`)
 npm run dev              # http://localhost:3000
 ```
 
@@ -65,7 +63,15 @@ blijven behouden voor bestaande bookmarks.
 
 De rechten worden in de database afgedwongen (RLS). Server actions controleren de rol ook, maar dat is
 een extra laag, geen vervanging. Zet de service-role key nooit in de frontend of in `NEXT_PUBLIC_*`.
+Sessiecookies zijn `HttpOnly` en online `Secure`; de laatste beveiligingscontrole staat in
+[`docs/audit/2026-12-13-beveiliging-en-vercel.md`](docs/audit/2026-12-13-beveiliging-en-vercel.md) (ADR 0024).
+
+## Online zetten
+
+NEXORA draait online op Vercel met een gehost Supabase-project. De stappen, omgevingsvariabelen en instellingen
+staan in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Geheimen horen alleen in `.env.local` (lokaal) of in de
+omgevingsvariabelen van Vercel, nooit in git; `.env.example` bevat alleen de namen.
 
 Zie [`AI_CONTEXT.md`](AI_CONTEXT.md) voor overdracht aan ontwikkelaars en AI-assistenten.
-Het uiterlijk heeft twee skins (Frutiger Aero en Console) in licht, donker en automatische modus; kies ze via
-de zijbalk of Instellingen. De Aero-skin gebruikt geen continue animaties op de achtergrond.
+Thema (Systeem, Licht, Donker of Windows Vista Aero) en taal (Nederlands of English) kies je in Instellingen onder
+Weergave.

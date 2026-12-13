@@ -25,6 +25,9 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "X-Frame-Options", value: "DENY" },
+          // Online alleen https (ADR 0024). Browsers negeren deze header over http, dus lokaal verandert er niets.
+          // Bewust zonder includeSubDomains en preload: andere subdomeinen van het domein blijven buiten schot.
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
         ],
       },
     ];

@@ -254,10 +254,15 @@ otp_expiry = 86400
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# NEXORA (ADR 0024): links in e-mails gaan naar /welkom met token_hash, zodat de server ze kan verwerken.
+# Zonder deze sjablonen wijst de link naar de Auth-server, die de sessie in een URL-fragment teruggeeft.
+[auth.email.template.invite]
+subject = "Je uitnodiging voor NEXORA"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Nieuw wachtwoord voor NEXORA"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

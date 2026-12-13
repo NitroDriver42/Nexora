@@ -7,6 +7,15 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | `@supabase/ssr` bijwerken naar 0.12 en de cast in `src/lib/supabase/server.ts` verwijderen | 2b | Afhankelijkheidswijziging: akkoord nodig (R10) |
 | Next 15 → 16 (postcss-advies) | 1 / 2b | Grote upgrade, eigen werkpakket (R7) |
 | Secret-scan in CI (bijv. gitleaks-action) | 2b | Externe action: akkoord nodig |
+| Vitest 3 → 5 (kritieke meldingen in `vitest` en `tinypool`, alleen ontwikkeling) | Beveiligingsaudit 2026-12-13 | Nieuwe hoofdversie: akkoord nodig (R44) |
+| CI-job die migraties naar test en productie uitvoert (ADR 0005) | Beveiligingsaudit 2026-12-13 | Pas zinvol met gehoste Supabase-projecten |
+| Knop "Wachtwoord vergeten" op het inlogscherm | Beveiligingsaudit 2026-12-13 | Nieuwe functie; vraagt een SMTP-dienst online. Nu via Supabase (ADR 0024 §5) |
+| Eigen SMTP-dienst voor herstelmails in productie | Beveiligingsaudit 2026-12-13 | Externe dienst: akkoord nodig |
+| Inactiviteitstime-out voor sessies en leaked password protection in het Supabase-project | Beveiligingsaudit 2026-12-13 | Instelling van het gehoste project (mogelijk betaald abonnement) |
+| `/auth/callback` opruimen: niet meer gebruikt sinds registratie dicht is (alleen nog nodig voor OAuth of magic links) | Beveiligingsaudit 2026-12-13 | Klein; geen risico. Adres en tekst zijn al hersteld (ADR 0024 §6) |
+| Commits voortaan met het `noreply`-adres van GitHub | Beveiligingsaudit 2026-12-13 | Git-instelling van de gebruiker |
+| Favicon en app-icoon (`src/app/icon.svg`) | Vercel-controle 2026-12-13 | Nu vraagt de browser `/favicon.ico` en krijgt een 404; geen functioneel probleem |
+| `maxDuration` per route vastleggen in de code in plaats van alleen in Vercel | Vercel-controle 2026-12-13 | Pas na meten op Vercel (assistent, demo aanmaken) |
 | MFA (TOTP) voorbereiden voor beheerders | 2b | Fase 9 (beveiliging), na Supabase-projectkeuze |
 | `src/app/global-error.tsx` voor fouten in de root-layout | 2b | Klein; samen met de ontwerpfase (4) |
 | ~~Limiet op de ingest van de agent~~ | 2b | Opgelost in Fase 6a (per IP, sleutel en organisatie) |

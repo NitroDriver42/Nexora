@@ -1,5 +1,19 @@
 # Changelog
 
+## Beveiliging voor online gebruik en voorbereiding op Vercel (2026-12-13)
+Migratie `supabase/migrations/20261222000000_revoke_anon_key_management.sql` (alleen rechten ingetrokken; geen tabellen of gegevens). Rapport: `docs/audit/2026-12-13-beveiliging-en-vercel.md`; besluit: ADR 0024.
+- **Sessiecookies** zijn nu `HttpOnly` en `SameSite=Lax`, en in productie `Secure` (`src/lib/supabase/cookies.ts`).
+- **HSTS** op elke route (`max-age=63072000`, zonder `includeSubDomains`).
+- **Sleutelbeheer**: vijf beheerfuncties voor sleutels en tokens zijn niet meer aanroepbaar zonder in te loggen.
+- **Apparaatpagina's** controleren het id uit de URL voordat het in een databasefilter gaat; anders een 404.
+- **Herstelmail**: eigen sjablonen voor uitnodigen en wachtwoordherstel, met een link naar `/welkom`. Die pagina toont bij herstel "Wachtwoord kiezen", zonder naamveld.
+- **`/auth/callback`** stuurt door naar `SITE_URL` of het adres van de bezoeker, niet meer naar `localhost`; de foutmelding is vertaald.
+- **README**: startstappen kloppen weer met het project (geen `supabase init`), het oude themaverhaal is vervangen en er is een verwijzing naar `docs/DEPLOYMENT.md`.
+- **Repository**: `.gitignore` sluit alle `.env`-bestanden behalve `.env.example` uit, plus `.vercel`, back-ups, lokale databases, logs en sleutelbestanden. `.env.example` herschreven met uitleg per variabele.
+- **Node**: `engines.node >= 22`; CI draait op Node 24 in plaats van 20.
+- **Handleiding**: `docs/DEPLOYMENT.md` voor GitHub, Vercel, het Supabase-project en het overzetten van het hoofdaccount.
+- **Tests**: `tests/hardening.test.ts` (7), `supabase/tests/security_smoke.sql` (in CI), `e2e/recovery.spec.ts`; de callback-test in `e2e/phase1.spec.ts` controleert ook het adres.
+
 ## Accounts uitnodigen (2026-12-13)
 Migratie `supabase/migrations/20261221000000_member_invitations.sql` (alleen functies; geen tabellen of gegevens gewijzigd). Geen wijziging in monitoring, automatisering of de machine-API's (ADR 0023).
 - **Oorzaak hersteld**: "Geen gebruiker met dit e-mailadres. Laat de persoon zich eerst registreren." kwam doordat NEXORA alleen bestaande accounts kon toevoegen. Accounts ontstonden alleen via openbare registratie.

@@ -24,7 +24,7 @@ Bij het onderzoek vielen nog drie dingen op:
 3. Supabase stond registratie open (`enable_signup = true`). Ook zonder de knop kon iedereen met de anon-sleutel
    via `POST /auth/v1/signup` een account maken.
 
-De gebruiker wil dat een beheerder mensen kan uitnodigen zonder openbare registratie. Zijn keuzes (2026-12-13):
+De gebruiker wil dat een beheerder mensen kan uitnodigen zonder openbare registratie. De keuzes van de gebruiker (2026-12-13):
 
 | Vraag | Keuze |
 |---|---|

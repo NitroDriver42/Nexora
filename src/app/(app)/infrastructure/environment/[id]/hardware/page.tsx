@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/validate";
 import { getContext } from "@/lib/org";
 import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
 import { HEALTH, toHealth } from "@/lib/health";
@@ -51,6 +52,7 @@ function SpecList({ entries, t }: { entries: [Msg, string][]; t: T }) {
 
 export default async function HardwareDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isUuid(id)) notFound();
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const na = t("Niet beschikbaar");
   const { data: hardware, error: hardwareError } = await supabase.from("hardware_inventory")

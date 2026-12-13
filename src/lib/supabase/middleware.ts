@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, createNonce } from "@/lib/csp";
+import { SESSION_COOKIE_OPTIONS } from "./cookies";
 
 /** Publieke API voor apparaten en integraties: authenticatie met een token, nooit met een sessie (ADR 0012). */
 export function isTokenApi(path: string) {
@@ -35,6 +36,7 @@ export async function updateSession(request: NextRequest) {
 
   let response = forward();
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {

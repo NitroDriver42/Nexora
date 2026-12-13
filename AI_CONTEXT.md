@@ -19,7 +19,7 @@ De interface en foutmeldingen zijn hoofdzakelijk Nederlandstalig.
 - Vitest voor unit tests
 - OpenAI Chat Completions API voor de optionele AI-assistent
 
-Vereiste runtime volgens de project-README: Node.js 20 of hoger. Supabase CLI en Docker zijn nodig voor de lokale databaseworkflow.
+Vereiste runtime volgens de project-README: Node.js 22 of hoger (`engines` in package.json; CI draait op 24). Supabase CLI en Docker zijn nodig voor de lokale databaseworkflow.
 
 ## 3. Belangrijkste mappen en bestanden
 
@@ -309,3 +309,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - ADR 0022. `src/lib/activity.ts` houdt navigatie en activiteit bij en zet `data-navigating` / `data-busy` op `<html>`. `RouteLoader` (in de root-layout) toont de sluier en luistert naar kliks op links, GET-formulieren en terug/vooruit.
 - Nieuwe client-code die gegevens ophaalt: `activity.track(fetch(…))` of `useActivity(pending)`. Een `router.push` naar een andere pagina: eerst `activity.startNavigation()` (zie `leavesPage`).
 - Geen `loading.tsx` toevoegen: streaming maakt van een 404 een 200 en van een redirect een client-redirect.
+
+## 10o. Beveiliging voor online gebruik (2026-12-13)
+- ADR 0024, rapport `docs/audit/2026-12-13-beveiliging-en-vercel.md`, handleiding `docs/DEPLOYMENT.md`.
+- Sessiecookies zijn `HttpOnly` (opties in `src/lib/supabase/cookies.ts`). Voeg daarom geen Supabase-client in de browser (`createBrowserClient`) toe: die kan de sessie dan niet lezen. Een unittest bewaakt dit.
+- Een id uit de URL dat in een PostgREST-filter (`.or(…)`) gaat, eerst met `isUuid` controleren.
+- Nieuwe functies in `public` krijgen van Supabase standaard EXECUTE voor `anon`. Trek dat in (`revoke … from anon`) tenzij de functie openbaar hoort te zijn, en zet hem dan op de lijst in `supabase/tests/security_smoke.sql`.
+- E-mails van Supabase Auth gebruiken de sjablonen in `supabase/templates/` (link naar `/welkom?token_hash=…`). Online moeten dezelfde sjablonen in het Supabase-project staan.
