@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -19,7 +19,6 @@ jobs:
       # Alleen kritieke kwetsbaarheden in productie-afhankelijkheden blokkeren; overige staan in docs/RISKS.md.
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm test
-      - run: npm run build
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -36,8 +35,18 @@ jobs:
       # De e2e-lektest (e2e/leak.spec.ts) praat met de lokale Supabase uit deze job.
       - run: |
           supabase status -o env | sed -n 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+      # E2e tegen een productie-build: `next dev` compileert per route en herstart zichzelf bij geheugendruk,
+      # waardoor tests op de runner time-outs gaven. De build staat hier, zodat NEXT_PUBLIC_* uit de stap
+      # hierboven erin zitten.
+      - run: npm run build
+      - run: |
+          npm run start > /tmp/next-start.log 2>&1 &
+          curl -sf -o /dev/null --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/login
+          echo "E2E_BASE_URL=http://127.0.0.1:3000" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - if: failure()
+        run: tail -n 200 /tmp/next-start.log || true
 
   # Windows-agent: zelfde script als lokaal, in de officiële Go-image. De tests die Windows zelf nodig hebben
   # (agent-tests.exe) worden hier alleen gebouwd; draaien gebeurt op een Windows-pc (docs/TESTEN.md).
