@@ -92,6 +92,29 @@ Alleen functies; geen tabellen, kolommen of gegevens gewijzigd.
 - **Het allereerste account**: dat maak je in Supabase Studio (lokaal) of in het dashboard van het Supabase-project (online).
   Studio is een beheerinstrument en geen openbare pagina.
 
+Alle wegen naar een nieuw account zijn nagelopen als anonieme bezoeker in de verify-stack (2026-12-13). Er ontstond
+geen enkel account.
+
+| Poging | Uitkomst |
+|---|---|
+| Registreren met e-mail of telefoon (`/auth/v1/signup`) | 422 `signup_disabled` |
+| Magic link of OTP met `shouldCreateUser` | 422 `signup_disabled` |
+| Anoniem inloggen | 422 `anonymous_provider_disabled` |
+| OAuth (GitHub, Google, Azure) | 400, provider staat uit |
+| Uitnodigen of `admin/users` met de anon-sleutel | 403 `not_admin` |
+| `add_member_by_email`, `org_member_accounts` of een rij in `memberships` als anon | 42501 |
+| `/register`, `/registreren`, `/signup`, `/aanmelden` in de app | Doorgestuurd naar `/login` (zo'n pagina bestaat niet) |
+| Beveiligde pagina's zonder sessie | Doorgestuurd naar `/login` |
+| `/api/live`, `/api/search`, `/api/assistant` zonder sessie | 401 |
+| Machine-API's (`/api/v1/*`) zonder token | 401 (of 400 bij `enroll` zonder geldig verzoek) |
+
+Ook een lid kan zichzelf geen hogere rechten geven. Lidmaatschappen toevoegen, wijzigen en verwijderen mag alleen
+een beheerder van die organisatie (RLS `members_insert` en `members_update`,
+`supabase/migrations/20260101000000_nexora_schema.sql:230-233`). Een lezer die zijn eigen rol op `admin` zet,
+verandert niets. Wie zelf een organisatie maakt, is daar beheerder, maar krijgt daarmee niets in een andere
+organisatie. Gebruikersmetadata (die iemand zelf kan aanpassen) wordt alleen voor de weergavenaam gebruikt, nooit
+voor rechten.
+
 ### Bestaande accounts
 Er is niets aan bestaande accounts, wachtwoorden, rollen of lidmaatschappen veranderd. Beheerdersrechten blijven
 uit `memberships` komen (`app.has_role`). Een e-mailadres invullen maakt niemand beheerder.
@@ -119,9 +142,12 @@ uit `memberships` komen (`app.has_role`). Een e-mailadres invullen maakt niemand
   - onbekend adres geeft P0002;
   - hoofdletters en spaties maken niet uit;
   - een tweede keer geeft 23505 en de rol blijft gelijk;
-  - lezers, buitenstaanders en anon worden geweigerd.
+  - lezers, buitenstaanders en anon worden geweigerd;
+  - een lezer kan zichzelf geen beheerder maken en geen tweede lidmaatschap invoegen; een eigen organisatie geeft
+    geen rechten in een andere. Met een open RLS-regel faalt deze test (gecontroleerd).
 - `e2e/invite.spec.ts`:
-  - registratie is dicht, via de API en op het scherm;
+  - registratie is dicht: e-mail, OTP, anoniem, OAuth en uitnodigen met de anon-sleutel worden geweigerd, er
+    ontstaat geen account, registratie-URL's en beveiligde pagina's gaan naar inloggen en de API's geven 401;
   - uitnodigen, activeren en inloggen werken, en de persoon krijgt de juiste rol;
   - een gebruikte link werkt niet nog een keer;
   - een tweede uitnodiging maakt geen tweede account;

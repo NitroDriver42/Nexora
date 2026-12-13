@@ -51,6 +51,41 @@ begin
     assert false, 'lezer ziet geen accountgegevens';
   exception when raise_exception then null;
   end;
+  -- Zichzelf beheerder maken: RLS laat de rij niet zien om te wijzigen, de rol blijft viewer.
+  update public.memberships set role = 'admin' where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000b2';
+  -- Een tweede rij voor zichzelf als beheerder invoegen mag ook niet.
+  begin
+    insert into public.memberships (org_id, user_id, role) values (v_org, 'f7000000-0000-4000-8000-0000000000b2', 'admin');
+    assert false, 'lezer mag zichzelf niet als beheerder invoegen';
+  exception when insufficient_privilege or unique_violation then null;
+  end;
+  -- Iemand anders beheerder maken of de beheerder verwijderen ook niet.
+  update public.memberships set role = 'viewer' where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000a1';
+  delete from public.memberships where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000a1';
+end $$;
+reset role;
+do $$
+declare v_org uuid := (select id from t_org);
+begin
+  assert (select role from public.memberships where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000b2') = 'viewer', 'lezer is geen beheerder geworden';
+  assert (select count(*) from public.memberships where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000b2') = 1, 'geen tweede lidmaatschap';
+  assert (select role from public.memberships where org_id = v_org and user_id = 'f7000000-0000-4000-8000-0000000000a1') = 'admin', 'beheerder ongewijzigd';
+end $$;
+set local role authenticated;
+
+-- Wie zelf een organisatie maakt, is daar beheerder, maar krijgt daarmee niets in een andere organisatie.
+select set_config('request.jwt.claim.sub', 'f7000000-0000-4000-8000-0000000000c3', true);
+create temp table t_eigen on commit drop as select public.create_organization('Eigen BV') as id;
+grant select on t_eigen to authenticated;
+do $$
+begin
+  assert app.has_role((select id from t_eigen), '{admin}'), 'beheerder van de eigen organisatie';
+  assert not app.is_member((select id from t_org)), 'geen lid van een andere organisatie';
+  begin
+    perform public.add_member_by_email((select id from t_org), 'buiten@uitnodig.test', 'admin');
+    assert false, 'zichzelf niet toevoegen aan een andere organisatie';
+  exception when raise_exception then null;
+  end;
 end $$;
 
 -- Iemand van buiten de organisatie ook niet.

@@ -23,6 +23,7 @@
 | Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0020, `docs/DESIGN.md` §15 |
 | Taal: Nederlands of English | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0021, `docs/DESIGN.md` §16 |
 | Laadindicator | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0022, `docs/DESIGN.md` §17 |
+| Accounts uitnodigen (registratie dicht) | Klaar op branch `accounts-uitnodigen`, wacht op akkoord (2026-12-13). Migratie nog niet op de ontwikkeldatabase | ADR 0023 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -32,4 +33,10 @@
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
 
 ## Volgende stap
-De Layout Update staat in `main` (2026-12-12). Layout Update 2.0 (achtergronden, frame, thema in Instellingen) staat ook in `main` (2026-12-12). Het thema Windows Vista Aero staat ook in `main` (2026-12-12). De taalkeuze (Nederlands of English, ADR 0021) en de laadindicator (ADR 0022) staan ook in `main` (2026-12-12). De lokale ontwikkeldatabase is bijgewerkt tot en met de migratie `20261220000000_profile_locale` (2026-12-12, met back-up vooraf); de Layout Updates en de laadindicator raken de database niet. Open risico: het aanmaken van een demo zit op de grens van de statement-timeout (R39). Daarna in overleg: 8c (export en import) of meldingen in de applicatie zelf. Fase 8b (meldingen naar buiten) blijft geparkeerd.
+Accounts uitnodigen (ADR 0023) staat klaar op de branch `accounts-uitnodigen` en wacht op akkoord. Na akkoord:
+1. pushen en samenvoegen met `main`;
+2. een back-up van de ontwikkeldatabase maken en daarna migratie `20261221000000_member_invitations` uitvoeren;
+3. de lokale Supabase opnieuw starten, zodat `enable_signup = false` en `otp_expiry = 86400` gelden. De gegevens blijven bewaard.
+
+Open daarna nog: R39 (demo aanmaken zit op de grens van de time-out), 8c (export en import), meldingen in de app
+zelf, en de punten uit de zes-rollenopdracht (beveiligingsaudit, Vercel-voorbereiding, QA-ronde).

@@ -56,15 +56,39 @@ test.describe("accounts uitnodigen", () => {
   test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(240_000);
 
-  test("openbare registratie is dicht", async ({ page }) => {
+  test("openbare registratie is dicht", async ({ page, request }) => {
+    // Elke manier waarop een onbekende bezoeker een account zou kunnen maken, weigert Supabase zelf.
     const anon = createClient(supabaseUrl!, anonKey!, { auth: { persistSession: false } });
-    const attempt = await anon.auth.signUp({ email: `zelf-${Date.now()}@example.test`, password: "Zelf-wachtwoord-1" });
+    const stranger = `zelf-${Date.now()}@example.test`;
+    const attempt = await anon.auth.signUp({ email: stranger, password: "Zelf-wachtwoord-1" });
     expect(attempt.error?.code).toBe("signup_disabled");
     expect(attempt.data.user).toBeNull();
+    expect((await anon.auth.signInWithOtp({ email: stranger, options: { shouldCreateUser: true } })).error?.code).toBe("signup_disabled");
+    expect((await anon.auth.signInAnonymously()).error?.code).toBe("anonymous_provider_disabled");
+    expect((await request.post(`${supabaseUrl}/auth/v1/invite`, { headers: { apikey: anonKey!, Authorization: `Bearer ${anonKey}` }, data: { email: stranger } })).status()).toBe(403);
+    expect((await request.get(`${supabaseUrl}/auth/v1/authorize?provider=github`, { maxRedirects: 0 })).status()).toBe(400);
+    expect((await adminClient().auth.admin.listUsers({ perPage: 1000 })).data.users.some((u) => u.email === stranger)).toBe(false);
+
+    // Zonder account kan niemand leden toevoegen of een lidmaatschap maken.
+    expect((await anon.rpc("add_member_by_email", { p_org: "00000000-0000-4000-8000-000000000000", p_email: stranger, p_role: "admin" })).error?.code).toBe("42501");
+    expect((await anon.from("memberships").insert({ org_id: "00000000-0000-4000-8000-000000000000", user_id: "00000000-0000-4000-8000-000000000001", role: "admin" })).error?.code).toBe("42501");
 
     await page.goto("/login");
     await expect(page.getByText("Registreren")).toHaveCount(0);
     await expect(page.getByText("Nog geen account? Een beheerder van je organisatie nodigt je uit.")).toBeVisible();
+
+    // Een registratie-URL bestaat niet: zonder sessie eindigt elke poging op het inlogscherm.
+    for (const path of ["/register", "/registreren", "/signup", "/aanmelden", "/onboarding", "/access", "/settings", "/dashboard"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/login(\?|$)/);
+    }
+    // API's zonder sessie of token: 401.
+    for (const path of ["/api/live", "/api/search?q=a", "/api/assistant"]) {
+      expect((await request.get(path)).status(), path).toBe(401);
+    }
+    for (const path of ["/api/v1/ingest", "/api/v1/unenroll", "/api/v1/collector/config"]) {
+      expect((await request.post(path, { data: {} })).status(), path).toBe(401);
+    }
 
     // Zonder token is /welkom alleen een verwijzing naar inloggen.
     await page.goto("/welkom");
