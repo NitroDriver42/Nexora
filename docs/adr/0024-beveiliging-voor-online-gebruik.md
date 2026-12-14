@@ -1,6 +1,6 @@
 # ADR 0024: Beveiliging voor online gebruik en voorbereiding op Vercel
 
-Status: voorgesteld (2026-12-13), wacht op akkoord. De migratie staat nog niet op de lokale ontwikkeldatabase.
+Status: goedgekeurd en gemerged in `main` (2026-12-14). Migratie op de lokale ontwikkeldatabase uitgevoerd (met back-up vooraf) en de lokale Supabase herstart; de e-mailsjablonen zijn actief.
 
 ## Context
 NEXORA gaat via internet bereikbaar worden, op Vercel met een gehoste Supabase. De gebruiker vroeg om een

@@ -24,7 +24,7 @@
 | Taal: Nederlands of English | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0021, `docs/DESIGN.md` §16 |
 | Laadindicator | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0022, `docs/DESIGN.md` §17 |
 | Accounts uitnodigen (registratie dicht) | Goedgekeurd 2026-12-13 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd en lokale Supabase herstart (2026-12-13, met back-up vooraf) | ADR 0023 |
-| Beveiliging voor online gebruik en voorbereiding op Vercel | Klaar op branch `beveiliging-en-vercel`, wacht op akkoord; migratie nog niet op de ontwikkeldatabase | ADR 0024, `docs/audit/2026-12-13-beveiliging-en-vercel.md`, `docs/DEPLOYMENT.md` |
+| Beveiliging voor online gebruik en voorbereiding op Vercel | Goedgekeurd 2026-12-14 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd en lokale Supabase herstart (met back-up vooraf) | ADR 0024, `docs/audit/2026-12-13-beveiliging-en-vercel.md`, `docs/DEPLOYMENT.md` |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
@@ -36,6 +36,6 @@
 ## Volgende stap
 Accounts uitnodigen (ADR 0023) staat in `main` (2026-12-13). De ontwikkeldatabase heeft migratie `20261221000000_member_invitations`, en de lokale Supabase draait met `enable_signup = false` en `otp_expiry = 86400` (registratie geeft `signup_disabled`). `.env.local` heeft `SUPABASE_SERVICE_ROLE_KEY`.
 
-Beveiliging voor online gebruik (ADR 0024) staat klaar op branch `beveiliging-en-vercel`: wacht op akkoord voor push, merge, migratie `20261222000000_revoke_anon_key_management` op de ontwikkeldatabase en een herstart van de lokale Supabase (voor de e-mailsjablonen). Daarna apart beslissen: Next 16 en Vitest 5 (R44) en het gehoste Supabase-project (`docs/DEPLOYMENT.md`).
+Beveiliging voor online gebruik (ADR 0024) staat in `main` (2026-12-14). De ontwikkeldatabase heeft migratie `20261222000000_revoke_anon_key_management` en de lokale Supabase draait met de e-mailsjablonen. Nog apart beslissen: Next 16 en Vitest 5 (R44) en het gehoste Supabase-project (`docs/DEPLOYMENT.md`).
 
 Open: R39 (demo aanmaken zit op de grens van de time-out), 8c (export en import), meldingen in de app zelf, en uit de zes-rollenopdracht de QA-ronde.

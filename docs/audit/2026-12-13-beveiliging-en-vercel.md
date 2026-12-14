@@ -1,6 +1,6 @@
 # NEXORA: beveiliging voor online gebruik en voorbereiding op Vercel (2026-12-13)
 
-Status: bevindingen hersteld op branch `beveiliging-en-vercel`, wacht op akkoord. Besluit: ADR 0024.
+Status: bevindingen hersteld en gemerged in `main` (2026-12-14). Besluit: ADR 0024.
 Bewijs staat bij elk punt als `pad:regel`. Proeven op de database zijn gedaan in een tijdelijke verify-database
 (eigen Supabase-stack) of, alleen lezend, in een transactie die daarna is teruggedraaid. De lokale
 ontwikkeldatabase is niet gewijzigd.
