@@ -1,12 +1,36 @@
+# Afhankelijkheden en builds
 node_modules
 .next
-.env.local
+out
 next-env.d.ts
 *.tsbuildinfo
-supabase/.temp
-supabase/.branches
+coverage
 test-results
 playwright-report
 __pycache__
 *.pyc
-.env*.local
+
+# Geheimen: alleen .env.example hoort in git (ADR 0024)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Lokale Supabase en Vercel
+supabase/.temp
+supabase/.branches
+.vercel
+
+# Back-ups, logs en lokale databases: horen nooit in git
+*.dump
+*.backup
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Systeembestanden
+.DS_Store
+Thumbs.db
