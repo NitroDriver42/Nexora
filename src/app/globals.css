@@ -33,8 +33,8 @@
   --focus:0 0 0 2px var(--sf), 0 0 0 4px color-mix(in srgb, var(--ac) 70%, transparent);
   --font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --font-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
-  /* Grafieken: twee reeksen, gevalideerd op kleurenblindheid en contrast (dataviz-validator, ADR 0018). */
-  --chart-1:#2563d4; --chart-2:#c2530f; --chart-grid:#e8ebee; --chart-fill:color-mix(in srgb, var(--chart-1) 8%, transparent);
+  /* Grafieken: drie reeksen (de derde alleen bij vergelijken), gevalideerd op kleurenblindheid en contrast (dataviz-validator, ADR 0018). */
+  --chart-1:#2563d4; --chart-2:#c2530f; --chart-3:#a2378a; --chart-grid:#e8ebee; --chart-fill:color-mix(in srgb, var(--chart-1) 8%, transparent);
   color-scheme:light;
 }
 :root.dark {
@@ -45,7 +45,7 @@
   --console:#181e26; --console-2:#1f2731; --console-ln:#2e3945;
   --frame:#11161c; --frame-2:#181e26; --frame-3:#212a36; --frame-ln:#262e39; --frame-ink:#e0e6ed; --frame-mu:#8f9aa7; --frame-ac:#6ea2ff;
   --shadow:0 1px 2px rgb(0 0 0 / .4);
-  --chart-1:#5b92f5; --chart-2:#d9772f; --chart-grid:#242930;
+  --chart-1:#5b92f5; --chart-2:#d9772f; --chart-3:#d46bbd; --chart-grid:#242930;
   color-scheme:dark;
 }
 
@@ -144,6 +144,9 @@ tr[data-sev="critical"] { --rail:var(--da); } tr[data-sev="warning"] { --rail:va
 .segmented { display:inline-flex; border:1px solid var(--ln2); border-radius:var(--r-md); overflow:hidden; background:var(--sf); }
 .segmented button { display:inline-flex; align-items:center; gap:.35rem; border:0; background:transparent; color:var(--mu); padding:.3rem .6rem; font-size:.8125rem; cursor:pointer; }
 .segmented button:disabled { cursor:not-allowed; }
+/* Smalle schermen: een lange keuzerij schuift binnen zichzelf in plaats van de pagina te verbreden (topologie). */
+.segmented.is-scroll { max-width:100%; overflow-x:auto; }
+.segmented.is-scroll > * { flex:none; white-space:nowrap; }
 .segmented button + button { border-left:1px solid var(--ln); }
 .segmented button:hover { color:var(--ink); background:var(--sf2); }
 .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"], .segmented a[aria-current="true"] { background:var(--acs); color:var(--ac); font-weight:600; }
@@ -447,6 +450,239 @@ label { font-size:.8125rem; }
 .react-flow__attribution { display:none; }
 .react-flow__background { background:var(--bg); }
 .react-flow__controls button { background:var(--sf); color:var(--ink); border-color:var(--ln); fill:currentColor; }
+
+/* Topologie 2.0 (ADR 0025): weergaven, kerncijfers, kaart, detailpaneel en grafieken. Alleen tokens; Vista onderaan. */
+.topo-head-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.5rem .75rem; margin:-.25rem 0 .6rem; }
+.topo-views { display:flex; gap:.1rem; overflow-x:auto; margin-bottom:.75rem; border-bottom:1px solid var(--ln); scrollbar-width:thin; }
+.topo-views button { flex:none; margin-bottom:-1px; padding:.55rem .75rem; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--mu); font-size:.8125rem; font-weight:500; cursor:pointer; }
+.topo-views button:hover { color:var(--ink); }
+.topo-views button[aria-selected="true"] { color:var(--ink); font-weight:600; border-bottom-color:var(--ac); }
+.topo-views button:disabled { cursor:progress; }
+
+/* Kerncijfers: één meetstrook, geen losse kaarten. Elke cel is een filterknop. */
+.topo-figures { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); margin-bottom:.75rem; border-top:1px solid var(--ln); border-bottom:1px solid var(--ln); background:var(--band); transition:opacity .2s; }
+.topo-figures.is-loading { opacity:.7; }
+.topo-figure { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:.1rem; padding:.55rem .85rem .6rem; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
+.topo-figure + .topo-figure { border-left:1px solid var(--ln); }
+.topo-figure:hover { background:var(--sf2); }
+.topo-figure-label { color:var(--mu); font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.06em; text-transform:uppercase; max-width:100%; overflow-wrap:anywhere; }
+.topo-figure-value { font-family:var(--font-mono); font-size:1.125rem; font-weight:500; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.topo-figure-sub { max-width:100%; overflow:hidden; color:var(--mu); font-size:.6875rem; text-overflow:ellipsis; white-space:nowrap; }
+.topo-figure.tone-da .topo-figure-value { color:var(--da); } .topo-figure.tone-wa .topo-figure-value { color:var(--wa); } .topo-figure.tone-ok .topo-figure-value { color:var(--ok); } .topo-figure.tone-mu .topo-figure-value { color:var(--mu); }
+
+/* Filters en periode */
+.topo-more { margin:-.25rem 0 .6rem; }
+.topo-more > summary { display:inline-flex; align-items:center; gap:.35rem; color:var(--ac); font-size:.8125rem; font-weight:500; cursor:pointer; }
+.topo-more > summary:hover { text-decoration:underline; }
+.topo-more-body { display:grid; grid-template-columns:minmax(0, 1fr); gap:.6rem; margin-top:.45rem; padding:.7rem .8rem; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf); }
+.topo-more-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(11rem, 1fr)); gap:.5rem .75rem; align-items:end; }
+.topo-more-grid label { display:grid; gap:.2rem; color:var(--mu); font-size:.75rem; }
+.topo-more-grid .input { color:var(--ink); }
+.topo-more-grid .topo-check { display:flex; align-items:center; gap:.4rem; min-height:2.25rem; color:var(--ink); font-size:.8125rem; }
+.topo-range { display:flex; min-width:0; flex-wrap:wrap; align-items:center; gap:.5rem; }
+/* Kop van een topologiepaneel: op een smal scherm gaan de keuzes naar een eigen regel en schuiven daar zo nodig. */
+.panel-head.topo-head { flex-wrap:wrap; }
+.panel-head.topo-head > * { min-width:0; max-width:100%; }
+.topo-range-custom { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
+.topo-range-custom label { display:grid; gap:.2rem; color:var(--mu); font-size:.75rem; }
+.topo-note { margin:0 0 .6rem; padding:.45rem .7rem; border-left:3px solid var(--ln2); background:var(--sf2); color:var(--mu); font-size:.75rem; }
+.topo-groups { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-bottom:.5rem; }
+
+/* Werkvlak: kaart links, paneel rechts. */
+.topo-stage { display:grid; grid-template-columns:minmax(0, 1fr) minmax(19rem, 23rem); gap:.75rem; align-items:stretch; }
+.topo-stage.is-fullscreen { height:100vh; padding:.75rem; background:var(--bg); }
+.topo-stage.is-fullscreen .topo-canvas { height:auto; min-height:0; }
+.topo-stage.is-fullscreen .topo-side { max-height:calc(100vh - 1.5rem); }
+.topo-canvas { position:relative; height:660px; overflow:hidden; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--bg); }
+.topo-side { min-width:0; max-height:660px; overflow:auto; }
+.topo-empty { display:grid; height:660px; place-content:center; justify-items:center; gap:.5rem; border:1px dashed var(--ln2); border-radius:var(--r-lg); color:var(--mu); font-size:.875rem; text-align:center; }
+.topo-empty.is-inline { height:auto; padding:1.5rem 1rem; border-style:solid; border-color:var(--ln); }
+.react-flow__panel.topo-map-tools { display:flex; flex-wrap:wrap; gap:.3rem; margin:.5rem; }
+.topo-map-tools .btn { min-height:1.9rem; padding:.2rem .55rem; background:var(--sf); font-size:.75rem; }
+.topo-map-tools .btn[aria-pressed="true"] { border-color:var(--ac); color:var(--ac); }
+
+/* Knooppunt: icoon, naam, één regel kenmerken; links een rail in de statuskleur. */
+.react-flow__node.nx:has(> .topo-node) { padding:0; text-align:left; }
+.react-flow__node.nx.selected { border-color:var(--ac); box-shadow:0 0 0 1px var(--ac); }
+.react-flow__node.nx.up { background:var(--acs); border-color:var(--ac); }
+.react-flow__node.nx.prob { background:var(--das); border-color:var(--da); }
+.react-flow__node.nx.conf { background:var(--was); border-color:var(--wa); }
+.react-flow__node.nx.poss { border:1px dashed var(--wa); }
+.react-flow__node.nx.inv { border-color:var(--ln2); box-shadow:0 0 0 1px var(--ln2); }
+.react-flow__node.nx-group { pointer-events:none; }
+.topo-node { --rail:var(--ln2); display:flex; position:relative; align-items:center; gap:.5rem; min-width:9.5rem; max-width:14rem; padding:.4rem .6rem .4rem .55rem; border-radius:inherit; box-shadow:inset 3px 0 0 var(--rail); }
+.topo-node.sev-ok { --rail:var(--ok); } .topo-node.sev-warning { --rail:var(--wa); } .topo-node.sev-critical { --rail:var(--da); } .topo-node.sev-info { --rail:var(--inf); } .topo-node.sev-unknown { --rail:var(--unk); } .topo-node.sev-none { --rail:transparent; }
+.topo-node-icon { display:grid; flex:none; width:1.9rem; height:1.9rem; place-items:center; border-radius:var(--r-sm); background:var(--sf2); color:var(--mu); }
+.topo-node-icon svg { width:1.15rem; height:1.15rem; }
+.topo-node-text { display:grid; min-width:0; gap:.05rem; }
+.topo-node-text b { overflow:hidden; font-size:.75rem; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.topo-node-meta { overflow:hidden; color:var(--mu); font-family:var(--font-mono); font-size:.625rem; text-overflow:ellipsis; white-space:nowrap; }
+.topo-node-foot { display:flex; flex-wrap:wrap; align-items:center; gap:.15rem .4rem; margin-top:.1rem; font-size:.65rem; }
+.topo-node-foot .status-icon { width:.75rem; height:.75rem; }
+.topo-node-life { color:var(--mu); }
+.topo-node-metric { color:var(--mu); font-family:var(--font-mono); }
+.topo-node.is-compact { min-width:0; gap:.35rem; padding:.25rem .45rem .25rem .4rem; }
+.topo-node.is-compact .topo-node-icon { width:1.5rem; height:1.5rem; }
+.topo-badge { padding:0 .3rem; border:1px solid; border-radius:var(--r-sm); font-family:var(--font-mono); font-size:.6rem; line-height:1.35; }
+.topo-badge.is-critical { border-color:color-mix(in srgb, var(--da) 35%, transparent); background:var(--das); color:var(--da); }
+.topo-badge.is-warning { border-color:color-mix(in srgb, var(--wa) 35%, transparent); background:var(--was); color:var(--wa); }
+.topo-node.is-compact .topo-badge { position:absolute; top:-.45rem; right:-.45rem; }
+.topo-handle.react-flow__handle { width:7px; height:7px; border:1px solid var(--sf); background:var(--ln2); opacity:0; }
+.react-flow__node.nx:hover .topo-handle.react-flow__handle, .react-flow__node.nx.selected .topo-handle.react-flow__handle { opacity:1; }
+
+/* Lijnen: streepjes = soort relatie, kleur = status, dikte = verkeer. */
+.topo-edge { fill:none; stroke-linecap:round; }
+.topo-edge.tone-mu { stroke:var(--mu); } .topo-edge.tone-wa { stroke:var(--wa); } .topo-edge.tone-da { stroke:var(--da); } .topo-edge.tone-ac { stroke:var(--ac); }
+.topo-edge.rel-network { stroke-dasharray:none; }
+.topo-edge.rel-dependency { stroke-dasharray:7 4; }
+.topo-edge.rel-database { stroke-dasharray:2 4; }
+.topo-edge.rel-api { stroke-dasharray:9 3 2 3; }
+.topo-edge.rel-data_flow { stroke-dasharray:1 5; }
+.topo-edge.rel-hierarchy { stroke-opacity:.55; }
+.topo-edge.rel-cloud { stroke-dasharray:12 4; }
+.topo-edge.tone-mu.origin-derived { stroke-opacity:.45; }
+.react-flow__edge:hover .topo-edge, .topo-edge.is-selected { stroke-opacity:1; }
+.react-flow__edge-text { fill:var(--ink); font-family:var(--font-mono); }
+.nx-marker-defs { position:absolute; width:0; height:0; overflow:hidden; }
+.nx-marker-mu { fill:var(--mu); } .nx-marker-wa { fill:var(--wa); } .nx-marker-da { fill:var(--da); } .nx-marker-ac { fill:var(--ac); }
+.topo-line-sample { flex:none; overflow:visible; }
+
+/* Zwevende lagen op de kaart */
+.topo-tip, .topo-menu { position:absolute; z-index:10; border:1px solid var(--ln2); border-radius:var(--r-md); background:var(--sf); box-shadow:var(--shadow-pop); font-size:.75rem; }
+.topo-tip { width:15rem; padding:.15rem 0; pointer-events:none; }
+.topo-tip .kv > div { padding:.25rem .6rem; gap:.5rem; font-size:.75rem; }
+.topo-menu { display:grid; min-width:12rem; padding:.25rem; }
+.topo-menu button { padding:.4rem .6rem; border:0; border-radius:var(--r-sm); background:transparent; color:var(--ink); font-size:.8125rem; text-align:left; cursor:pointer; }
+.topo-menu button:hover, .topo-menu button:focus-visible { background:var(--acs); color:var(--ac); }
+.topo-menu button.is-danger { color:var(--da); }
+.topo-menu button.is-danger:hover { background:var(--das); }
+
+/* Detailpaneel */
+.topo-panel { display:flex; min-height:100%; flex-direction:column; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf); }
+.topo-panel-head { display:flex; align-items:flex-start; gap:.6rem; padding:.7rem .9rem; border-bottom:1px solid var(--ln); }
+.topo-panel-head > .min-w-0 { flex:1; }
+.topo-panel-head h2 { margin:0; overflow-wrap:anywhere; font-size:.9375rem; }
+.topo-panel-icon { display:grid; flex:none; width:2.1rem; height:2.1rem; place-items:center; border:1px solid var(--ln); border-radius:var(--r-md); background:var(--sf2); color:var(--mu); }
+.topo-panel-icon svg { width:1.25rem; height:1.25rem; }
+.topo-tabs { display:flex; gap:.05rem; overflow-x:auto; padding:0 .4rem; border-bottom:1px solid var(--ln); scrollbar-width:thin; }
+.topo-tabs button { flex:none; margin-bottom:-1px; padding:.45rem .55rem; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--mu); font-size:.75rem; font-weight:500; cursor:pointer; }
+.topo-tabs button:hover { color:var(--ink); }
+.topo-tabs button[aria-selected="true"] { color:var(--ink); font-weight:600; border-bottom-color:var(--ac); }
+.topo-tabs .count { margin-left:.3rem; color:var(--da); }
+.topo-panel-body { flex:1; padding:.75rem .9rem; }
+.topo-panel-body > .kv, .topo-panel-body > .feed { margin:0 -.9rem; }
+.topo-panel-body .feed li { padding-left:.9rem; padding-right:.9rem; }
+.topo-panel-sub { margin:1rem 0 .4rem; color:var(--mu); font-family:var(--font-mono); font-size:.6875rem; font-weight:500; letter-spacing:.06em; text-transform:uppercase; }
+.topo-panel-body > .topo-panel-sub:first-child { margin-top:0; }
+.topo-panel-actions { display:flex; flex-wrap:wrap; gap:.35rem; padding:.6rem .9rem; border-top:1px solid var(--ln); background:var(--sf2); }
+.topo-panel-actions .btn { min-height:1.9rem; padding:.2rem .55rem; font-size:.75rem; }
+.kv.is-tight > div { grid-template-columns:minmax(6rem, 36%) minmax(0,1fr); padding:.32rem 0; }
+.topo-metrics { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); margin:0; border:1px solid var(--ln); border-radius:var(--r-md); }
+.topo-metrics > div { min-width:0; padding:.45rem .6rem; }
+.topo-metrics > div:nth-child(n+3) { border-top:1px solid var(--ln); }
+.topo-metrics > div:nth-child(even) { border-left:1px solid var(--ln); }
+.topo-metrics dt { color:var(--mu); font-size:.6875rem; }
+.topo-metrics dd { margin:0; font-size:.875rem; font-weight:500; }
+.topo-metrics dd + dd { margin-top:.1rem; font-size:.65rem; font-weight:400; }
+.topo-list { display:grid; margin:0; padding:0; list-style:none; }
+.topo-list li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .6rem; padding:.38rem 0; border-top:1px solid var(--ln); font-size:.8125rem; }
+.topo-list li:first-child { border-top:0; }
+.topo-link { display:inline-flex; align-items:center; gap:.35rem; max-width:100%; padding:0; border:0; background:none; color:var(--ink); font:inherit; font-weight:500; text-align:left; cursor:pointer; }
+.topo-link:hover { color:var(--ac); text-decoration:underline; }
+.kind-icon.is-small { flex:none; width:.95rem; height:.95rem; color:var(--mu); }
+.topo-loading { display:flex; align-items:center; gap:.5rem; padding:.9rem; color:var(--mu); font-size:.8125rem; }
+.topo-charts { display:grid; gap:.75rem; transition:opacity .2s; }
+.topo-charts.is-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.topo-charts.is-loading, .space-y-3.is-loading > .topo-charts { opacity:.6; }
+
+/* Legenda en schakelaars */
+.topo-legend { display:grid; gap:.45rem; margin-top:.75rem; padding:.6rem .8rem; border:1px solid var(--ln); border-radius:var(--r-lg); background:var(--sf); }
+.topo-legend-row { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .4rem; }
+.topo-legend-title { min-width:6.5rem; color:var(--mu); font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.06em; text-transform:uppercase; }
+.topo-legend-key { gap:.3rem 1.1rem; color:var(--mu); font-size:.75rem; }
+.topo-legend-key > span:not(.topo-legend-title) { display:inline-flex; align-items:center; gap:.35rem; }
+.topo-chip { display:inline-flex; align-items:center; gap:.35rem; padding:.18rem .45rem; border:1px solid var(--ln2); border-radius:var(--r-sm); background:var(--sf); color:var(--ink); font-size:.75rem; line-height:1.3; cursor:pointer; }
+.topo-chip:hover:not(:disabled) { border-color:var(--ac); }
+.topo-chip[aria-pressed="false"] { border-style:dashed; background:transparent; color:var(--mu); }
+.topo-chip[aria-pressed="false"] svg { opacity:.45; }
+.topo-chip:disabled, .topo-chip.is-missing { border-style:dashed; background:transparent; color:var(--mu); cursor:default; }
+.topo-chip:disabled svg, .topo-chip.is-missing svg { opacity:.45; }
+.topo-chip.is-static { cursor:default; }
+.topo-chip .count { margin-left:.1rem; }
+.topo-chip-x { margin-left:.1rem; padding:0 .15rem; border:0; background:none; color:var(--mu); font-size:.875rem; line-height:1; cursor:pointer; }
+.topo-chip-x:hover { color:var(--da); }
+.topo-swatch { display:inline-block; width:.9rem; height:2px; }
+.topo-compare { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+
+/* Grafieken en tabellen */
+.topo-chart-block { display:flex; min-width:0; flex-direction:column; }
+.topo-chart-block > .panel { flex:1; }
+.topo-chart-block > .panel:has(+ .topo-stats), .topo-chart-block > .panel:has(+ .topo-chart-note) { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.topo-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(4.6rem, 1fr)); margin:0; border:1px solid var(--ln); border-top:0; background:var(--sf2); }
+.topo-stats > div { padding:.35rem .6rem; }
+.topo-stats > div + div { border-left:1px solid var(--ln); }
+.topo-stats dt { color:var(--mu); font-family:var(--font-mono); font-size:.625rem; letter-spacing:.05em; text-transform:uppercase; }
+.topo-stats dd { margin:0; font-family:var(--font-mono); font-size:.8125rem; font-variant-numeric:tabular-nums; }
+.topo-chart-note { margin:0; padding:.35rem .6rem; border:1px solid var(--ln); border-top:0; border-radius:0 0 var(--r-lg) var(--r-lg); color:var(--mu); font-size:.6875rem; }
+.topo-stats:last-child { border-radius:0 0 var(--r-lg) var(--r-lg); }
+.topo-nosource .panel-body { min-height:7rem; }
+.topo-bar { display:inline-block; width:100%; min-width:6rem; height:6px; overflow:hidden; border-radius:var(--r-sm); background:var(--sf2); vertical-align:middle; }
+.topo-bar i { display:block; height:100%; background:var(--chart-1); }
+.topo-bars td:nth-child(2) { width:45%; }
+.topo-share { display:inline-flex; align-items:center; justify-content:flex-end; gap:.4rem; font-family:var(--font-mono); }
+.topo-share .topo-bar { width:3rem; min-width:0; height:5px; }
+.topo-timeline { max-height:34rem; overflow:auto; }
+
+/* Warmtekaart: één tint (chart-1), van licht naar donker; tekst blijft in inkt. Rail toont dezelfde stap op volle sterkte. */
+.heat-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(8.5rem, 1fr)); gap:2px; margin:0; padding:.6rem .9rem; list-style:none; }
+.heat-cell a { display:grid; gap:.05rem; min-width:0; padding:.35rem .5rem .35rem .6rem; border-radius:var(--r-sm); background:var(--heat-bg, var(--sf2)); box-shadow:inset 3px 0 0 var(--heat-rail, var(--ln2)); color:var(--ink); }
+.heat-cell a:hover { outline:1px solid var(--ac); }
+.heat-name { overflow:hidden; font-size:.75rem; text-overflow:ellipsis; white-space:nowrap; }
+.heat-value { font-family:var(--font-mono); font-size:.8125rem; font-weight:500; }
+.heat-0 { --heat-bg:var(--sf2); --heat-rail:var(--ln2); }
+.heat-1 { --heat-bg:color-mix(in srgb, var(--chart-1) 8%, var(--sf)); --heat-rail:color-mix(in srgb, var(--chart-1) 30%, var(--sf)); }
+.heat-2 { --heat-bg:color-mix(in srgb, var(--chart-1) 16%, var(--sf)); --heat-rail:color-mix(in srgb, var(--chart-1) 50%, var(--sf)); }
+.heat-3 { --heat-bg:color-mix(in srgb, var(--chart-1) 26%, var(--sf)); --heat-rail:color-mix(in srgb, var(--chart-1) 70%, var(--sf)); }
+.heat-4 { --heat-bg:color-mix(in srgb, var(--chart-1) 36%, var(--sf)); --heat-rail:color-mix(in srgb, var(--chart-1) 85%, var(--sf)); }
+.heat-5 { --heat-bg:color-mix(in srgb, var(--chart-1) 46%, var(--sf)); --heat-rail:var(--chart-1); }
+.heat-scale { display:flex; align-items:center; gap:2px; padding:0 .9rem .6rem; color:var(--mu); font-size:.6875rem; }
+.heat-scale span { margin:0 .35rem; }
+.heat-scale i { display:inline-block; width:1.4rem; height:.6rem; border-radius:1px; background:var(--heat-bg); box-shadow:inset 0 -2px 0 var(--heat-rail); }
+
+/* Verkeersstromen (Sankey): één tint, geen regenboog. */
+.sankey { display:block; width:100%; height:auto; overflow:visible; }
+.sankey-band { fill:var(--chart-1); fill-opacity:.28; stroke:var(--sf); stroke-width:1; transition:fill-opacity .15s; }
+.sankey-band.is-hot { fill-opacity:.62; }
+.sankey-band.is-dim { fill-opacity:.1; }
+.sankey-node { fill:var(--ink); fill-opacity:.7; }
+.sankey-label { fill:var(--ink); font-size:11px; }
+
+@media (max-width:1100px) {
+  .topo-stage { grid-template-columns:minmax(0, 1fr); }
+  .topo-side { max-height:none; overflow:visible; }
+  .topo-canvas, .topo-empty { height:560px; }
+  .topo-charts.is-grid { grid-template-columns:minmax(0, 1fr); }
+}
+@media (max-width:640px) {
+  .topo-canvas, .topo-empty { height:440px; }
+  .topo-figures { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .topo-figure + .topo-figure { border-left:0; }
+  .topo-figure { border-top:1px solid var(--ln); }
+  .topo-figure:nth-child(-n+2) { border-top:0; }
+  .topo-figure:nth-child(even) { border-left:1px solid var(--ln); }
+  .topo-legend-title { min-width:0; width:100%; }
+  .topo-map-tools .btn:nth-child(2) { display:none; }
+  /* Op een telefoon bedekt het overzichtskaartje een derde van de kaart; knijpen en slepen werken daar beter. */
+  .topo-canvas .react-flow__minimap { display:none; }
+  .topo-head-tools { justify-content:flex-start; }
+  .topology-toolbar > input.input { max-width:none; }
+}
+@media (prefers-reduced-motion:reduce) { .topo-figures, .topo-charts, .sankey-band { transition:none; } }
+@media (forced-colors:active) {
+  .topo-node { box-shadow:none; border-left:3px solid CanvasText; }
+  .topo-chip[aria-pressed="true"] { border-width:2px; }
+  .heat-cell a { border:1px solid CanvasText; }
+}
 
 /* Tabbladen: onderstreept, de actieve in inkt met een accentlijn. */
 .hardware-tabs { display:flex; gap:.1rem; overflow-x:auto; border-bottom:1px solid var(--ln); }
@@ -875,6 +1111,32 @@ label { font-size:.8125rem; }
 :root.vista .topology-node-icon { border:1px solid #c3d3e6; background:linear-gradient(180deg, #ffffff, #e2ebf5); }
 :root.vista .react-flow__controls button { border-color:#a0a0a0; background:var(--v-btn); }
 :root.vista .react-flow__minimap { border-color:#8ea9c6; }
+:root.vista .topo-views { gap:2px; padding:0 .35rem; border-bottom:1px solid #8ea9c6; }
+:root.vista .topo-views button { padding:.38rem .85rem .34rem; border:1px solid #a9b8c9; border-bottom-color:#8ea9c6; border-radius:3px 3px 0 0; background:linear-gradient(180deg, #fdfdfd 0%, #f0f0f0 49%, #e3e6ea 50%, #eceff2 100%); color:#1b1b1b; font-weight:400; }
+:root.vista .topo-views button:hover { border-color:#3c7fb1; border-bottom-color:#8ea9c6; background:var(--v-btn-hover); }
+:root.vista .topo-views button[aria-selected="true"] { border-color:#8ea9c6; border-bottom-color:#fff; background:#fff; box-shadow:inset 0 2px 0 #3c8fe0; font-weight:600; }
+:root.vista .topo-figures { border:1px solid #b7c9de; border-radius:4px; background:var(--v-pane); }
+:root.vista .topo-figure + .topo-figure { border-left-color:#c9d8ea; }
+:root.vista .topo-figure:hover { background:var(--v-hot); }
+:root.vista .topo-figure-label, :root.vista .topo-panel-sub, :root.vista .topo-legend-title, :root.vista .topo-stats dt { font-family:var(--font-family); font-size:.75rem; letter-spacing:0; text-transform:none; }
+:root.vista .topo-figure-value, :root.vista .topo-stats dd { font-family:var(--font-family); font-weight:400; letter-spacing:0; }
+:root.vista .topo-canvas, :root.vista .topo-panel, :root.vista .topo-legend, :root.vista .topo-more-body { border-color:#a7b9cf; border-radius:5px; box-shadow:0 1px 3px rgb(0 40 90 / .12); }
+:root.vista .topo-panel-head { border-bottom-color:var(--v-head-ln); border-radius:4px 4px 0 0; background:var(--v-head); }
+:root.vista .topo-panel-head h2 { color:var(--v-heading-2); }
+:root.vista .topo-panel-actions, :root.vista .topo-stats { background:var(--v-pane); }
+:root.vista .topo-tabs button[aria-selected="true"] { border-bottom-color:#3c8fe0; color:var(--v-heading-2); }
+:root.vista .topo-node-icon, :root.vista .topo-panel-icon { border:1px solid #c3d3e6; background:linear-gradient(180deg, #ffffff, #e2ebf5); }
+:root.vista .react-flow__node.nx.up { border-color:var(--ac); background:linear-gradient(180deg, #f6fbff, var(--acs)); }
+:root.vista .react-flow__node.nx.prob { border-color:var(--da); background:linear-gradient(180deg, #fff5f4, var(--das)); }
+:root.vista .react-flow__node.nx.conf { border-color:var(--wa); background:linear-gradient(180deg, #fffcf0, var(--was)); }
+:root.vista .topo-chip { border-color:#b5bfcb; border-radius:3px; background:linear-gradient(180deg, #ffffff, #e9edf2); }
+:root.vista .topo-chip[aria-pressed="false"], :root.vista .topo-chip.is-missing { background:transparent; }
+:root.vista .topo-menu { border-color:#979797; border-radius:4px; background:#f0f0f0; box-shadow:2px 2px 4px rgb(0 0 0 / .3); }
+:root.vista .topo-menu button:hover, :root.vista .topo-menu button:focus-visible { border-radius:3px; background:var(--v-select); box-shadow:inset 0 0 0 1px var(--v-select-ln); color:#1b1b1b; }
+:root.vista .topo-tip { border-color:#767676; border-radius:3px; background:linear-gradient(180deg, #ffffff, #e4e5f0); box-shadow:1px 2px 4px rgb(0 0 0 / .3); }
+:root.vista .topo-note { border-left-color:#3d7bad; background:var(--v-pane); }
+:root.vista .topo-bar { height:9px; border:1px solid #b2b2b2; border-radius:3px; background:var(--v-trough); }
+:root.vista .topo-stage.is-fullscreen { background:var(--bg); }
 
 /* Inloggen en onboarding: het verhaal staat op de aurora, het formulier in een venster met glasrand. */
 :root.vista .login-stage { --ac:#8fdcff; --mu:#cfe1f5; --ln:rgb(255 255 255 / .2); --ln2:rgb(255 255 255 / .36); --bg:#0b2c52; --ink:#ffffff; color:#fff; text-shadow:0 1px 3px rgb(0 0 0 / .5); }
