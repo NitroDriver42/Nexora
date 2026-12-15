@@ -1,6 +1,6 @@
 # ADR 0025: Topologie 2.0
 
-Status: voorgesteld (2026-12-15). Migratie op de lokale ontwikkeldatabase uitgevoerd; nog niet online (zie Gevolgen).
+Status: aanvaard (2026-12-15). Migratie lokaal en online toegepast (`supabase db push`, 2026-12-15).
 
 ## Context
 De gebruiker vroeg om een volledige vernieuwing van `/topology`: kerncijfers met trend, een interactieve kaart met
