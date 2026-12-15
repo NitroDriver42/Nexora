@@ -38,4 +38,6 @@ Accounts uitnodigen (ADR 0023) staat in `main` (2026-12-13). De ontwikkeldatabas
 
 Beveiliging voor online gebruik (ADR 0024) staat in `main` (2026-12-14). De ontwikkeldatabase heeft migratie `20261222000000_revoke_anon_key_management` en de lokale Supabase draait met de e-mailsjablonen. Nog apart beslissen: Next 16 en Vitest 5 (R44) en het gehoste Supabase-project (`docs/DEPLOYMENT.md`).
 
+NEXORA staat online (2026-12-15) op https://nexora-lilac-six-65.vercel.app: Supabase Free in Frankfurt met alle migraties, Vercel Hobby met functies in `fra1`. Het hoofdaccount en de productie-organisatie zijn overgezet met dezelfde wachtwoordcode (DEPLOYMENT §6 en §7). Nog te doen door de eigenaar: één keer online inloggen en Toegang openen.
+
 Open: R39 (demo aanmaken zit op de grens van de time-out), 8c (export en import), meldingen in de app zelf, en uit de zes-rollenopdracht de QA-ronde.
