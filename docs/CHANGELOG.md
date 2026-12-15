@@ -5,6 +5,7 @@ Geen codewijziging; alleen inrichting en documentatie.
 - **Supabase**: project `nexora` (Free, Frankfurt `eu-central-1`) met alle 25 migraties; `security_smoke.sql` slaagt online, de vijf `pg_cron`-taken draaien. Geen seeddata.
 - **Auth online**: registratie uit (getest: `signup_disabled`), links 24 uur geldig, wachtwoord minstens 8 tekens, Site URL en Redirect URL op het Vercel-adres. Eigen e-mailsjablonen kunnen op Free niet zonder SMTP.
 - **Vercel**: project `nexora` gekoppeld aan GitHub (`main` is productie), functies in Frankfurt (`fra1`), vier variabelen in Production (`SUPABASE_SERVICE_ROLE_KEY` en `SITE_URL` als geheim).
+- **Preview uit**: Vercel bouwt alleen `main` (Ignored Build Step); de twee Previews zonder database zijn verwijderd.
 - **Hoofdaccount en productie-organisatie** overgezet (DEPLOYMENT §6): account met dezelfde wachtwoordcode, identiteit, profiel, organisatie, lidmaatschap als beheerder, 8 alertregels en 5 automatiseringsregels. Controlesom lokaal en online gelijk. Geen apparaten, metingen, auditlog of demo.
 
 ## Beveiliging voor online gebruik en voorbereiding op Vercel (2026-12-13)
