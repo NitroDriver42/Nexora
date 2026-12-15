@@ -177,6 +177,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Admin-only RPC's verversen of laden demo-resources. `seed_demo_telemetry` is idempotent en verwijdert eerst bestaande demo-telemetrie.
 - De migratie `20261201000000_demo_telemetry_and_audit.sql` voegt bron `demo` toe en verwijdert telemetrie-auditruis.
 - De retentie van `metric_samples` is nog niet geautomatiseerd; configureer een bewaartermijn op termijn buiten deze applicatie.
+- Afhankelijkheden starten de automatisering één keer per statement en alleen voor de SPOF-regel, voor de apparaten waarvan de impact kan groeien (`app.automation_dependencies_inserted`, ADR 0026). Gebruik voor "haalt de impact de drempel" `app.impact_reaches`, niet `count(*) from impact_of` (die somt alle paden op en is in een verbonden graaf onbruikbaar traag).
 
 ## 9. Phase 1-uitbreidingen
 
@@ -295,7 +296,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - Live bijwerken: `GET /api/live` → `live_state`, aangeroepen door `src/components/useLive.ts` (in `Nav`). Komt er iets bij dat op schermen moet verschijnen, neem het dan op in de stempel van `live_state`, niet in een eigen timer.
 - Zoeken: `GET /api/search` → `search_all` (security invoker). Pagina's en acties staan in `src/lib/search.ts`, per rol.
 - Geschiedenis: `infrastructure_history` met cursor (`p_before`, `p_before_key`). Nieuwe tabellen met audittrigger die in de tijdlijn horen, toevoegen aan de lijst in die functie; velden en waarden vertalen in `src/lib/history.ts`.
-- Wijzig je `app.alert_signals`, begin dan bij de versie in `20261218000000_phase8a_status_search_history.sql`.
+- Wijzig je `app.alert_signals`, begin dan bij de versie in `20261224010000_alert_signals_org_filter.sql`. Zoek in `metric_samples` altijd met `org_id` erbij: de index begint daarmee.
 
 ## 10m. Taal (2026-12-12): Nederlands of English
 - ADR 0021. Elke tekst in de interface gaat via `t("Nederlandse tekst")`; de Nederlandse tekst is de sleutel. Engelse vertalingen staan per gebied in `src/lib/i18n/en/*.ts`. Een tekst zonder vertaling is een TypeScript-fout.

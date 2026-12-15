@@ -25,7 +25,8 @@
 | Laadindicator | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0022, `docs/DESIGN.md` §17 |
 | Accounts uitnodigen (registratie dicht) | Goedgekeurd 2026-12-13 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd en lokale Supabase herstart (2026-12-13, met back-up vooraf) | ADR 0023 |
 | Beveiliging voor online gebruik en voorbereiding op Vercel | Goedgekeurd 2026-12-14 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd en lokale Supabase herstart (met back-up vooraf) | ADR 0024, `docs/audit/2026-12-13-beveiliging-en-vercel.md`, `docs/DEPLOYMENT.md` |
-| Topologie 2.0 | Gebouwd en goedgekeurd 2026-12-15; migratie op de lokale ontwikkeldatabase uitgevoerd, nog niet online (`supabase db push` vóór of met de code) | ADR 0025, `docs/audit/2026-12-15-topologie-2.md` |
+| Topologie 2.0 | Gebouwd en goedgekeurd 2026-12-15; migratie lokaal en online, code online via Vercel | ADR 0025, `docs/audit/2026-12-15-topologie-2.md` |
+| Automatisering bij afhankelijkheden | Gebouwd 2026-12-15: één trigger per statement, SPOF alleen waar de impact kan groeien | ADR 0026 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen

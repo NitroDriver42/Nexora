@@ -1,5 +1,12 @@
 # Changelog
 
+## Automatisering bij afhankelijkheden en drempelalerts (2026-12-15)
+Migraties `supabase/migrations/20261224000000_automation_dependencies_statement.sql` en `20261224010000_alert_signals_org_filter.sql` (alleen functies en een trigger; geen tabellen of gegevens). Besluit: ADR 0026.
+- **Sneller**: een nieuwe afhankelijkheid draaide voor elke rij alle regels voor de hele organisatie (42 s per rij bij 1200 verbonden apparaten). Nu één keer per statement, alleen de SPOF-regel, en alleen voor de apparaten waarvan de impact kan groeien. 1800 afhankelijkheden in één statement: 0,6 s.
+- **Zelfde uitkomst**: de SPOF-telling stopt bij de drempel en geeft voor elk apparaat hetzelfde antwoord als `impact_of`. Verwijderen start geen run meer (de impact daalt dan alleen).
+- **Tests**: `supabase/tests/automation_spof_smoke.sql` (in CI).
+- **Drempelalerts**: migratie `20261224010000_alert_signals_org_filter.sql`. `alert_signals` zoekt metingen nu via de index (met `org_id`); lokaal ging `evaluate_alerts` van gemiddeld 164 s naar 0,7 s, met dezelfde uitkomst.
+
 ## Topologie 2.0 (2026-12-15)
 Migratie `supabase/migrations/20261223000000_topology_metrics.sql` (alleen drie leesfuncties; geen tabellen of gegevens gewijzigd). Besluit: ADR 0025; verslag: `docs/audit/2026-12-15-topologie-2.md`.
 - **Weergaven**: Overzicht, Netwerk, Infrastructuur, Applicaties, Afhankelijkheden, Verkeer, Problemen en impact, Cloud en containers, Metingen. De keuze staat in de URL.
