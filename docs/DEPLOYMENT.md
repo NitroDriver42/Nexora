@@ -137,7 +137,24 @@ nadat de migraties in het productieproject staan.
 Welke gegevens van de organisatie meegaan (apparaten, metingen, alerts, auditlog) is een aparte keuze. De demo-
 organisatie gaat niet mee; die maakt NEXORA online zelf opnieuw aan.
 
-## 7. Wat er nog niet is
+## 7. Huidige online omgeving (2026-12-15)
+
+| Onderdeel | Stand |
+|---|---|
+| Adres | https://nexora-lilac-six-65.vercel.app |
+| Vercel | Project `nexora`, Hobby, productie = `main` op GitHub, functies in `fra1` |
+| Supabase | Project `nexora` in organisatie NEXORA, Free, `eu-central-1` |
+| Variabelen (Production) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (geheim), `SITE_URL` (geheim). Geen `OPENAI_API_KEY`: de assistent meldt online dat hij niet is ingesteld |
+| Preview | Geen variabelen; vraagt een eigen testproject (BACKLOG) |
+| Gegevens | Hoofdaccount en productie-organisatie met alert- en automatiseringsregels; verder leeg |
+
+Zo is het gedaan, voor een volgende keer:
+- **Auth-instellingen**: `supabase config push` vanuit een kopie van `supabase/config.toml` buiten de repository, met het productieadres als `site_url` en zonder de sjablonen. Push nooit de lokale `config.toml` zelf: daarin staat `127.0.0.1`.
+- **Migraties**: `supabase db push --remote`. Let op: zonder `--remote` kiest deze CLI-versie de lokale database.
+- **Psql naar het project**: via de session pooler (`aws-0-eu-central-1.pooler.supabase.com:5432`, gebruiker `postgres.<project-ref>`); het directe adres is alleen IPv6.
+- **Het databasewachtwoord** staat niet in de repository; de eigenaar bewaart het in een wachtwoordbeheerder.
+
+## 8. Wat er nog niet is
 
 - Een CI-job die migraties naar test en productie uitvoert (ADR 0005).
 - Een eigen SMTP-dienst voor herstelmails.

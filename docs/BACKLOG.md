@@ -78,6 +78,8 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Taalkeuze op de inlogpagina (nu Nederlands tot je inlogt, of de taal uit het cookie) | Taal (ADR 0021) | Na het inloggen geldt de taal van het profiel |
 | Uitnodiging ook per e-mail versturen (Supabase met SMTP) | ADR 0023 | Externe dienst; online eerst SMTP instellen |
 | "Wachtwoord vergeten" op het inlogscherm (herstellink per e-mail) | ADR 0023 | Vraagt e-mail (SMTP); nu kan een beheerder een nieuwe link maken zolang iemand nooit heeft ingelogd |
-| Online Supabase-project: registratie uit en OTP-vervaltijd 24 uur, `SITE_URL` en `SUPABASE_SERVICE_ROLE_KEY` op Vercel | ADR 0023 | Hoort bij de Vercel-voorbereiding; `config.toml` geldt alleen lokaal |
 | Iemand zonder lidmaatschap kan via de onboarding een eigen organisatie maken (bijv. na intrekken van de toegang) | ADR 0023 | Productkeuze: wie mag een organisatie aanmaken? Geen toegang tot andere organisaties |
 | Toegang intrekken van een gebruikt account verwijdert nooit het account zelf; accounts deactiveren of verwijderen voor beheerders | ADR 0023 | Vraagt een beheerder over het hele platform; ontwerpkeuze |
+| Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
+| Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview-deployments hebben nu geen database |
+| `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |

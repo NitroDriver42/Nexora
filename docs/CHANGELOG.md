@@ -1,5 +1,12 @@
 # Changelog
 
+## Online via Vercel (2026-12-15)
+Geen codewijziging; alleen inrichting en documentatie.
+- **Supabase**: project `nexora` (Free, Frankfurt `eu-central-1`) met alle 25 migraties; `security_smoke.sql` slaagt online, de vijf `pg_cron`-taken draaien. Geen seeddata.
+- **Auth online**: registratie uit (getest: `signup_disabled`), links 24 uur geldig, wachtwoord minstens 8 tekens, Site URL en Redirect URL op het Vercel-adres. Eigen e-mailsjablonen kunnen op Free niet zonder SMTP.
+- **Vercel**: project `nexora` gekoppeld aan GitHub (`main` is productie), functies in Frankfurt (`fra1`), vier variabelen in Production (`SUPABASE_SERVICE_ROLE_KEY` en `SITE_URL` als geheim).
+- **Hoofdaccount en productie-organisatie** overgezet (DEPLOYMENT §6): account met dezelfde wachtwoordcode, identiteit, profiel, organisatie, lidmaatschap als beheerder, 8 alertregels en 5 automatiseringsregels. Controlesom lokaal en online gelijk. Geen apparaten, metingen, auditlog of demo.
+
 ## Beveiliging voor online gebruik en voorbereiding op Vercel (2026-12-13)
 Migratie `supabase/migrations/20261222000000_revoke_anon_key_management.sql` (alleen rechten ingetrokken; geen tabellen of gegevens). Rapport: `docs/audit/2026-12-13-beveiliging-en-vercel.md`; besluit: ADR 0024.
 - **Sessiecookies** zijn nu `HttpOnly` en `SameSite=Lax`, en in productie `Secure` (`src/lib/supabase/cookies.ts`).
