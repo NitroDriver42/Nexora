@@ -10,7 +10,8 @@ import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 const ROUTES = [
   "/dashboard", "/dashboard?range=30d", "/infrastructure", "/infrastructure/environment", "/infrastructure/environment?hardware=1&sort=status&dir=desc", "/infrastructure/environment?status=unmeasured", "/infrastructure/hardware",
   "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history", "/infrastructure/history?soort=change", "/infrastructure/history?soort=event&q=CANARY", "/api/search?q=CANARY", "/api/search?q=LT-UTR", "/api/live",
-  "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
+  "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/topology?weergave=infrastructuur", "/topology?weergave=metingen&periode=30d",
+  "/api/topology?soort=laatste", "/api/topology?soort=tijdlijn&periode=30d", "/api/topology?soort=statistiek&metrics=cpu_percent&perApparaat=1&periode=30d", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
   "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
@@ -80,7 +81,7 @@ test.describe("lektest demo en productie", () => {
     // Productie (standaard): geen demo-canary's en geen apparaat uit de demo-dataset.
     await expect(page.getByText("PRODUCTIE", { exact: true })).toBeVisible();
     for (const route of ROUTES) await expectClean(page, route, ["DEMO-CANARY", DEMO_ONLY_DEVICE]);
-    for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}/hardware`, `/topology?focus=${data.demoDevice}`]) {
+    for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}/hardware`, `/topology?focus=${data.demoDevice}`, `/api/topology?soort=apparaat&id=${data.demoDevice}`]) {
       await expectClean(page, route, ["DEMO-CANARY"]);
     }
     await expectClean(page, "/infrastructure/environment?q=PROD-CANARY", ["DEMO-CANARY"]);
@@ -92,7 +93,7 @@ test.describe("lektest demo en productie", () => {
     await expect(page.getByRole("status").filter({ hasText: "demo-omgeving" })).toBeVisible();
     await expect(page.getByText("DEMO · fictieve gegevens")).toBeVisible();
     for (const route of ROUTES) await expectClean(page, route, ["PROD-CANARY"]);
-    for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}/hardware`, `/topology?focus=${data.prodDevice}`]) {
+    for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}/hardware`, `/topology?focus=${data.prodDevice}`, `/api/topology?soort=apparaat&id=${data.prodDevice}`]) {
       await expectClean(page, route, ["PROD-CANARY"]);
     }
     // De inventaris pagineert per 50: zoek gericht in plaats van op pagina 1 te rekenen.

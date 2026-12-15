@@ -1,5 +1,18 @@
 # Changelog
 
+## Topologie 2.0 (2026-12-15)
+Migratie `supabase/migrations/20261223000000_topology_metrics.sql` (alleen drie leesfuncties; geen tabellen of gegevens gewijzigd). Besluit: ADR 0025; verslag: `docs/audit/2026-12-15-topologie-2.md`.
+- **Weergaven**: Overzicht, Netwerk, Infrastructuur, Applicaties, Afhankelijkheden, Verkeer, Problemen en impact, Cloud en containers, Metingen. De keuze staat in de URL.
+- **Kerncijfers**: knooppunten, online, offline, verstoord, actieve verbindingen, open alerts, doorvoer en gemiddelde latentie, met de verandering ten opzichte van de vorige periode. Klikken filtert.
+- **Kaart**: een icoon per soort, een statusrail, alertbadges, lijnen per relatiesoort met richting, status, gemeten verkeer en herkomst (waargenomen of handmatig). Verder: tooltip op lijnen, contextmenu, minikaart, volledig scherm, meerdere knooppunten selecteren, soorten en lijnen verbergen, en groepen in- en uitklappen.
+- **Indelingen**: eigen, hiërarchisch, horizontale stroom, krachtgestuurd, cirkel, raster, geclusterd.
+- **Detailpaneel**: Overzicht, Prestaties, Afhankelijkheden, Alerts, Gebeurtenissen, Metadata.
+- **Grafieken**: CPU, geheugen, doorvoer, latentie met P50-P99, pakketverlies, verbindingsactiviteit, beschikbaarheid, warmtekaart, verdeling van verkeer, tijdlijn en een Sankey van verkeersstromen. Tot drie apparaten vergelijken. Foutpercentage en verzoeken per seconde tonen "Geen databron".
+- **Filters en periode**: soort, status, locatie, netwerk, applicatie, drempels voor CPU, geheugen en latentie, alleen met alerts, zoeken op naam, hostname of IP. Meetperiode 15 min tot 30 dagen of een eigen periode. Vernieuwen, automatisch verversen en "Bijgewerkt".
+- **Grote omgevingen**: boven 400 apparaten start de kaart geclusterd en ingeklapt; boven 200 knooppunten wordt alleen getekend wat in beeld is. Gegevens komen in blokken van 1000 rijen (`src/lib/paged.ts`), zodat niets stil wegvalt boven de PostgREST-grens (RISKS R3).
+- **Behouden**: filters, groeperen met "Indeling bewaren", slepen en opslaan, een afhankelijkheid tekenen, verwijderen met bevestiging, `?focus=`, het tekstoverzicht, en Delete doet niets.
+- **Tests**: `supabase/tests/topology_smoke.sql` (in CI), `tests/topology-workspace.test.ts` (30), `e2e/topology.spec.ts`; de lektest laadt de nieuwe weergaven en de API.
+
 ## Online via Vercel (2026-12-15)
 Geen codewijziging; alleen inrichting en documentatie.
 - **Supabase**: project `nexora` (Free, Frankfurt `eu-central-1`) met alle 25 migraties; `security_smoke.sql` slaagt online, de vijf `pg_cron`-taken draaien. Geen seeddata.

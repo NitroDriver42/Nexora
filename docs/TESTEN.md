@@ -71,6 +71,7 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limit
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_smoke.sql    # lektest demo-sandbox fase 3
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3b_smoke.sql   # demo-dataset: invarianten, netwerkregels
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase4_smoke.sql    # themavoorkeur, metric_series (toegang, grenzen)
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/topology_smoke.sql  # topologie 2.0: laatste waarde, reeksen, percentielen, toegang, grenzen
 ```
 
 De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
@@ -187,3 +188,10 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - Unittests: `tests/health.test.ts` (samenvatting, kiesbare status), `tests/live.test.ts`, `tests/search.test.ts`, `tests/history.test.ts`.
 - `e2e/live.spec.ts`: een ingevuld apparaat is niet online, zoeken met het toetsenbord, onderhoud kiezen en terugzien in de geschiedenis, bladeren, en een alert die zonder verversen verschijnt terwijl half getypte tekst blijft staan. Axe in licht en donker. De lektest laadt ook `/api/search`, `/api/live` en de geschiedenis met filters.
 - Met de hand: laat een tabblad een uur open staan en kijk of de teller bij Alerts klopt en klikken blijft werken.
+
+## Topologie 2.0 (ADR 0025)
+- `supabase/tests/topology_smoke.sql` (ook in CI): laatste waarde per apparaat, reeksen per apparaat en over de organisatie (gemiddelden gelijk aan de ruwe metingen), het eind van een eigen periode, oplopende percentielen, weigering voor een niet-lid, de grenzen (tijdvak, periode, aantal meetwaarden en apparaten) en geen EXECUTE voor `anon`.
+- `tests/topology-workspace.test.ts`: het model (soorten, herkomst waargenomen of handmatig, poortverkeer, afgeleide workloads en agents, lagen, bevestigde en mogelijke impact, kerncijfers, filters, inklappen), alle indelingen (eigen plek per knooppunt, deterministisch, lussen) met een prestatietest van 1000 knooppunten en 2000 lijnen, de meetperiodes (ook: geen vorige periode buiten de bewaartermijn van 30 dagen), de API-invoer, de URL-staat en het ophalen in blokken van 1000 rijen (`allPages`: precies op de grens, afkappen, fout).
+- `e2e/topology.spec.ts`: weergaven, kerncijfers als filter, drie indelingen, zoeken, het detailpaneel met tabbladen en pijltjestoetsen, het contextmenu, een soort verbergen, de meetperiode in de URL, een gedeelde link, axe in de metingen-weergave, de API (400, 404 voor een vreemd apparaat, `no-store`, geen toegang zonder login, elke soort en periode tot 30 dagen geeft 200) en 390 px zonder horizontaal scrollen in kaart, metingen en verkeer.
+- De lektest laadt ook drie topologieweergaven en `/api/topology` (laatste, tijdlijn, statistiek, apparaat van de andere omgeving).
+- Met de hand: Licht, Donker en Vista op 1440, 1024 en 390 px; volledig scherm; een topologie van meer dan 400 apparaten start ingeklapt per type.

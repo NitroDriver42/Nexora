@@ -234,3 +234,12 @@ Een vierde thema, alleen voor wie het kiest. Windows Vista Aero is de bron en Fr
 - Een bezige knop krijgt `is-pending` en `aria-busy`; de tekst mag blijven of "Bezig…" worden.
 - Beweging: één ritme (`--nx-cycle`, 1,8 s). Bij minder beweging alleen kleur en dekking.
 - Kleuren alleen via de tokens; Vista heeft eigen regels onder `:root.vista`.
+
+## 18. Topologie (ADR 0025)
+- Kerncijfers als één meetstrook (`.topo-figures`), net als `.facts`: geen losse tellerkaarten. Elke cel is een knop die filtert of de weergave wisselt.
+- Weergaven zijn tabbladen (`.topo-views`), zoals de tabbladen van een apparaat; in Vista dezelfde tabbladvorm als bij Hardware.
+- Knooppunt: icoon, naam en één regel kenmerken, met links een rail in de statuskleur (`sev-*`, zoals `tr[data-sev]`). Onder zoom 0,55 alleen icoon en naam. Alerts als kleine badge, nooit als status.
+- Lijn: streepjes = soort relatie, kleur = status (grijs, oranje, rood; blauw = geselecteerd of gemarkeerd), dikte = gemeten poortverkeer, pijl = richting, stip aan het begin = waargenomen. De legenda toont dezelfde tekens.
+- Gegevens die er niet zijn, staan er als "Geen databron" of "geen bron", met uitleg. Nooit een lege grafiek zonder reden en nooit een verzonnen waarde.
+- Grafiekkleuren: `--chart-1`, `--chart-2` en alleen bij vergelijken `--chart-3`. Warmtekaart en Sankey: één tint (`--chart-1`), tekst in inkt, de stap ook als rail. Statuskleuren alleen voor status.
+- Detailpaneel rechts op brede schermen, onder de kaart onder 1100 px. Op 390 px twee kerncijfers per rij en geen horizontaal scrollen.
