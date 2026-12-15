@@ -3017,6 +3017,58 @@ export type Database = {
         Args: { p_alert: string; p_minutes: number; p_org: string };
         Returns: undefined;
       };
+      topology_metric_latest: {
+        Args: { p_org: string; p_since: string };
+        Returns: {
+          component_id: string;
+          metric: string;
+          recorded_at: string;
+          source: string;
+          unit: string;
+          value: number;
+        }[];
+      };
+      topology_metric_series: {
+        Args: {
+          p_bucket: string;
+          p_components?: string[];
+          p_from: string;
+          p_metrics: string[];
+          p_org: string;
+          p_to: string;
+        };
+        Returns: {
+          avg_value: number;
+          bucket: string;
+          component_id: string;
+          max_value: number;
+          metric: string;
+          min_value: number;
+          samples: number;
+          total_value: number;
+        }[];
+      };
+      topology_metric_stats: {
+        Args: {
+          p_by_component?: boolean;
+          p_from: string;
+          p_metrics: string[];
+          p_org: string;
+          p_to: string;
+        };
+        Returns: {
+          avg_value: number;
+          component_id: string;
+          max_value: number;
+          metric: string;
+          min_value: number;
+          p50: number;
+          p90: number;
+          p95: number;
+          p99: number;
+          samples: number;
+        }[];
+      };
       unenroll_device: {
         Args: { p_ip_key: string; p_token: string };
         Returns: Json;
