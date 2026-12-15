@@ -81,5 +81,5 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Iemand zonder lidmaatschap kan via de onboarding een eigen organisatie maken (bijv. na intrekken van de toegang) | ADR 0023 | Productkeuze: wie mag een organisatie aanmaken? Geen toegang tot andere organisaties |
 | Toegang intrekken van een gebruikt account verwijdert nooit het account zelf; accounts deactiveren of verwijderen voor beheerders | ADR 0023 | Vraagt een beheerder over het hele platform; ontwerpkeuze |
 | Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
-| Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview-deployments hebben nu geen database |
+| Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview staat tot dan uit (Ignored Build Step) |
 | `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |
