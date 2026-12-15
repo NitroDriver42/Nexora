@@ -145,7 +145,7 @@ organisatie gaat niet mee; die maakt NEXORA online zelf opnieuw aan.
 | Vercel | Project `nexora`, Hobby, productie = `main` op GitHub, functies in `fra1` |
 | Supabase | Project `nexora` in organisatie NEXORA, Free, `eu-central-1` |
 | Variabelen (Production) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (geheim), `SITE_URL` (geheim). Geen `OPENAI_API_KEY`: de assistent meldt online dat hij niet is ingesteld |
-| Preview | Uit: Ignored Build Step `[ "$VERCEL_ENV" != "production" ]` (2026-12-15), zodat alleen `main` gebouwd wordt. Weer aanzetten kan pas met een eigen testproject (BACKLOG) |
+| Preview | Uit: Ignored Build Step `if [ "$VERCEL_ENV" = "production" ]; then exit 1; else exit 0; fi` (2026-12-15; de kortere vorm `[ "$VERCEL_ENV" != "production" ]` sloeg ook productie over), zodat alleen `main` gebouwd wordt. Weer aanzetten kan pas met een eigen testproject (BACKLOG) |
 | Gegevens | Hoofdaccount en productie-organisatie met alert- en automatiseringsregels; verder leeg |
 
 Zo is het gedaan, voor een volgende keer:
