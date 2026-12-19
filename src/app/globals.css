@@ -1361,6 +1361,7 @@ label { font-size:.8125rem; }
 .browser-foot { border-top:1px solid var(--ln); border-bottom:0; }
 .browser-filter a, .browser-foot a { margin-left:.35rem; color:var(--ac); }
 .asset-table td { padding-top:.42rem; padding-bottom:.42rem; }
+.asset-table th, .asset-table td { padding-left:.55rem; padding-right:.55rem; }
 .asset-name { font-family:var(--font-mono); font-size:.8125rem; white-space:nowrap; }
 .alert-count { display:inline-block; min-width:1.4rem; padding:0 .3rem; border-radius:var(--r-sm); background:var(--was); color:var(--wa); text-align:center; font-weight:600; }
 .alert-count.is-critical { background:var(--das); color:var(--da); }
@@ -1514,7 +1515,10 @@ label { font-size:.8125rem; }
 .boundaries dd { margin:0; color:var(--mu); font-size:.75rem; line-height:1.45; }
 
 /* Smaller: klassen boven de lijst, dan één kolom waarin een keuze de lijst vervangt. */
-@media (max-width:1600px) { .hide-md { display:none; } }
+@media (max-width:1600px) {
+  .hide-md { display:none; }
+  .explorer { grid-template-columns:11.5rem minmax(0,1fr) minmax(18rem, 20rem); }
+}
 @media (max-width:1380px) {
   .explorer { grid-template-columns:minmax(0,1fr) minmax(19rem, 22rem); }
   .class-rail { position:static; grid-column:1 / -1; }
