@@ -52,6 +52,14 @@ function memberRow(page: Page, email: string) {
   return page.getByRole("row").filter({ hasText: email });
 }
 
+/** Opent de kaart van een lid (Redesign 3.0): acties op een lid staan daar, niet meer in de rij. */
+async function openMember(page: Page, email: string) {
+  await memberRow(page, email).getByRole("link").first().click();
+  const sheet = page.locator(".identity-sheet");
+  await expect(sheet).toContainText(email);
+  return sheet;
+}
+
 test.describe("accounts uitnodigen", () => {
   test.skip(!hasSupabaseEnv, MISSING_ENV);
   test.setTimeout(240_000);
@@ -187,7 +195,7 @@ test.describe("accounts uitnodigen", () => {
     await invite(page, laterEmail, "Alleen lezen");
     const oldLink = await readLink(page);
     await page.getByRole("button", { name: "Gekopieerd, sluiten" }).click();
-    await memberRow(page, laterEmail).getByRole("button", { name: "Nieuwe link" }).click();
+    await (await openMember(page, laterEmail)).getByRole("button", { name: "Nieuwe link" }).click();
     const dialog = page.getByRole("dialog", { name: "Nieuwe uitnodigingslink" });
     await expect(dialog).toBeVisible();
     await expectNoAxeViolations(page, "/access met venster voor een nieuwe link");
@@ -203,19 +211,20 @@ test.describe("accounts uitnodigen", () => {
 
     // 6. Een uitnodiging intrekken die nooit is gebruikt: lidmaatschap én account weg.
     const unusedEmail = `ongebruikt-${stamp}@example.test`;
-    await page.reload();
+    // Terug naar de lijst: met een geopend lid toont het paneel de kaart in plaats van het uitnodigingsformulier.
+    await page.goto("/access");
     await invite(page, unusedEmail, "Alleen lezen");
     await readLink(page);
     await page.getByRole("button", { name: "Gekopieerd, sluiten" }).click();
     const unusedId = (await service.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email === unusedEmail)!.id;
     page.once("dialog", (question) => question.accept());
-    await memberRow(page, unusedEmail).getByRole("button", { name: "Uitnodiging intrekken" }).click();
+    await (await openMember(page, unusedEmail)).getByRole("button", { name: "Uitnodiging intrekken" }).click();
     await expect(memberRow(page, unusedEmail)).toHaveCount(0);
     expect((await service.auth.admin.getUserById(unusedId)).data.user).toBeNull();
 
     // Een gebruikt account blijft bestaan na het intrekken van de toegang.
     page.once("dialog", (question) => question.accept());
-    await memberRow(page, existingEmail).getByRole("button", { name: "Toegang intrekken" }).click();
+    await (await openMember(page, existingEmail)).getByRole("button", { name: "Toegang intrekken" }).click();
     await expect(memberRow(page, existingEmail)).toHaveCount(0);
     const kept = (await service.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email === existingEmail);
     expect(kept).toBeTruthy();

@@ -243,3 +243,13 @@ Een vierde thema, alleen voor wie het kiest. Windows Vista Aero is de bron en Fr
 - Gegevens die er niet zijn, staan er als "Geen databron" of "geen bron", met uitleg. Nooit een lege grafiek zonder reden en nooit een verzonnen waarde.
 - Grafiekkleuren: `--chart-1`, `--chart-2` en alleen bij vergelijken `--chart-3`. Warmtekaart en Sankey: één tint (`--chart-1`), tekst in inkt, de stap ook als rail. Statuskleuren alleen voor status.
 - Detailpaneel rechts op brede schermen, onder de kaart onder 1100 px. Op 390 px twee kerncijfers per rij en geen horizontaal scrollen.
+
+## 19. Werkruimtes: Infrastructuur, Alerts, Toegang (ADR 0030)
+- Patroon: lijst met paneel ernaast (`.split-view`, `.explorer`). De selectie staat in de URL (`?asset=`, `?alert=`, `?lid=`), de geselecteerde rij krijgt `.is-selected` (achtergrond `--acs`, rail `--ac`). Paneel sticky en eigen scroll; sluiten met × of "Terug naar de lijst".
+- Samenvatting als één strook (`.explorer-ribbon`, `.roster`, `.triage`), met een gestapelde balk waarvan de legenda filtert. Geen losse tellerkaarten.
+- Groepen in een tabel via `.group-row` (klasse, ernst, rol of dag), met aantal. De ernstrail (`tr[data-sev]`) blijft de enige kleur in een rij; de status staat als tekst en icoon.
+- Lange lijsten scrollen in een eigen vlak met vaste kop (`.queue-scroll`); dat vlak is met het toetsenbord bereikbaar en heeft een eigen naam.
+- Toestand van alerts en leden als `.state-chip` (open, bevestigd, onderdrukt, opgelost, actief, uitgenodigd): tekst in een getinte rand, nooit alleen kleur.
+- Elke pagina houdt een eigen vorm: de verkenner heeft drie kolommen (klassen, lijst, inspector), de alerts een tabbalk met wachtrij en onderzoek, Toegang een ledenlijst met identiteitskaart, rechtenmatrix en wijzigingen.
+- Nieuwe klassen hebben eigen namen; hergebruik nooit een klasse van een andere pagina voor een ander uiterlijk (`.health-bar` en `.health-legend` horen bij het dashboard).
+- Onder 1100 px één kolom en vervangt een selectie de lijst; onder 640 px vallen IP-adres, belasting en "Lid sinds" weg.

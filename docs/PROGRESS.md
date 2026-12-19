@@ -29,6 +29,7 @@
 | Automatisering bij afhankelijkheden | Gebouwd 2026-12-15, online 2026-12-19: één trigger per statement, SPOF alleen waar de impact kan groeien | ADR 0026 |
 | Demo 2.0: levende simulatie | Gebouwd 2026-12-15, goedgekeurd 2026-12-19; migraties lokaal en online, code online via Vercel | ADR 0027, `docs/audit/2026-12-15-demo-2.md` |
 | Alerts voor netwerk en diensten, automatisering bij alerts | Gebouwd en online 2026-12-19 | ADR 0028 |
+| Redesign 3.0: werkruimtes Infrastructuur, Alerts, Toegang | Gebouwd 2026-12-19 op `feat/redesign-3`; lokaal getest, wacht op goedkeuring | ADR 0030, `docs/DESIGN.md` §19 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen

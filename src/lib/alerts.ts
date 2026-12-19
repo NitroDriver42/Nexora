@@ -87,6 +87,12 @@ export function alertsHref(params: AlertParams, change: Partial<AlertParams> = {
   return query ? `${ALERTS}?${query}` : ALERTS;
 }
 
+/** De lijst met dezelfde filters en één alert open in het onderzoekspaneel (Redesign 3.0, ADR 0030). */
+export function alertFocusHref(params: AlertParams, id: string) {
+  const base = alertsHref(params);
+  return `${base}${base.includes("?") ? "&" : "?"}alert=${encodeURIComponent(id)}`;
+}
+
 // Onderhoudsvensters -------------------------------------------------------------------------------
 
 export const WEEKDAYS = [[1, m("ma")], [2, m("di")], [3, m("wo")], [4, m("do")], [5, m("vr")], [6, m("za")], [7, m("zo")]] as const;

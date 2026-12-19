@@ -14,7 +14,8 @@ import pages from "./pages";
 import settings from "./settings";
 import shell from "./shell";
 import topology from "./topology";
+import workspaces from "./workspaces";
 
-export const AREAS = { alerts, auth, common, demo, device, exchange, infra, lib, pages, settings, shell, topology } as const;
+export const AREAS = { alerts, auth, common, demo, device, exchange, infra, lib, pages, settings, shell, topology, workspaces } as const;
 
-export const en = { ...alerts, ...auth, ...common, ...demo, ...device, ...exchange, ...infra, ...lib, ...pages, ...settings, ...shell, ...topology } as const;
+export const en = { ...alerts, ...auth, ...common, ...demo, ...device, ...exchange, ...infra, ...lib, ...pages, ...settings, ...shell, ...topology, ...workspaces } as const;
