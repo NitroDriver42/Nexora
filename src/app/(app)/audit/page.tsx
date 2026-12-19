@@ -15,7 +15,7 @@ export default async function Audit() {
   const rows = ((await supabase.from("audit_log").select("*").eq("org_id", orgId).eq("table_name", "components").order("created_at", { ascending: false }).limit(100)).data ?? []) as AuditRow[];
   return (
     <div className="space-y-5">
-      <PageHeader section={t("Inzicht")} title={t("Auditlog")} description={t("De laatste 100 wijzigingen, automatisch vastgelegd door de database.")} />
+      <PageHeader section={t("Inzicht")} title={t("Auditlog")} description={t("De laatste 100 wijzigingen, automatisch vastgelegd door de database.")} actions={<a className="btn" href="/api/export/auditlog" download>{t("Alles exporteren (CSV)")}</a>} />
       <div className="panel overflow-x-auto">
         <table className="data-table min-w-[520px]"><thead><tr><th scope="col" className="w-48">{t("Tijd")}</th><th scope="col">{t("Wijziging")}</th><th scope="col" className="w-32">{t("Gebruiker")}</th></tr></thead>
           <tbody>

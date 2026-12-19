@@ -2990,6 +2990,10 @@ export type Database = {
           depth: number;
         }[];
       };
+      import_components: {
+        Args: { p_org: string; p_rows: Json };
+        Returns: Json;
+      };
       infrastructure_history: {
         Args: {
           p_before?: string;

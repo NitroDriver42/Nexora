@@ -12,8 +12,10 @@ const ROUTES = [
   "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history", "/infrastructure/history?soort=change", "/infrastructure/history?soort=event&q=CANARY", "/api/search?q=CANARY", "/api/search?q=LT-UTR", "/api/live",
   "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/topology?weergave=infrastructuur", "/topology?weergave=metingen&periode=30d",
   "/api/topology?soort=laatste", "/api/topology?soort=tijdlijn&periode=30d", "/api/topology?soort=statistiek&metrics=cpu_percent&perApparaat=1&periode=30d", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
-  "/simulation", "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
+  "/simulation", "/infrastructure/environment/import", "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
+// CSV-exports (ADR 0029) zijn downloads: die worden als verzoek opgehaald in plaats van als pagina geladen.
+const EXPORTS = ["/api/export/inventaris", "/api/export/alerts?status=alle", "/api/export/risicos", "/api/export/auditlog"];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
 const DEMO_ONLY_DEVICE = "LT-UTR-001";
 
@@ -52,6 +54,14 @@ async function seed(): Promise<Seeded> {
   return { email, password, prodDevice, demoDevice };
 }
 
+async function expectCleanExport(page: Page, route: string, forbidden: string[], required: string) {
+  const response = await page.request.get(route);
+  expect(response.status(), `${route} laadt`).toBe(200);
+  const csv = await response.text();
+  for (const marker of forbidden) expect(csv, `${route} bevat ${marker}`).not.toContain(marker);
+  if (route.includes("inventaris") || route.includes("risicos")) expect(csv, `${route} bevat de eigen kant`).toContain(required);
+}
+
 async function expectClean(page: Page, route: string, forbidden: string[]) {
   const response = await page.goto(route);
   expect(response?.status(), `${route} laadt`).toBeLessThan(500);
@@ -84,6 +94,7 @@ test.describe("lektest demo en productie", () => {
     for (const route of [`/components/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}`, `/hardware/${data.demoDevice}`, `/infrastructure/environment/${data.demoDevice}/hardware`, `/topology?focus=${data.demoDevice}`, `/api/topology?soort=apparaat&id=${data.demoDevice}`]) {
       await expectClean(page, route, ["DEMO-CANARY"]);
     }
+    for (const route of EXPORTS) await expectCleanExport(page, route, ["DEMO-CANARY", DEMO_ONLY_DEVICE], "PROD-CANARY");
     await expectClean(page, "/infrastructure/environment?q=PROD-CANARY", ["DEMO-CANARY"]);
     await expect(page.getByRole("link", { name: "PROD-CANARY-SRV", exact: true })).toBeVisible();
 
@@ -96,6 +107,8 @@ test.describe("lektest demo en productie", () => {
     for (const route of [`/components/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}`, `/hardware/${data.prodDevice}`, `/infrastructure/environment/${data.prodDevice}/hardware`, `/topology?focus=${data.prodDevice}`, `/api/topology?soort=apparaat&id=${data.prodDevice}`]) {
       await expectClean(page, route, ["PROD-CANARY"]);
     }
+    for (const route of EXPORTS) await expectCleanExport(page, route, ["PROD-CANARY"], "DEMO-CANARY");
+    expect((await page.request.get("/api/export/inventaris")).headers()["content-disposition"]).toContain("nexora-demo-inventaris-");
     // De inventaris pagineert per 50: zoek gericht in plaats van op pagina 1 te rekenen.
     await page.goto("/infrastructure/environment?q=DEMO-CANARY");
     await expect(page.getByRole("link", { name: "DEMO-CANARY-SRV", exact: true })).toBeVisible();

@@ -9,7 +9,7 @@ import { createTestUser, hasSupabaseEnv, MISSING_ENV } from "./users";
 
 const ROUTES = [
   "/dashboard", "/infrastructure", "/infrastructure/environment", "/infrastructure/monitoring", "/infrastructure/network",
-  "/infrastructure/software", "/infrastructure/history", "/infrastructure/discovery", "/infrastructure/network-scan",
+  "/infrastructure/software", "/infrastructure/history", "/infrastructure/discovery", "/infrastructure/network-scan", "/infrastructure/environment/import",
   "/topology", "/alerts", "/alerts/rules", "/alerts/maintenance", "/risks", "/automation", "/assistant", "/audit",
   "/access", "/integrations", "/settings",
 ];
