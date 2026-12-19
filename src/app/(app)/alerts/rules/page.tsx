@@ -4,7 +4,7 @@ import ActionForm, { ActionButton, RowAction } from "@/components/ActionForm";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
 import { TYPES } from "@/lib/types";
-import { ALERT_SEVERITY, RULE_TYPES, alertSeverity, formatMinutes, isRuleType, type RuleType } from "@/lib/alerts";
+import { ALERT_SEVERITY, RULE_TYPES, alertSeverity, formatMinutes, isRuleType, thresholdUnit, type RuleType } from "@/lib/alerts";
 import { createRule, deleteRule, updateRule } from "../actions";
 import { getT } from "@/lib/i18n/server";
 
@@ -36,8 +36,8 @@ async function RuleFields({ type, rule, prefix, locations }: { type: RuleType; r
         <option value="warning">{t("Waarschuwing")}</option><option value="critical">{t("Kritiek")}</option>
       </select></div>
     {spec.threshold && <div><label htmlFor={`${prefix}-threshold`}>{t(spec.threshold.label)}</label>
-      <input id={`${prefix}-threshold`} name="threshold" type="number" required min={spec.threshold.min} max={spec.threshold.max} step={type === "cert_expiring" ? 1 : 0.1}
-        defaultValue={rule?.threshold ?? (type === "cert_expiring" ? 30 : 90)} className="input mt-1" /></div>}
+      <input id={`${prefix}-threshold`} name="threshold" type="number" required min={spec.threshold.min} max={spec.threshold.max} step={spec.threshold.step}
+        defaultValue={rule?.threshold ?? spec.threshold.default} className="input mt-1" /></div>}
     {spec.duration && <div><label htmlFor={`${prefix}-duration`}>{t("Minimale duur (minuten)")}</label>
       <input id={`${prefix}-duration`} name="duration" type="number" min={0} max={1440} defaultValue={rule?.duration_minutes ?? 15} className="input mt-1" aria-describedby={`${prefix}-duration-help`} />
       <p id={`${prefix}-duration-help`} className="mt-1 text-xs text-mu">{t("Zo lang moet het probleem duren voordat er een alert komt.")}</p></div>}
@@ -66,7 +66,7 @@ export default async function AlertRules({ searchParams }: { searchParams: Promi
   const condition = (rule: Rule) => {
     if (!isRuleType(rule.rule_type)) return rule.rule_type;
     const spec = RULE_TYPES[rule.rule_type];
-    const parts = [spec.threshold ? t("{label}: {value} {unit}", { label: t(spec.threshold.label).replace(/ \(.*\)$/, ""), value: rule.threshold == null ? "" : t.num(rule.threshold), unit: spec.threshold.unit === "%" ? "%" : t("dagen") }) : t(spec.label)];
+    const parts = [spec.threshold ? t("{label}: {value} {unit}", { label: t(spec.threshold.label).replace(/ \(.*\)$/, ""), value: rule.threshold == null ? "" : t.num(rule.threshold), unit: thresholdUnit(spec.threshold.unit, t) }) : t(spec.label)];
     if (spec.duration && rule.duration_minutes > 0) parts.push(t("minstens {duration}", { duration: formatMinutes(rule.duration_minutes, t) }));
     return parts.join(" · ");
   };

@@ -234,3 +234,15 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
   daarna pas bestaat.
 - Met de hand: `/simulation` in Licht, Donker en Vista op 1440, 1024 en 390 px. Start een scenario en kijk in
   Topologie › Metingen, Monitoring en Alerts of het binnen een paar minuten zichtbaar is.
+
+## Alerts voor netwerk en diensten, automatisering bij alerts (ADR 0028)
+- `supabase/tests/alert_automation_smoke.sql` (ook in CI):
+  - **Productie**: twaalf standaardregels; de vier nieuwe en de acht alertautomatiseringen staan uit. Drempels buiten de grenzen worden geweigerd.
+  - **Uit, en aan**: een uitgeschakelde regel geeft geen alert. Aangezet: een latentie-alert met "ms" in de tekst.
+  - **Voorstellen**: "Regels nu uitvoeren" pakt open alerts op. Een nieuwe alert opent een voorstel via de trigger; opnieuw openen maakt geen tweede. Onderdrukt door onderhoud: geen voorstel.
+  - **Demo**: regels en automatiseringen aan met demodrempels, en geen netwerk- of dienstalert zonder scenario.
+    - Offline apparaten krijgen een uitvalvoorstel (niet als de alert onderdrukt is).
+    - Het verhaal op SRV-APP-02 geeft een CPU-voorstel dat wacht op goedkeuring.
+    - Een verminderde dienst op FRA-GW-001 geeft een foutpercentage-alert en een voorstel; goedkeuren legt het opvolgpunt vast.
+  - **Rechten**: de nieuwe interne functies zijn niet aanroepbaar.
+- `tests/alerts.test.ts`: drempels voor ms (hele getallen) en procenten (vanaf 0,1), en standaarddrempels binnen de grenzen.

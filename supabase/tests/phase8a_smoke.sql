@@ -66,7 +66,7 @@ declare v_org uuid := current_setting('nexora.org_a')::uuid; v_link uuid; v_now 
   c1 constant uuid := 'f8a00000-0000-4000-8000-0000000000c1'; c2 constant uuid := 'f8a00000-0000-4000-8000-0000000000c2'; r record;
 begin
   assert (select duration_minutes = 10 and severity = 'warning' and enabled from public.alert_rules where org_id = v_org and default_key = 'connection_down'), 'standaardregel';
-  assert (select count(*) from public.alert_rules where org_id = v_org) = 8, 'acht standaardregels';
+  assert (select count(*) from public.alert_rules where org_id = v_org) = 12, 'twaalf standaardregels (ADR 0028)';
   begin
     insert into public.alert_rules (org_id, rule_type, name, threshold) values (v_org, 'connection_down', 'x', 5);
     raise exception 'mag niet';

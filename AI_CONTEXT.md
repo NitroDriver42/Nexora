@@ -356,3 +356,8 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
   Productieretentie (`purge_metric_samples`) blijft los daarvan.
 - Navigatie is niet gewijzigd. De DEMO-markering in de bovenbalk linkt naar `/simulation` en zoeken vindt
   "Simulatie".
+
+## 10r. Alerts voor netwerk en diensten, automatisering bij alerts (2026-12-19)
+- ADR 0028. Een nieuwe drempelregel: voeg het type toe aan de check `alert_rules_rule_type_check` en de drempelcheck, aan de drempeltak van `app.alert_signals` (meetwaarde en eenheid), aan `app.add_default_alert_rules` en aan `RULE_TYPES` (`src/lib/alerts.ts`, met `default`, `step` en `unit`).
+- Nieuwe standaardregels of automatiseringen komen in productie **uit** (`enabled = false`), tenzij de gebruiker anders vraagt; in de demo aan.
+- Automatisering bij alerts: trigger `alert_<regeltype>`, gestart door `app.automation_alert_opened` (na openen, heropenen of opheffen van onderdrukking). Acties leggen alleen een opvolgrisico vast (`rule_key automation_*`); nooit een externe actie.

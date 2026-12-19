@@ -28,6 +28,7 @@
 | Topologie 2.0 | Gebouwd en goedgekeurd 2026-12-15; migratie lokaal en online, code online via Vercel | ADR 0025, `docs/audit/2026-12-15-topologie-2.md` |
 | Automatisering bij afhankelijkheden | Gebouwd 2026-12-15, online 2026-12-19: één trigger per statement, SPOF alleen waar de impact kan groeien | ADR 0026 |
 | Demo 2.0: levende simulatie | Gebouwd 2026-12-15, goedgekeurd 2026-12-19; migraties lokaal en online, code online via Vercel | ADR 0027, `docs/audit/2026-12-15-demo-2.md` |
+| Alerts voor netwerk en diensten, automatisering bij alerts | Gebouwd en online 2026-12-19 | ADR 0028 |
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen

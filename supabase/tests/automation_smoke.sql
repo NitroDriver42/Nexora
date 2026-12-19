@@ -14,7 +14,7 @@ select public.create_demo_organization(:'org') as org \gset
 select public.run_automations(:'org');
 
 do $$ begin
-  assert (select count(*) from public.automation_rules) = 10, 'productie en sandbox krijgen elk vijf standaardregels';
+  assert (select count(*) from public.automation_rules) = 26, 'productie en sandbox krijgen elk vijf standaardregels en acht bij alerts (ADR 0028)';
   assert (select count(*) from public.automation_tasks where status = 'pending') > 0, 'demodata levert voorstellen op';
   assert (select count(*) from public.automation_tasks where status = 'applied' and decided_by is null) > 0, 'automatische interne acties blijven als automatisch herkenbaar';
 end $$;

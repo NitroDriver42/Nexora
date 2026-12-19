@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   alertState, alertsHref, describeSchedule, formatAvailability, formatMinutes, formatSeconds, localDateTime,
-  parseAlertParams, parseThreshold, ruleSettingsSchema, windowSchema,
+  RULE_TYPES, parseAlertParams, parseThreshold, ruleSettingsSchema, windowSchema,
 } from "@/lib/alerts";
 import { translator } from "@/lib/i18n";
 
@@ -77,6 +77,19 @@ describe("regels", () => {
     expect(parseThreshold("cert_expiring", "14", nl)).toEqual({ ok: true, value: 14 });
     expect(parseThreshold("cert_expiring", "14.5", nl).ok).toBe(false);
     expect(parseThreshold("offline", "999", nl)).toEqual({ ok: true, value: null });
+  });
+  it("netwerk- en dienstregels (ADR 0028): ms in hele getallen, procenten vanaf 0,1", () => {
+    expect(parseThreshold("latency_high", "150", nl)).toEqual({ ok: true, value: 150 });
+    expect(parseThreshold("latency_high", "12,5", nl)).toEqual({ ok: false, error: "Gebruik hele milliseconden." });
+    expect(parseThreshold("response_time_high", "60001", nl).ok).toBe(false);
+    expect(parseThreshold("packet_loss_high", "0,5", nl)).toEqual({ ok: true, value: 0.5 });
+    expect(parseThreshold("packet_loss_high", "0,05", nl)).toEqual({ ok: false, error: "De drempel ligt tussen 0,1 en 100 %." });
+    expect(parseThreshold("error_rate_high", "5", nl)).toEqual({ ok: true, value: 5 });
+    for (const type of ["latency_high", "packet_loss_high", "error_rate_high", "response_time_high"] as const) {
+      const spec = RULE_TYPES[type].threshold;
+      expect(spec.default).toBeGreaterThanOrEqual(spec.min);
+      expect(spec.default).toBeLessThanOrEqual(spec.max);
+    }
   });
   it("instellingen", () => {
     expect(ruleSettingsSchema.safeParse({ name: " CPU ", severity: "critical", duration: "15", enabled: true }).data).toEqual({ name: "CPU", severity: "critical", duration: 15, enabled: true });

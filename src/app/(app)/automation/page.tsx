@@ -3,7 +3,7 @@ import PageHeader from "@/components/PageHeader";
 import Status from "@/components/Status";
 import { getContext } from "@/lib/org";
 import { deviceHref } from "@/lib/routes";
-import { AUTOMATION_ACTIONS, AUTOMATION_STATUS, type AutomationRule, type AutomationTask } from "@/lib/types";
+import { AUTOMATION_ACTIONS, AUTOMATION_STATUS, AUTOMATION_TRIGGERS, type AutomationRule, type AutomationTask } from "@/lib/types";
 import { approveAll, approveTask, rejectTask, runAutomations, setRuleEnabled, simulateDiscovery } from "./actions";
 import { getT } from "@/lib/i18n/server";
 
@@ -68,7 +68,7 @@ export default async function Automation() {
         <div className="panel-head"><h2 id="auto-rules">{t("Regels")}<span className="count">{rules.length}</span></h2></div>
         {rules.length ? <ul className="flow-list">{rules.map((rule) => <li key={rule.id}>
           <span className="font-medium">{rule.name}</span>
-          <small>{AUTOMATION_ACTIONS[rule.action_key] ? t(AUTOMATION_ACTIONS[rule.action_key]) : rule.action_key} · {rule.requires_approval ? t("eerst goedkeuren") : t("automatisch, intern")}</small>
+          <small>{AUTOMATION_TRIGGERS[rule.trigger_key] ? t(AUTOMATION_TRIGGERS[rule.trigger_key]) : rule.trigger_key} → {AUTOMATION_ACTIONS[rule.action_key] ? t(AUTOMATION_ACTIONS[rule.action_key]) : rule.action_key} · {rule.requires_approval ? t("eerst goedkeuren") : t("automatisch, intern")}</small>
           {admin ? <form action={setRuleEnabled} className="col-start-2 row-span-2 row-start-1 self-center"><input type="hidden" name="id" value={rule.id} /><input type="hidden" name="enabled" value={String(!rule.enabled)} /><button className="btn">{rule.enabled ? t("Pauzeren") : t("Activeren")}</button></form>
             : <span className={`tag ${rule.enabled ? "tag-ok" : ""}`}>{rule.enabled ? t("Actief") : t("Gepauzeerd")}</span>}
         </li>)}</ul> : <p className="panel-body text-sm text-mu">{t("Geen regels beschikbaar. Voer de automatiseringsmigratie uit.")}</p>}
