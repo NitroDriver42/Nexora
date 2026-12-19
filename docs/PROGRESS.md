@@ -17,7 +17,8 @@
 | 7c: gevonden apparaten blijvend meten, verbindingen via LLDP/CDP | Goedgekeurd 2026-12-11 (gemerged in `main`); nog niet op een echte switch getest | ADR 0016 |
 | 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Goedgekeurd 2026-12-11 (gemerged in `main`) | ADR 0017 |
 | 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
-| 8c: export en import (CSV) | Gebouwd 2026-12-19; lokaal getest, nog niet online | ADR 0029 |
+| 8c: export en import (CSV) | Gebouwd en online 2026-12-19 | ADR 0029 |
+| Meldingen in de app bij een nieuwe alert | Gebouwd 2026-12-19, nog niet online | ADR 0031 |
 | Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
 | Layout Update 2.0: achtergronden, navigatie, bovenbalk | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0019, `docs/DESIGN.md` §14 |
 | Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0020, `docs/DESIGN.md` §15 |
@@ -45,4 +46,4 @@ Beveiliging voor online gebruik (ADR 0024) staat in `main` (2026-12-14). De ontw
 
 NEXORA staat online (2026-12-15) op https://nexora-lilac-six-65.vercel.app: Supabase Free in Frankfurt met alle migraties, Vercel Hobby met functies in `fra1`. Het hoofdaccount en de productie-organisatie zijn overgezet met dezelfde wachtwoordcode (DEPLOYMENT §6 en §7). De eigenaar heeft online ingelogd en Toegang geopend (2026-12-15): account, wachtwoord en beheerdersrechten werken.
 
-Open: R39 (demo aanmaken zit op de grens van de time-out), 8c online zetten (migratie `20261227000000_import_components` en push), meldingen in de app zelf, en uit de zes-rollenopdracht de QA-ronde.
+Open: meldingen in de app online zetten (ADR 0031), R39 blijven meten (nu beperkt), en uit de zes-rollenopdracht de QA-ronde.

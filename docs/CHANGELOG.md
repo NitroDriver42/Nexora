@@ -9,6 +9,13 @@ Geen migratie, geen nieuwe afhankelijkheden, geen API-wijzigingen. Besluit: ADR 
 - Licht, Donker en Vista; op smalle schermen één kolom en vervangt de selectie de lijst.
 - **Tests**: `tests/workspaces.test.ts` (12 tests); `e2e/invite.spec.ts` opent eerst het lid.
 
+## Meldingen in de app bij een nieuwe alert (2026-12-19)
+Geen migratie. Besluit: ADR 0031.
+- **Pop-up rechtsonder** als er een alert opengaat (of heropent) terwijl je NEXORA open hebt: ernst, titel, apparaat en "Bekijken". Hoogstens drie tegelijk; verdwijnt na 12 seconden, behalve met muis of focus erop.
+- **Instellingen › Meldingen in NEXORA**: per browser alle nieuwe alerts, alleen kritiek, of uit.
+- Er gaat niets naar buiten. In de demo alleen demo-alerts.
+- **R39** (demo aanmaken en de tijdsgrens): gemeten, nu 3 s lokaal en 4,4 s online tegen een grens van 8 s; status Beperkt.
+
 ## CSV-export en -import (Fase 8c, 2026-12-19)
 Migratie `supabase/migrations/20261227000000_import_components.sql` (één functie; geen tabellen of gegevens gewijzigd). Besluit: ADR 0029.
 - **Exporteren (CSV)** op de inventaris, alerts, risico's en auditlog (`/api/export/…`).

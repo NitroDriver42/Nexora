@@ -9,6 +9,7 @@ import Search from "@/components/Search";
 import SubmitButton from "@/components/SubmitButton";
 import Icon from "@/components/Icon";
 import { NO_LIVE_STATE } from "@/lib/live";
+import { latestActivity } from "@/lib/live-server";
 import { logError } from "@/lib/log";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -25,9 +26,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const tick = await supabase.rpc("demo_tick", { p_org: org.id });
     if (tick.error) await logError("simulation.tick_failed", tick.error);
   }
-  const [live, sim] = await Promise.all([
+  // De cursor: vanaf hier krijgt een open scherm een pop-up bij een nieuwe alert (ADR 0031).
+  const [live, sim, cursor] = await Promise.all([
     supabase.rpc("live_state", { p_org: org.id }).maybeSingle(),
     demo ? supabase.from("demo_simulations").select("status").eq("org_id", org.id).maybeSingle() : Promise.resolve({ data: null }),
+    latestActivity(supabase, org.id),
   ]);
   if (live.error) await logError("live.state_failed", live.error);
   const simRunning = sim.data?.status === "running";
@@ -51,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </form>
       </header>
       <aside className="sidebar">
-        <Nav orgId={org.id} live={live.data ?? NO_LIVE_STATE} />
+        <Nav orgId={org.id} live={live.data ?? NO_LIVE_STATE} cursor={cursor} />
       </aside>
       <main className="page"><Suspense fallback={null}><FlashBanner /><SwitchNotice /></Suspense>{children}</main>
     </div>

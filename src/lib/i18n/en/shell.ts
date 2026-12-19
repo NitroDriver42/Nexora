@@ -44,4 +44,18 @@ export default {
   "Pagina niet gevonden": "Page not found",
   "Deze pagina bestaat niet of is niet beschikbaar.": "This page does not exist or is not available.",
   "Naar dashboard": "To dashboard",
+  // Meldingen in de app bij een nieuwe alert (ADR 0031).
+  "Meldingen": "Notifications",
+  "Nieuwe alert": "New alert",
+  "Alert opnieuw geopend": "Alert reopened",
+  "Alert niet meer onderdrukt": "Alert no longer suppressed",
+  "Melding sluiten": "Close notification",
+  "Nog 1 nieuwe alert": "1 more new alert",
+  "Nog {n} nieuwe alerts": "{n} more new alerts",
+  "Meldingen in NEXORA": "Notifications in NEXORA",
+  "Een pop-up rechtsonder als er een alert opengaat terwijl je NEXORA open hebt. Er gaat niets naar buiten. Deze keuze geldt voor deze browser.": "A pop-up in the bottom right when an alert opens while you have NEXORA open. Nothing is sent outside. This choice applies to this browser.",
+  "Pop-up bij een nieuwe alert": "Pop-up for a new alert",
+  "Alle nieuwe alerts": "All new alerts",
+  "Waarschuwingen alleen in de lijst": "Warnings only in the list",
+  "Het aantal bij Alerts telt wel mee": "The count next to Alerts still updates",
 } as const satisfies Record<string, string>;

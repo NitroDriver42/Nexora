@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import Icon, { type IconName } from "@/components/Icon";
 import { useLive } from "@/components/useLive";
-import type { LiveState } from "@/lib/live";
+import AlertToasts from "@/components/AlertToasts";
+import { POPUP_KEY, parsePopupSetting, popupsFor, type AlertNews, type LiveState } from "@/lib/live";
 import type { Msg } from "@/lib/i18n";
 import { useT } from "@/components/I18nProvider";
 
@@ -15,10 +17,20 @@ const GROUPS: [Msg | null, [string, Msg, IconName][]][] = [
   ["Beheer", [["/access", "Toegang", "users"], ["/integrations", "Integraties", "key"], ["/settings", "Instellingen", "settings"]]],
 ];
 
-export default function Nav({ orgId, live }: { orgId: string; live: LiveState }) {
+/** De instelling uit Instellingen › Meldingen in NEXORA; zonder toegang tot localStorage: aan. */
+function popupSetting() {
+  try { return parsePopupSetting(window.localStorage.getItem(POPUP_KEY)); } catch { return parsePopupSetting(null); }
+}
+
+export default function Nav({ orgId, live, cursor = null }: { orgId: string; live: LiveState; cursor?: number | null }) {
   const path = usePathname();
   const t = useT();
-  const { counts, announcement } = useLive(orgId, live, t);
+  const [toasts, setToasts] = useState<AlertNews[]>([]);
+  const onNews = useCallback((news: AlertNews[]) => {
+    setToasts((current) => [...popupsFor(news, popupSetting(), new Set(current.map((item) => item.alert))), ...current]);
+  }, []);
+  const closeToast = useCallback((alert: string) => setToasts((current) => current.filter((item) => item.alert !== alert)), []);
+  const { counts, announcement } = useLive(orgId, live, t, cursor, onNews);
   return (
     <nav aria-label={t("Hoofdnavigatie")} className="contents">
       {GROUPS.map(([heading, items]) => (
@@ -31,6 +43,7 @@ export default function Nav({ orgId, live }: { orgId: string; live: LiveState })
         </section>
       ))}
       <span className="sr-only" aria-live="polite">{announcement}</span>
+      <AlertToasts items={toasts} onClose={closeToast} />
     </nav>
   );
 }
