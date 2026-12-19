@@ -368,3 +368,10 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 ## 10t. Meldingen in de app (2026-12-19)
 - ADR 0031. Cursor = laatste `alert_activity.id`; `/api/live?na=<cursor>` geeft nieuwe alerts (`src/lib/live-server.ts`). Pop-ups in `src/components/AlertToasts.tsx` via een portal (niet binnen de zijbalk renderen: Vista heeft daar een backdrop-filter). Instelling per browser in localStorage (`POPUP_KEY`). Nooit iets naar buiten sturen (8b geparkeerd).
+
+## 10u. Werkruimtes Infrastructuur, Alerts, Toegang (Redesign 3.0, 2026-12-19)
+- ADR 0030, `docs/DESIGN.md` §19. Selectie via de URL (`?asset=`, `?alert=`, `?lid=`); serveracties herladen de pagina en houden die vast.
+- Klassen van apparaten: `ASSET_CLASSES` in `src/lib/explorer.ts`. Een nieuw apparaattype in `TYPES` moet ook in precies één klasse (test in `tests/workspaces.test.ts`).
+- Het onderzoek van een alert (`src/app/(app)/alerts/Investigation.tsx`) is één onderdeel voor het paneel en voor `/alerts/[id]`; wijzig het op één plek.
+- Rechten op Toegang staan als tabel in `PERMISSIONS` (`src/lib/access.ts`) en moeten overeenkomen met RLS en de serveracties. Geen nieuwe rol of recht zonder migratie en ADR.
+- CSS voor deze pagina's staat in het blok "Werkruimtes" achteraan `globals.css`; hergebruik geen klassen van andere pagina's voor een ander uiterlijk.

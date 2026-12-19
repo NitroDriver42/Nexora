@@ -1,5 +1,14 @@
 # Changelog
 
+## Werkruimtes: Infrastructuur, Alerts en Toegang (Redesign 3.0, 2026-12-19)
+Geen migratie, geen nieuwe afhankelijkheden, geen API-wijzigingen. Besluit: ADR 0030; ontwerpregels: `docs/DESIGN.md` §19.
+- **Infrastructuur** (`/infrastructure`) is een verkenner: strook met statusverdeling en kerngetallen, klassen links (servers, netwerk, werkplekken, VM's, containers, databases, opslag, cloud, overig), een gegroepeerde lijst met zoeken, sorteren, belasting en alerts, en rechts een inspector met kenmerken, belasting, alerts, gebeurtenissen, samenhang en acties.
+- **Alerts** (`/alerts`) is een triageconsole: tabbladen met aantallen, een wachtrij per ernst (opgelost: per dag), en het onderzoek van een alert naast de lijst met het getroffen apparaat, andere open alerts en gebeurtenissen. `/alerts/[id]` gebruikt hetzelfde onderzoek.
+- **Toegang** (`/access`) is een werkruimte: rolverdeling, ledenlijst per rol, identiteitskaart met rol kiezen en intrekken, rechtenmatrix met de gekozen rol gemarkeerd, en wijzigingen in toegang uit de auditlog.
+- De selectie staat in de URL (`?asset=`, `?alert=`, `?lid=`). Alle bestaande acties, filters, de CSV-export en de rechtencontrole zijn ongewijzigd.
+- Licht, Donker en Vista; op smalle schermen één kolom en vervangt de selectie de lijst.
+- **Tests**: `tests/workspaces.test.ts` (12 tests); `e2e/invite.spec.ts` opent eerst het lid.
+
 ## Meldingen in de app bij een nieuwe alert (2026-12-19)
 Geen migratie. Besluit: ADR 0031.
 - **Pop-up rechtsonder** als er een alert opengaat (of heropent) terwijl je NEXORA open hebt: ernst, titel, apparaat en "Bekijken". Hoogstens drie tegelijk; verdwijnt na 12 seconden, behalve met muis of focus erop.

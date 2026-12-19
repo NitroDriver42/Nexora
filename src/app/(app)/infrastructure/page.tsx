@@ -1,182 +1,316 @@
 import Link from "next/link";
-import Status from "@/components/Status";
-import { eventSeverity } from "@/lib/severity";
-import type { Health } from "@/lib/health";
-import { getContext } from "@/lib/org";
-import { HARDWARE_CATEGORIES, inventorySource } from "@/lib/hardware";
+import Status, { HealthStatus } from "@/components/Status";
+import LoadMeter from "@/components/LoadMeter";
 import EmptyProduction from "@/components/EmptyProduction";
-import { type Component, type MetricSample, type MonitoringEvent } from "@/lib/types";
-import { m, type T } from "@/lib/i18n";
+import { eventSeverity } from "@/lib/severity";
+import { HEALTH, toHealth, type Health } from "@/lib/health";
+import { getContext } from "@/lib/org";
+import { logError } from "@/lib/log";
+import { allPages } from "@/lib/paged";
+import { inventorySource } from "@/lib/hardware";
+import { CRIT, TYPES, canEdit, type MonitoringEvent } from "@/lib/types";
+import { deviceHardwareHref, deviceHref, INVENTORY, TOPOLOGY } from "@/lib/routes";
+import { alertHref, alertSeverity, ALERT_SEVERITY } from "@/lib/alerts";
+import { relativeTime } from "@/lib/monitoring-status";
+import {
+  ASSET_CLASSES, EXPLORER_SORTS, assetClass, metricsSince, explorerHref, parseExplorerParams, sortAssets, summarizeClasses,
+  type ExplorerAsset, type ExplorerParams, type ExplorerSort,
+} from "@/lib/explorer";
+import type { T } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 
+/**
+ * Infrastructuurverkenner (Redesign 3.0, ADR 0030). Drie kolommen: klassen, apparaten en het detailpaneel van het
+ * gekozen apparaat. Alles staat in de URL (klasse, status, zoeken, sortering, apparaat), dus elke weergave is te delen
+ * en werkt zonder JavaScript. De volledige inventaris met toevoegen, import en export blijft op /infrastructure/environment.
+ */
+
+type DeviceRow = { id: string; name: string; type: string; health: string | null; health_rank: number | null; ip_address: unknown; location: string | null };
+type Detail = DeviceRow & {
+  hostname: string | null; criticality: string; owner_name: string | null; os_or_version: string | null; vendor: string | null; model: string | null;
+  heartbeat_at: string | null; monitoring_source: string; is_outdated: boolean; department: string | null; description: string | null;
+};
+type AlertRow = { id: string; component_id: string; severity: string; title: string; opened_at: string; status: string };
+type Latest = { component_id: string; metric: string; value: number | string; recorded_at: string };
 type Scan = { id: string; component_id: string; source: string; software_count: number; scanned_at: string };
-type ComponentSummary = Pick<Component, "id" | "name" | "type">;
 
-function Stat({ label, value, href, note, tone = "" }: { label: string; value: number | string; href: string; note: string; tone?: "" | "critical" | "warning" }) {
-  return (
-    <Link href={href} className={`stat-card ${tone}`}>
-      <div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div>
-    </Link>
-  );
-}
-
+/** Zoveel rijen toont de lijst; daarboven verwijst hij naar de inventaris met paginering. */
+const LIST_LIMIT = 400;
 const TZ = "Europe/Amsterdam";
-const clock = (t: T, value: string) => t.time(value, { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-const day = (t: T, value: string) => t.date(value, { day: "numeric", month: "short", timeZone: TZ });
-const when = (t: T, value: string) => new Date(value).toDateString() === new Date().toDateString() ? clock(t, value) : day(t, value);
-const pct = (t: T, value: number) => `${t.num(value, { maximumFractionDigits: 1 })}%`;
+const when = (t: T, value: string) => new Date(value).toDateString() === new Date().toDateString()
+  ? t.time(value, { hour: "2-digit", minute: "2-digit", timeZone: TZ })
+  : t.date(value, { day: "numeric", month: "short", timeZone: TZ });
+const HEALTH_ORDER = Object.keys(HEALTH) as Health[];
+const fail = async (where: string, error: unknown, t: T) => { await logError(where, error); throw new Error(t("De infrastructuur kon niet worden geladen.")); };
 
-/** Een smalle meter: de waarde als balk tot 100%, oranje vanaf 80, rood vanaf 90. Het getal staat ernaast. */
-function Meter({ value, t }: { value: number | undefined; t: T }) {
-  if (value === undefined) return <span className="text-mu">—</span>;
-  const tone = value >= 90 ? "var(--da)" : value >= 80 ? "var(--wa)" : "var(--chart-1)";
-  return <span className="meter"><span className="meter-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: tone }} /></span><span className="mono">{pct(t, value)}</span></span>;
+export default async function InfrastructureExplorer({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = parseExplorerParams(await searchParams);
+  const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
+
+  const since = metricsSince();
+  const [devices, alerts, latest, software, hardware, connections, agents] = await Promise.all([
+    allPages((a, b) => supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location").eq("org_id", orgId).order("name").order("id").range(a, b)),
+    allPages((a, b) => supabase.from("alerts").select("id,component_id,severity,title,opened_at,status").eq("org_id", orgId)
+      .neq("status", "resolved").is("suppressed_reason", null).order("severity").order("opened_at", { ascending: false }).order("id").range(a, b)),
+    allPages((a, b) => supabase.rpc("topology_metric_latest", { p_org: orgId, p_since: since }).in("metric", ["cpu_percent", "memory_percent"])
+      .order("component_id").order("metric").range(a, b), 40_000),
+    supabase.from("software_inventory").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+    supabase.from("hardware_inventory").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+    supabase.from("topology_connections").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+    supabase.rpc("agent_overview", { p_org: orgId }),
+  ]);
+  for (const [where, error] of [["devices", devices.error], ["alerts", alerts.error], ["software", software.error], ["hardware", hardware.error], ["connections", connections.error], ["agents", agents.error]] as const) {
+    if (error) await fail(`infrastructure.${where}_failed`, error, t);
+  }
+  // Metingen zijn aanvullend: ontbreken ze, dan staat er een streepje en geen fout.
+  if (latest.error) await logError("infrastructure.metrics_failed", latest.error);
+
+  const load = new Map<string, { cpu?: number; memory?: number; at?: string }>();
+  for (const row of (latest.error ? [] : latest.data) as Latest[]) {
+    const entry = load.get(row.component_id) ?? {};
+    if (row.metric === "cpu_percent") entry.cpu = Number(row.value);
+    if (row.metric === "memory_percent") entry.memory = Number(row.value);
+    if (!entry.at || row.recorded_at > entry.at) entry.at = row.recorded_at;
+    load.set(row.component_id, entry);
+  }
+  const openAlerts = alerts.data as AlertRow[];
+  const alertsByDevice = new Map<string, AlertRow[]>();
+  for (const alert of openAlerts) alertsByDevice.set(alert.component_id, [...(alertsByDevice.get(alert.component_id) ?? []), alert]);
+
+  const assets: ExplorerAsset[] = (devices.data as DeviceRow[]).map((row) => {
+    const own = alertsByDevice.get(row.id) ?? [];
+    return {
+      id: row.id, name: row.name, type: row.type, health: toHealth(row.health), healthRank: row.health_rank ?? 99,
+      ip: row.ip_address ? String(row.ip_address) : null, location: row.location,
+      cpu: load.get(row.id)?.cpu, memory: load.get(row.id)?.memory,
+      alerts: own.length, critical: own.filter((alert) => alert.severity === "critical").length,
+    };
+  });
+  const classes = summarizeClasses(assets);
+  const health = Object.fromEntries(HEALTH_ORDER.map((key) => [key, assets.filter((asset) => asset.health === key).length])) as Record<Health, number>;
+  const needle = params.q.toLowerCase();
+  const visible = sortAssets(assets.filter((asset) => (!params.klasse || assetClass(asset.type) === params.klasse)
+    && (!params.status || asset.health === params.status)
+    && (!needle || `${asset.name} ${asset.ip ?? ""} ${asset.location ?? ""}`.toLowerCase().includes(needle))), params.sort);
+  const shown = visible.slice(0, LIST_LIMIT);
+  const filtered = !!(params.klasse || params.status || params.q);
+
+  const selected = params.asset ? await loadDetail(params.asset) : null;
+  // Zonder gekozen apparaat laat het paneel de omgeving zien: de laatste gebeurtenissen en inventarisaties.
+  const activity = selected ? null : await loadActivity();
+
+  async function loadDetail(id: string) {
+    const [device, events, softwareCount, hardwareCount, linkCount] = await Promise.all([
+      supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location,hostname,criticality,owner_name,os_or_version,vendor,model,heartbeat_at,monitoring_source,is_outdated,department,description")
+        .eq("org_id", orgId).eq("id", id).maybeSingle(),
+      supabase.from("infrastructure_events").select("id,component_id,event_type,severity,message,source,created_at").eq("org_id", orgId).eq("component_id", id)
+        .order("created_at", { ascending: false }).limit(6),
+      supabase.from("software_inventory").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("component_id", id),
+      supabase.from("hardware_inventory").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("component_id", id),
+      supabase.from("topology_connections").select("id", { count: "exact", head: true }).eq("org_id", orgId).or(`source_component_id.eq.${id},target_component_id.eq.${id}`),
+    ]);
+    const error = device.error ?? events.error ?? softwareCount.error ?? hardwareCount.error ?? linkCount.error;
+    if (error) await fail("infrastructure.detail_failed", error, t);
+    if (!device.data) return { missing: true as const };
+    return {
+      missing: false as const, device: device.data as unknown as Detail, events: (events.data ?? []) as MonitoringEvent[],
+      software: softwareCount.count ?? 0, hardware: hardwareCount.count ?? 0, links: linkCount.count ?? 0,
+    };
+  }
+  async function loadActivity() {
+    const [events, scans] = await Promise.all([
+      supabase.from("infrastructure_events").select("id,component_id,event_type,severity,message,source,created_at").eq("org_id", orgId)
+        .not("component_id", "is", null).order("created_at", { ascending: false }).limit(8),
+      supabase.from("inventory_scans").select("id,component_id,source,software_count,scanned_at").eq("org_id", orgId).order("scanned_at", { ascending: false }).limit(5),
+    ]);
+    if (events.error ?? scans.error) await fail("infrastructure.activity_failed", events.error ?? scans.error, t);
+    return { events: (events.data ?? []) as MonitoringEvent[], scans: (scans.data ?? []) as Scan[] };
+  }
+
+  const names = new Map(assets.map((asset) => [asset.id, asset.name]));
+  const href = (change: Partial<ExplorerParams>) => explorerHref(params, change);
+  const groups = params.klasse
+    ? [{ key: params.klasse, label: ASSET_CLASSES.find((item) => item.key === params.klasse)!.label, rows: shown }]
+    : ASSET_CLASSES.map((item) => ({ key: item.key, label: item.label, rows: shown.filter((asset) => assetClass(asset.type) === item.key) })).filter((group) => group.rows.length);
+  const columns = 6;
+
+  // Een lege productieomgeving krijgt alleen de uitleg; een verkenner met lege kolommen zegt niets.
+  if (environment === "production" && assets.length === 0) return <EmptyProduction role={role} />;
+
+  return <div className="space-y-4">
+
+    <section className="explorer-ribbon" aria-labelledby="omgeving-kop">
+      <div className="ribbon-state">
+        <h2 id="omgeving-kop" className="sr-only">{t("Toestand van de omgeving")}</h2>
+        <p className="ribbon-total"><Link href={INVENTORY}><b>{assets.length}</b> {t.plural(assets.length, "apparaat", "apparaten")}</Link></p>
+        <p className="ribbon-note">{environment === "demo" ? t("Fictieve demo-inventaris met gesimuleerde metingen.") : t("Een apparaat telt pas als online wanneer dat is gemeten.")}</p>
+      </div>
+      <div className="ribbon-health">
+        <div className="ribbon-bar" role="img" aria-label={HEALTH_ORDER.filter((key) => health[key]).map((key) => `${health[key]} ${t(HEALTH[key].label).toLowerCase()}`).join(", ") || t("Geen apparaten")}>
+          {HEALTH_ORDER.map((key) => health[key] ? <i key={key} className={`hb-${key}`} style={{ flexGrow: health[key] }} /> : null)}
+        </div>
+        <ul className="ribbon-legend">
+          {HEALTH_ORDER.map((key) => <li key={key}>
+            <Link href={href({ status: params.status === key ? "" : key, asset: "" })} aria-current={params.status === key ? "true" : undefined} prefetch={false}>
+              <span className={`legend-key hb-${key}`} aria-hidden="true" />{t(HEALTH[key].label)} <b>{health[key]}</b>
+            </Link>
+          </li>)}
+        </ul>
+      </div>
+      <dl className="ribbon-readings">
+        <div><dt>{t("Open alerts")}</dt><dd><Link href="/alerts" className={openAlerts.some((alert) => alert.severity === "critical") ? "is-critical" : openAlerts.length ? "is-warning" : ""}>{openAlerts.length}</Link></dd></div>
+        <div><dt>{t("Agents")}</dt><dd><Link href="/infrastructure/discovery">{agents.data?.length ?? 0}</Link></dd></div>
+        <div><dt>{t("Hardware")}</dt><dd><Link href={`${INVENTORY}?hardware=1`}>{hardware.count ?? 0}</Link></dd></div>
+        <div><dt>{t("Software")}</dt><dd><Link href="/infrastructure/software">{software.count ?? 0}</Link></dd></div>
+        <div><dt>{t("Verbindingen")}</dt><dd><Link href="/infrastructure/network">{connections.count ?? 0}</Link></dd></div>
+      </dl>
+    </section>
+
+    <div className={`explorer${selected ? " has-selection" : ""}`}>
+      <nav className="class-rail" aria-label={t("Klassen")}>
+        <p className="rail-title">{t("Klassen")}</p>
+        <ul>
+          <li><Link href={href({ klasse: "", asset: "" })} aria-current={!params.klasse ? "page" : undefined} prefetch={false}>
+            <span className="rail-name">{t("Alle infrastructuur")}</span><span className="rail-count">{assets.length}</span>
+          </Link></li>
+          {classes.map((item) => <li key={item.key}>
+            <Link href={href({ klasse: item.key, asset: "" })} aria-current={params.klasse === item.key ? "page" : undefined} prefetch={false} className={item.total ? undefined : "is-empty"}>
+              <span className="rail-name">{t(item.label)}</span>
+              <span className="rail-count">{item.total}</span>
+              {item.total > 0 && <span className="rail-health" aria-hidden="true">{HEALTH_ORDER.map((key) => item.health[key] ? <i key={key} className={`hb-${key}`} style={{ flexGrow: item.health[key] }} /> : null)}</span>}
+              {item.alerts > 0 && <span className="rail-alerts">{t.plural(item.alerts, "1 alert", "{n} alerts")}</span>}
+            </Link>
+          </li>)}
+        </ul>
+      </nav>
+
+      <section className="asset-browser" aria-labelledby="apparaten-kop">
+        <div className="browser-head">
+          <h2 id="apparaten-kop">{params.klasse ? t(ASSET_CLASSES.find((item) => item.key === params.klasse)!.label) : t("Alle infrastructuur")}<span className="count">{visible.length}</span></h2>
+          <form method="get" action="/infrastructure" className="browser-tools" role="search" aria-label={t("Apparaten filteren")}>
+            {params.klasse && <input type="hidden" name="klasse" value={params.klasse} />}
+            {params.status && <input type="hidden" name="status" value={params.status} />}
+            <input name="q" defaultValue={params.q} maxLength={100} placeholder={t("Naam, IP-adres of locatie")} className="input" aria-label={t("Zoek apparaat")} />
+            <select name="sort" defaultValue={params.sort} className="input w-auto" aria-label={t("Sorteren op")}>
+              {(Object.keys(EXPLORER_SORTS) as ExplorerSort[]).map((key) => <option key={key} value={key}>{t(EXPLORER_SORTS[key])}</option>)}
+            </select>
+            <button className="btn">{t("Toon")}</button>
+            {filtered && <Link href={explorerHref({ klasse: "", status: "", q: "", sort: params.sort, asset: "" })} className="btn" prefetch={false}>{t("Wissen")}</Link>}
+          </form>
+        </div>
+        {params.status && <p className="browser-filter">{t("Alleen met status {status}.", { status: t(HEALTH[params.status].label).toLowerCase() })} <Link href={href({ status: "", asset: "" })} prefetch={false}>{t("Toon alle statussen")}</Link></p>}
+        <div className="queue-scroll browser-scroll" tabIndex={0} role="region" aria-label={t("Apparatenlijst")}>
+          <table className="data-table asset-table">
+            <thead><tr>
+              <th scope="col">{t("Status")}</th><th scope="col">{t("Apparaat")}</th><th scope="col" className="hide-sm">{t("IP-adres")}</th>
+              <th scope="col" className="hide-md">{t("Locatie")}</th><th scope="col" className="hide-sm">{t("Belasting")}</th><th scope="col" className="num">{t("Alerts")}</th>
+            </tr></thead>
+            {groups.map((group) => <tbody key={group.key}>
+              {!params.klasse && <tr className="group-row"><th scope="colgroup" colSpan={columns}>{t(group.label)}<span className="count">{group.rows.length}</span></th></tr>}
+              {group.rows.map((asset) => {
+                const current = params.asset === asset.id;
+                const sev = asset.health === "offline" || asset.critical ? "critical" : asset.health === "unknown" || asset.alerts ? "warning" : undefined;
+                return <tr key={asset.id} data-sev={sev} aria-current={current ? "true" : undefined} className={current ? "is-selected" : undefined}>
+                  <td><HealthStatus health={asset.health} /></td>
+                  <td><Link href={href({ asset: current ? "" : asset.id })} prefetch={false} className="asset-name">{asset.name}</Link><span className="sub">{TYPES[asset.type] ? t(TYPES[asset.type]) : asset.type}</span></td>
+                  <td className="hide-sm mono">{asset.ip ?? <span className="text-mu">—</span>}</td>
+                  <td className="hide-md">{asset.location ?? <span className="text-mu">—</span>}</td>
+                  <td className="hide-sm"><span className="load-pair"><LoadMeter value={asset.cpu} t={t} label="CPU" compact /><LoadMeter value={asset.memory} t={t} label="MEM" compact /></span></td>
+                  <td className="num mono">{asset.alerts ? <span className={asset.critical ? "alert-count is-critical" : "alert-count"}>{asset.alerts}</span> : <span className="text-mu">0</span>}</td>
+                </tr>;
+              })}
+            </tbody>)}
+            {!shown.length && <tbody><tr><td colSpan={columns} className="text-mu">{assets.length ? t("Geen apparaten gevonden met deze filters.") : t("Er staan nog geen apparaten in deze omgeving.")}</td></tr></tbody>}
+          </table>
+        </div>
+        {visible.length > shown.length && <p className="browser-foot">{t("De lijst toont de eerste {n}. Verfijn de filters of open de volledige inventaris.", { n: LIST_LIMIT })} <Link href={INVENTORY}>{t("Inventaris")}</Link></p>}
+      </section>
+
+      <aside className="inspector" aria-labelledby="inspector-kop">
+        {selected?.missing === false ? <AssetInspector detail={selected} alerts={alertsByDevice.get(selected.device.id) ?? []} load={load.get(selected.device.id)} close={href({ asset: "" })} editor={canEdit(role)} t={t} />
+          : selected?.missing ? <div className="inspector-body">
+            <h2 id="inspector-kop">{t("Apparaat niet gevonden")}</h2>
+            <p className="text-sm text-mu">{t("Dit apparaat bestaat niet (meer) in deze omgeving.")}</p>
+            <Link href={href({ asset: "" })} className="btn" prefetch={false}>{t("Sluiten")}</Link>
+          </div>
+          : <div className="inspector-body is-idle">
+            <h2 id="inspector-kop">{t("Omgeving")}</h2>
+            <p className="text-sm text-mu">{t("Kies een apparaat in de lijst voor status, belasting, alerts en gebeurtenissen.")}</p>
+            <h3 className="inspector-section">{t("Recente gebeurtenissen")}</h3>
+            {activity?.events.length ? <ul className="feed is-compact">{activity.events.map((event) => <li key={event.id}>
+              <time dateTime={event.created_at}>{when(t, event.created_at)}</time>
+              <span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span>
+              <span>{event.component_id ? <Link href={href({ asset: event.component_id })} prefetch={false}>{event.message}</Link> : event.message}<small>{event.component_id ? names.get(event.component_id) ?? t("Apparaat") : t("Infrastructuur")}</small></span>
+            </li>)}</ul> : <p className="text-sm text-mu">{t("Er zijn nog geen infrastructuurgebeurtenissen.")}</p>}
+            <h3 className="inspector-section">{t("Laatste inventarisaties")}</h3>
+            {activity?.scans.length ? <ul className="feed is-compact">{activity.scans.map((scan) => <li key={scan.id}>
+              <time dateTime={scan.scanned_at}>{when(t, scan.scanned_at)}</time>
+              <span className="node"><Status severity="info" label={null} /></span>
+              <span><Link href={href({ asset: scan.component_id })} prefetch={false}>{names.get(scan.component_id) ?? t("Apparaat")}</Link><small>{t("{n} software-items", { n: scan.software_count })} · {t(inventorySource(scan.source))}</small></span>
+            </li>)}</ul> : <p className="text-sm text-mu">{t("Er zijn nog geen inventarisaties opgeslagen.")}</p>}
+            <p className="inspector-links"><Link href="/infrastructure/history">{t("Volledige geschiedenis")}</Link><Link href="/infrastructure/monitoring">{t("Monitoring")}</Link></p>
+          </div>}
+      </aside>
+    </div>
+  </div>;
 }
 
-export default async function InfrastructureOverview() {
-  const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
-  const componentResult = await supabase.from("components")
-    .select("id,name,type", { count: "exact" })
-    .eq("org_id", orgId).order("name");
-  if (componentResult.error) throw new Error(componentResult.error.message);
-  const components = (componentResult.data ?? []) as ComponentSummary[];
-  const componentIds = components.map((item) => item.id);
+type Selected = { device: Detail; events: MonitoringEvent[]; software: number; hardware: number; links: number };
 
-  const healthCount = (health: Health) => supabase.from("device_overview").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("health", health);
-  const categories = HARDWARE_CATEGORIES.map((item) => item.value);
-  const [hardwareResults, softwareResult, agentResult, onlineResult, offlineResult, unmeasuredResult, scansResult, eventsResult, samplesResult, connectionResult] = await Promise.all([
-    Promise.all(categories.map((category) => supabase.from("hardware_inventory")
-      .select("id", { count: "exact", head: true })
-      .eq("org_id", orgId).eq("category", category))),
-    supabase.from("software_inventory").select("id", { count: "exact", head: true })
-      .eq("org_id", orgId),
-    supabase.rpc("agent_overview", { p_org: orgId }),
-    healthCount("online"), healthCount("offline"), healthCount("unmeasured"),
-    componentIds.length
-      ? supabase.from("inventory_scans").select("id, component_id, source, software_count, scanned_at")
-          .eq("org_id", orgId).order("scanned_at", { ascending: false }).limit(8)
-      : Promise.resolve({ data: [], error: null }),
-    componentIds.length
-      ? supabase.from("infrastructure_events").select("id, component_id, event_type, severity, message, source, created_at")
-          .eq("org_id", orgId).not("component_id", "is", null).order("created_at", { ascending: false }).limit(8)
-      : Promise.resolve({ data: [], error: null }),
-    componentIds.length
-      ? supabase.from("metric_samples").select("id, component_id, metric, value, unit, source, recorded_at")
-          .eq("org_id", orgId).order("recorded_at", { ascending: false }).limit(1000)
-      : Promise.resolve({ data: [], error: null }),
-    componentIds.length
-      ? supabase.from("topology_connections").select("id", { count: "exact", head: true })
-          .eq("org_id", orgId)
-      : Promise.resolve({ count: 0, error: null }),
-  ]);
-  for (const result of hardwareResults) if (result.error) throw new Error(result.error.message);
-  if (softwareResult.error) throw new Error(softwareResult.error.message);
-  if (agentResult.error) throw new Error(agentResult.error.message);
-  if (onlineResult.error) throw new Error(onlineResult.error.message);
-  if (scansResult.error) throw new Error(scansResult.error.message);
-  if (eventsResult.error) throw new Error(eventsResult.error.message);
-  if (samplesResult.error) throw new Error(samplesResult.error.message);
-  if (connectionResult.error) throw new Error(connectionResult.error.message);
-  if (unmeasuredResult.error) throw new Error(unmeasuredResult.error.message);
-  if (offlineResult.error) throw new Error(offlineResult.error.message);
-
-  const hardwareCounts = new Map(categories.map((category, index) => [category, hardwareResults[index].count ?? 0]));
-  const hardwareTotal = [...hardwareCounts.values()].reduce((sum, count) => sum + count, 0);
-  const componentNames = Object.fromEntries(components.map((item) => [item.id, item.name]));
-  const scans = ((scansResult.data ?? []) as Scan[]).slice(0, 6);
-  const events = (eventsResult.data ?? []) as MonitoringEvent[];
-  const warningCount = events.filter((event) => event.severity === "warning" || event.severity === "critical").length;
-  const samples = (samplesResult.data ?? []) as MetricSample[];
-  // Laatste CPU- en geheugenmeting per apparaat (de metingen staan nieuwste eerst), de drukste bovenaan.
-  const latest = new Map<string, { cpu?: number; memory?: number; at: string }>();
-  for (const sample of samples) {
-    if (sample.metric !== "cpu_percent" && sample.metric !== "memory_percent") continue;
-    const entry = latest.get(sample.component_id) ?? { at: sample.recorded_at };
-    if (sample.metric === "cpu_percent" && entry.cpu === undefined) entry.cpu = Number(sample.value);
-    if (sample.metric === "memory_percent" && entry.memory === undefined) entry.memory = Number(sample.value);
-    latest.set(sample.component_id, entry);
-  }
-  const busiest = [...latest.entries()].filter(([id]) => componentNames[id])
-    .sort((a, b) => (b[1].cpu ?? -1) - (a[1].cpu ?? -1) || (b[1].memory ?? -1) - (a[1].memory ?? -1)).slice(0, 10);
-  const deviceCounts = [
-    [m("Servers"), hardwareCounts.get("server") ?? 0],
-    [m("Laptops en desktops"), (hardwareCounts.get("laptop") ?? 0) + (hardwareCounts.get("desktop") ?? 0)],
-    [m("Netwerkapparatuur"), ["network_switch", "router", "firewall", "access_point"].reduce((sum, category) => sum + (hardwareCounts.get(category as typeof categories[number]) ?? 0), 0)],
-    [m("Virtuele machines"), hardwareCounts.get("virtual_machine") ?? 0],
-    [m("Opslag"), hardwareCounts.get("nas") ?? 0],
-  ] as const;
-  const maxDevices = Math.max(1, ...deviceCounts.map(([, count]) => count));
-  const totalComponents = componentResult.count ?? components.length;
-
-  const offline = offlineResult.count ?? 0;
-  return (
-    <div className="space-y-6">
-      {environment === "production" && totalComponents === 0 && <EmptyProduction role={role} />}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <section aria-labelledby="inventaris-kop">
-          <div className="section-head"><h2 id="inventaris-kop">{t("Inventaris")}</h2><span className="section-meta">{t("wat is vastgelegd")}</span></div>
-          <div className="stat-grid">
-            <Stat label={t("Apparaten")} value={totalComponents} note={t("in deze omgeving")} href="/infrastructure/environment" />
-            <Stat label={t("Hardware")} value={hardwareTotal} note={t("geregistreerde onderdelen")} href="/infrastructure/environment?hardware=1" />
-            <Stat label={t("Software")} value={softwareResult.count ?? 0} note={t("installaties")} href="/infrastructure/software" />
-            <Stat label={t("Verbindingen")} value={connectionResult.count ?? 0} note={t("fysiek en logisch")} href="/infrastructure/network" />
-          </div>
-        </section>
-        <section aria-labelledby="meting-kop">
-          <div className="section-head"><h2 id="meting-kop">{t("Meting")}</h2><span className="section-meta">{environment === "demo" ? t("volgens de demodata") : t("alleen gemeten status")}</span></div>
-          <div className="stat-grid">
-            <Stat label={t("Online")} value={onlineResult.count ?? 0} note={t("gemeten")} href="/infrastructure/environment?status=online" />
-            <Stat label={t("Offline")} value={offline} note={t("gemeten")} tone={offline ? "critical" : ""} href="/infrastructure/environment?status=offline" />
-            <Stat label={t("Niet gemeten")} value={unmeasuredResult.count ?? 0} note={t("geen agent, API of collector")} href="/infrastructure/environment?status=unmeasured" />
-            <Stat label={t("Aangesloten")} value={agentResult.data?.length ?? 0} note={t("met een eigen sleutel")} href="/infrastructure/discovery" />
-            <Stat label={t("Waarschuwingen")} value={warningCount} note={t("in recente gebeurtenissen")} tone={warningCount ? "warning" : ""} href="/infrastructure/history" />
-          </div>
-        </section>
-      </div>
-      <p className="text-xs text-mu">{environment === "demo"
-        ? t("Alle cijfers komen uit de fictieve demo-inventaris en gesimuleerde metingen.")
-        : t("Alle cijfers komen uit de productie-inventaris en opgeslagen metingen; demogegevens staan in een aparte omgeving.")} {t("Een apparaat telt pas als online wanneer dat is gemeten.")}</p>
-
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section className="panel" aria-labelledby="belasting-kop">
-          <div className="panel-head"><h2 id="belasting-kop">{t("Hoogste belasting")}<span className="count">{busiest.length}</span></h2><Link href="/infrastructure/monitoring">{t("Monitoring")}</Link></div>
-          {busiest.length ? <div className="overflow-x-auto"><table className="data-table">
-            <thead><tr><th scope="col">{t("Apparaat")}</th><th scope="col">{t("CPU")}</th><th scope="col">{t("Geheugen")}</th><th scope="col" className="num hide-sm">{t("Gemeten")}</th></tr></thead>
-            <tbody>{busiest.map(([id, value]) => <tr key={id} data-sev={(value.cpu ?? 0) >= 90 || (value.memory ?? 0) >= 90 ? "critical" : (value.cpu ?? 0) >= 80 || (value.memory ?? 0) >= 80 ? "warning" : undefined}>
-              <td><Link href={`/infrastructure/environment/${id}`} className="mono">{componentNames[id]}</Link></td>
-              <td><Meter value={value.cpu} t={t} /></td>
-              <td><Meter value={value.memory} t={t} /></td>
-              <td className="num hide-sm"><time className="mono text-mu" dateTime={value.at}>{when(t, value.at)}</time></td>
-            </tr>)}</tbody>
-          </table></div> : <p className="panel-body text-sm text-mu">{t("Nog geen CPU- of geheugenmetingen.")}</p>}
-        </section>
-        <section className="panel" aria-labelledby="categorie-kop">
-          <div className="panel-head"><h2 id="categorie-kop">{t("Hardware per categorie")}</h2><Link href="/infrastructure/environment?hardware=1">{t("Hardware")}</Link></div>
-          <div className="px-4 py-1">{deviceCounts.map(([label, count]) => <div className="distribution-row" key={label}>
-            <span>{t(label)}</span><div className="distribution-track" aria-hidden="true"><i style={{ width: `${(count / maxDevices) * 100}%` }} /></div><b>{count}</b>
-          </div>)}</div>
-          <p className="border-t border-ln px-4 py-2 text-xs text-mu">{t("Servers en netwerkapparatuur zijn gegroepeerd uit de hardware-inventaris.")}</p>
-        </section>
-      </div>
-
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <section className="panel" aria-labelledby="wijzigingen-kop">
-          <div className="panel-head"><h2 id="wijzigingen-kop">{t("Recente gebeurtenissen")}</h2><Link href="/infrastructure/history">{t("Volledige geschiedenis")}</Link></div>
-          {events.length ? <ul className="feed">{events.map((event) => <li key={event.id}>
-            <time dateTime={event.created_at}>{when(t, event.created_at)}</time>
-            <span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span>
-            <span><Link href={event.component_id ? `/infrastructure/environment/${event.component_id}` : "/topology"}>{event.message}</Link><small>{event.component_id ? componentNames[event.component_id] ?? t("Apparaat") : t("Infrastructuur")}</small></span>
-          </li>)}</ul> : <p className="panel-body text-sm text-mu">{t("Er zijn nog geen infrastructuurgebeurtenissen.")}</p>}
-        </section>
-        <section className="panel" aria-labelledby="scans-kop">
-          <div className="panel-head"><h2 id="scans-kop">{t("Laatste inventarisaties")}</h2><Link href="/infrastructure/discovery">{t("Aangesloten apparaten")}</Link></div>
-          {scans.length ? <ul className="feed">{scans.map((scan) => <li key={scan.id}>
-            <time dateTime={scan.scanned_at}>{when(t, scan.scanned_at)}</time>
-            <span className="node"><Status severity="info" label={null} /></span>
-            <span><Link href={`/infrastructure/environment/${scan.component_id}`}>{componentNames[scan.component_id]}</Link><small>{t("{n} software-items", { n: scan.software_count })} · {t(inventorySource(scan.source))}</small></span>
-          </li>)}</ul> : <p className="panel-body text-sm text-mu">{t("Er zijn nog geen inventarisaties opgeslagen.")}</p>}
-        </section>
-      </div>
+/** Het detailpaneel van één apparaat: wat het is, hoe het ervoor staat, wat er open staat en waar je verder kunt. */
+function AssetInspector({ detail, alerts, load, close, editor, t }: { detail: Selected; alerts: AlertRow[]; load?: { cpu?: number; memory?: number; at?: string }; close: string; editor: boolean; t: T }) {
+  const { device } = detail;
+  const health = toHealth(device.health);
+  const klasse = ASSET_CLASSES.find((item) => item.key === assetClass(device.type))!;
+  const fact = (label: string, value: React.ReactNode, mono = false) => value ? <div><dt>{label}</dt><dd className={mono ? "mono" : undefined}>{value}</dd></div> : null;
+  return <div className="inspector-body">
+    <div className="inspector-head">
+      <p className="inspector-kicker">{t(klasse.label)} · {TYPES[device.type] ? t(TYPES[device.type]) : device.type}</p>
+      <h2 id="inspector-kop">{device.name}</h2>
+      <div className="inspector-state"><HealthStatus health={health} />{device.is_outdated && <Status severity="warning" label={t("Verouderd")} />}</div>
+      <Link href={close} className="inspector-close" prefetch={false} aria-label={t("Detailpaneel sluiten")}>×</Link>
     </div>
-  );
+    <dl className="kv is-tight">
+      {fact(t("IP-adres"), device.ip_address ? String(device.ip_address) : null, true)}
+      {fact(t("Hostnaam"), device.hostname, true)}
+      {fact(t("Locatie"), device.location)}
+      {fact(t("Eigenaar"), device.owner_name)}
+      {fact(t("Afdeling"), device.department)}
+      {fact(t("Kriticiteit"), CRIT[device.criticality] ? t(CRIT[device.criticality]) : device.criticality)}
+      {fact(t("Systeem"), device.os_or_version)}
+      {fact(t("Fabrikant en model"), [device.vendor, device.model].filter(Boolean).join(" ") || null)}
+      {fact(t("Laatste heartbeat"), device.heartbeat_at ? <time dateTime={device.heartbeat_at} title={t.dateTime(device.heartbeat_at)}>{relativeTime(device.heartbeat_at, t)}</time> : t("geen heartbeat"))}
+    </dl>
+
+    <h3 className="inspector-section">{t("Belasting")}{load?.at && <time className="section-time" dateTime={load.at}>{relativeTime(load.at, t)}</time>}</h3>
+    {load ? <div className="inspector-meters"><LoadMeter value={load.cpu} t={t} label="CPU" /><LoadMeter value={load.memory} t={t} label="MEM" /></div>
+      : <p className="text-sm text-mu">{t("Geen CPU- of geheugenmeting in de afgelopen 24 uur.")}</p>}
+
+    <h3 className="inspector-section">{t("Open alerts")}<span className="count">{alerts.length}</span></h3>
+    {alerts.length ? <ul className="inspector-alerts">{alerts.slice(0, 6).map((alert) => <li key={alert.id} data-sev={alertSeverity(alert.severity)}>
+      <Status severity={alertSeverity(alert.severity)} label={null} />
+      <Link href={`/alerts?alert=${alert.id}`}>{alert.title}</Link>
+      <time dateTime={alert.opened_at}>{relativeTime(alert.opened_at, t)}</time>
+      <span className="sr-only">{ALERT_SEVERITY[alert.severity] ? t(ALERT_SEVERITY[alert.severity]) : alert.severity}</span>
+    </li>)}</ul> : <p className="text-sm text-mu">{t("Geen open alerts voor dit apparaat.")}</p>}
+
+    <h3 className="inspector-section">{t("Gebeurtenissen")}</h3>
+    {detail.events.length ? <ul className="feed is-compact">{detail.events.map((event) => <li key={event.id}>
+      <time dateTime={event.created_at}>{when(t, event.created_at)}</time>
+      <span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span>
+      <span>{event.message}</span>
+    </li>)}</ul> : <p className="text-sm text-mu">{t("Nog geen gebeurtenissen voor dit apparaat.")}</p>}
+
+    <h3 className="inspector-section">{t("Samenhang")}</h3>
+    <ul className="inspector-relations">
+      <li><Link href={TOPOLOGY + `?focus=${device.id}`}><b className="mono">{detail.links}</b> {t.plural(detail.links, "verbinding", "verbindingen")}</Link></li>
+      <li><Link href={deviceHardwareHref(device.id)}><b className="mono">{detail.hardware}</b> {t("hardware-onderdelen")}</Link></li>
+      <li><Link href={deviceHref(device.id)}><b className="mono">{detail.software}</b> {t("software-installaties")}</Link></li>
+    </ul>
+
+    <div className="inspector-actions">
+      <Link href={deviceHref(device.id)} className="btn btn-primary">{editor ? t("Openen en bewerken") : t("Apparaat openen")}</Link>
+      <Link href={`/alerts?q=${encodeURIComponent(device.name)}`} className="btn">{t("Alerts van dit apparaat")}</Link>
+    </div>
+  </div>;
 }
