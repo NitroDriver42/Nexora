@@ -54,11 +54,16 @@ test.describe("topologie 2.0", () => {
     await page.getByRole("button", { name: "Filters wissen" }).click();
     await expect(page).not.toHaveURL(/status=/);
 
-    // Indeling wisselen: alle knooppunten blijven, de keuze staat in de URL.
+    // Indeling wisselen: alle knooppunten blijven, de keuze staat in de URL. Boven 200 knooppunten tekent de kaart
+    // alleen wat in beeld is; het tekstoverzicht telt altijd alle knooppunten.
+    const textSummary = page.getByText(/Afhankelijkheden als tekst/);
+    const all = (await textSummary.textContent())!.trim();
     for (const [label, key] of [["Krachtgestuurd", "kracht"], ["Cirkel", "cirkel"], ["Hiërarchisch", "hierarchisch"]] as const) {
       await page.getByLabel("Indeling").selectOption({ label });
       await expect(page).toHaveURL(new RegExp(`indeling=${key}`));
-      await expect(nodes).toHaveCount(total);
+      await expect(textSummary).toHaveText(all);
+      if (total <= 200) await expect(nodes).toHaveCount(total);
+      else await expect(nodes.first()).toBeVisible();
     }
 
     // Zoeken op naam (met vertraging) en het detailpaneel.

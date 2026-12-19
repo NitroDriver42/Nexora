@@ -32,6 +32,7 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
     let due: (() => void) | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined, dueTimer: ReturnType<typeof setTimeout> | undefined;
     let alerts = initial.alerts;
+    let base: number | undefined;
 
     const applyWhenIdle = () => {
       clearTimeout(dueTimer);
@@ -39,7 +40,7 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
       if (document.hidden || isBusy(document, pointerDown, Date.now() - lastActivity)) { dueTimer = setTimeout(applyWhenIdle, 2_000); return; }
       const run = due; due = null; run();
     };
-    const schedule = () => { clearTimeout(timer); if (!stopped && !document.hidden) timer = setTimeout(poll, nextDelay(failures)); };
+    const schedule = () => { clearTimeout(timer); if (!stopped && !document.hidden) timer = setTimeout(poll, nextDelay(failures, base)); };
     async function poll() {
       try {
         // Zonder sessie stuurt de middleware door naar /login: niet volgen, maar stoppen.
@@ -48,6 +49,7 @@ export function useLive(orgId: string, initial: LiveState, t: T) {
         const state = response.ok ? parseLiveResponse(await response.json()) : null;
         if (!state) throw new Error("geen geldige stand");
         failures = 0;
+        base = state.pollMs;
         if (stopped) return;
         if (state.org !== orgId) {
           // In een ander tabblad is van omgeving gewisseld: volledig herladen, zodat er niets van de vorige blijft staan.

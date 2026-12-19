@@ -49,6 +49,7 @@ const ENTRIES: Entry[] = [
   { title: "Alertregels", href: "/alerts/rules", words: "drempels" },
   { title: "Risico's", href: "/risks", words: "bevindingen" },
   { title: "Automatisering", href: "/automation", words: "taken goedkeuren" },
+  { title: "Simulatie", href: "/simulation", words: "demo scenario storing nabootsen tempo terugzetten" },
   { title: "AI-assistent", href: "/assistant", words: "vraag" },
   { title: "Auditlog", href: "/audit", words: "wie wat wanneer" },
   { title: "Toegang", href: "/access", words: "gebruikers rollen leden" },

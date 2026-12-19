@@ -30,12 +30,12 @@ export const KINDS: Record<NodeKind, { label: Msg; source: KindSource; note?: Ms
   service: { label: m("Service"), source: "workloads", note: m("Uit geregistreerde workloads (service of proces) van een apparaat.") },
   database: { label: m("Database"), source: "components" },
   container: { label: m("Container"), source: "components" },
-  kubernetes: { label: m("Kubernetes-cluster"), source: null, note: m("Geen Kubernetes-koppeling: clusters, namespaces en pods komen nergens binnen.") },
+  kubernetes: { label: m("Kubernetes-cluster"), source: "components" },
   cloud: { label: m("Cloudresource"), source: "components" },
   storage: { label: m("Opslag"), source: "components" },
   external: { label: m("Externe dienst"), source: null, note: m("Geen eigen type; leg een externe dienst vast als cloudservice.") },
-  api_gateway: { label: m("API-gateway"), source: null, note: m("Geen eigen type of databron voor API-gateways.") },
-  load_balancer: { label: m("Load balancer"), source: null, note: m("Geen eigen type of databron voor load balancers.") },
+  api_gateway: { label: m("API-gateway"), source: "components" },
+  load_balancer: { label: m("Load balancer"), source: "components" },
   agent: { label: m("Monitoringagent"), source: "agents", note: m("Uit aangesloten agents en collectors.") },
   workstation: { label: m("Werkstation"), source: "components" },
   location: { label: m("Locatie"), source: "derived" },
@@ -48,6 +48,7 @@ const KIND_BY_TYPE: Record<string, NodeKind> = {
   application: "application", server: "physical_server", database: "database", cloud_service: "cloud", firewall: "firewall",
   network: "network_device", router: "router", switch: "switch", access_point: "access_point", storage: "storage",
   workstation: "workstation", virtual_machine: "virtual_machine", container: "container", other: "other",
+  kubernetes: "kubernetes", load_balancer: "load_balancer", api_gateway: "api_gateway",
 };
 export const kindOfType = (type: string): NodeKind => KIND_BY_TYPE[type] ?? "other";
 const KIND_BY_WORKLOAD: Record<string, NodeKind> = {
@@ -349,9 +350,9 @@ export type ViewKey = keyof typeof VIEWS;
 export const parseView = (value: string | null | undefined): ViewKey => (value && Object.hasOwn(VIEWS, value) ? value as ViewKey : "overzicht");
 
 const NETWORK_KINDS = new Set<NodeKind>(["router", "switch", "firewall", "network_device", "access_point"]);
-const INFRA_KINDS = new Set<NodeKind>(["physical_server", "virtual_machine", "storage", "container", "cloud", "router", "switch", "firewall", "network_device", "access_point", "workstation", "other", "agent"]);
-const APP_KINDS = new Set<NodeKind>(["application", "service", "database", "cloud", "container"]);
-const CLOUD_KINDS = new Set<NodeKind>(["cloud", "container", "virtual_machine", "kubernetes"]);
+const INFRA_KINDS = new Set<NodeKind>(["physical_server", "virtual_machine", "storage", "container", "cloud", "router", "switch", "firewall", "network_device", "access_point", "workstation", "other", "agent", "load_balancer", "kubernetes"]);
+const APP_KINDS = new Set<NodeKind>(["application", "service", "database", "cloud", "container", "api_gateway", "load_balancer"]);
+const CLOUD_KINDS = new Set<NodeKind>(["cloud", "container", "virtual_machine", "kubernetes", "api_gateway", "load_balancer", "database", "storage"]);
 
 export type ViewGraph = { nodes: TopoNode[]; edges: TopoEdge[] };
 

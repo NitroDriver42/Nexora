@@ -36,7 +36,9 @@ export function metricText(latest: Latest | undefined, key: MetricKey, t: T) {
   return value ? formatValue(value.value, METRIC_INFO[key].unit, t) : null;
 }
 
-const KEY_METRICS: MetricKey[] = ["cpu_percent", "memory_percent", "latency_ms", "packet_loss_percent", "network_in_mbps", "network_out_mbps", "storage_used_percent", "temperature_c"];
+// Alleen wat het apparaat meldt, verschijnt: diensten, databases en clusters hebben hun eigen meetwaarden.
+const KEY_METRICS: MetricKey[] = ["cpu_percent", "memory_percent", "latency_ms", "packet_loss_percent", "network_in_mbps", "network_out_mbps", "storage_used_percent", "temperature_c",
+  "requests_per_second", "error_rate_percent", "response_time_ms", "query_latency_ms", "cache_hit_percent", "disk_iops", "pod_count", "container_restarts"];
 
 export function NodePanel({ node, model, latest, range, refreshKey, editable, busy, onRemove, onSelect, onShowDependencies }: {
   node: TopoNode; model: TopologyModel; latest: Latest | undefined; range: TimeRange; refreshKey: number; editable: boolean; busy: boolean;

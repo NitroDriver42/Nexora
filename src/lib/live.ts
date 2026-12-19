@@ -8,14 +8,18 @@ export type LiveState = { alerts: number; critical: number; stamp: string };
 export const NO_LIVE_STATE: LiveState = { alerts: 0, critical: 0, stamp: "" };
 
 export const POLL_MS = 30_000;
+/** In de demo zet de simulatie tot elke 20 seconden een stap (ADR 0027); een open scherm vraagt dan vaker. */
+export const DEMO_POLL_MS = 15_000;
 const MAX_DELAY_MS = 5 * 60_000;
 /** Na fouten steeds langer wachten, hoogstens vijf minuten. */
-export const nextDelay = (failures: number) => Math.min(POLL_MS * 2 ** Math.min(failures, 10), MAX_DELAY_MS);
+export const nextDelay = (failures: number, base = POLL_MS) => Math.min(base * 2 ** Math.min(failures, 10), MAX_DELAY_MS);
 
-export function parseLiveResponse(value: unknown): (LiveState & { org: string }) | null {
+export function parseLiveResponse(value: unknown): (LiveState & { org: string; pollMs?: number }) | null {
   if (typeof value !== "object" || value === null) return null;
-  const { org, alerts, critical, stamp } = value as Record<string, unknown>;
-  return typeof org === "string" && typeof alerts === "number" && typeof critical === "number" && typeof stamp === "string" ? { org, alerts, critical, stamp } : null;
+  const { org, alerts, critical, stamp, pollMs } = value as Record<string, unknown>;
+  if (!(typeof org === "string" && typeof alerts === "number" && typeof critical === "number" && typeof stamp === "string")) return null;
+  // Alleen een redelijke tussentijd overnemen; anders de standaard.
+  return typeof pollMs === "number" && pollMs >= 10_000 && pollMs <= POLL_MS ? { org, alerts, critical, stamp, pollMs } : { org, alerts, critical, stamp };
 }
 
 /** Voor schermlezers. Alleen bij een verandering uitgesproken. */

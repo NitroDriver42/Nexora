@@ -17,16 +17,18 @@ select public.create_demo_organization(:'org') as sandbox \gset
 select set_config('nexora.test_org', :'org', false);
 select set_config('nexora.test_sandbox', :'sandbox', false);
 reset role;
+-- Historie voorbij de laatste 3 uur vult pg_cron aan (ADR 0027); hier direct.
+select app.demo_backfill(:'sandbox');
 
 -- 1. Omvang en samenhang van de dataset (als eigenaar, zonder RLS).
 do $$
 declare v_sb uuid := current_setting('nexora.test_sandbox')::uuid; v_org uuid := current_setting('nexora.test_org')::uuid;
 begin
   assert (select count(*) from public.components where org_id = v_sb) = (select count(*) from app.demo_catalog()), 'alle catalogusapparaten staan in de demo';
-  assert (select count(*) from public.components where org_id = v_sb) between 60 and 120, '60-120 apparaten';
-  assert (select count(*) from public.locations where org_id = v_sb) = 2, 'twee locaties';
-  assert (select count(*) from public.networks where org_id = v_sb) = 8, 'acht netwerken';
-  assert (select count(distinct department) from public.components where org_id = v_sb) = 4, 'vier afdelingen';
+  assert (select count(*) from public.components where org_id = v_sb) between 200 and 300, '200-300 apparaten (ADR 0027: zes vestigingen)';
+  assert (select count(*) from public.locations where org_id = v_sb) = 6, 'zes vestigingen';
+  assert (select count(*) from public.networks where org_id = v_sb) = 20, 'twintig netwerken';
+  assert (select count(distinct department) from public.components where org_id = v_sb) = 9, 'negen afdelingen';
   assert (select count(distinct type) from public.components where org_id = v_sb) >= 10, 'gevarieerde apparaattypen';
   assert not exists (select 1 from public.components where org_id = v_sb and owner_name is null and name <> 'SRV-APP-02'), 'eigenaar per apparaat (behalve het bewuste voorbeeld)';
 
@@ -78,7 +80,7 @@ begin
   assert not exists (select 1 from public.topology_connections t join public.components a on a.id = t.source_component_id
     join public.components b on b.id = t.target_component_id
     where t.org_id = v_sb and (a.status = 'offline' or b.status = 'offline') and t.status <> 'offline'), 'verbinding naar offline apparaat is offline';
-  assert (select count(*) from public.components where org_id = v_sb and status = 'offline') = 6, 'zes offline apparaten (open storing + vermiste laptop)';
+  assert (select count(*) from public.components where org_id = v_sb and status = 'offline') = 7, 'zeven offline apparaten (open storing + twee vermiste laptops)';
 
   -- Historie: 30 dagen, getrapt.
   assert (select min(recorded_at) from public.metric_samples where org_id = v_sb) < now() - interval '29 days', '30 dagen historie';
@@ -106,9 +108,9 @@ reset role;
 do $$
 declare v_sb uuid := current_setting('nexora.test_sandbox')::uuid;
 begin
-  assert (select count(*) from public.components where org_id = v_sb) = 94, 'geen extra apparaten';
-  assert (select count(*) from public.software_inventory where org_id = v_sb) = 273, 'geen dubbele software';
-  assert (select count(*) from public.topology_connections where org_id = v_sb) = 97, 'geen dubbele verbindingen';
+  assert (select count(*) from public.components where org_id = v_sb) = 256, 'geen extra apparaten';
+  assert (select count(*) from public.software_inventory where org_id = v_sb) = 523, 'geen dubbele software';
+  assert (select count(*) from public.topology_connections where org_id = v_sb) = 302, 'geen dubbele verbindingen';
   assert (select count(*) from public.audit_log where org_id = v_sb and table_name in ('components', 'locations', 'networks'))
     = current_setting('nexora.audit_before')::bigint, 'verversen schrijft geen auditregels voor apparaten';
 end $$;
@@ -133,7 +135,7 @@ reset role;
 do $$
 declare v_old uuid := current_setting('nexora.old_sandbox')::uuid;
 begin
-  assert (select count(*) from public.components where org_id = v_old) = 94, 'oude sandbox aangevuld tot de volledige dataset';
+  assert (select count(*) from public.components where org_id = v_old) = 256, 'oude sandbox aangevuld tot de volledige dataset';
   assert (select location_id is not null and network_id is not null and ip_address is not null and department is not null
     from public.components where org_id = v_old and name = 'FW-01 (Cisco)'), 'bestaand demo-apparaat krijgt locatie en netwerk';
 end $$;
@@ -145,7 +147,7 @@ do $$
 declare v_sb uuid := current_setting('nexora.test_sandbox')::uuid; v_org uuid := current_setting('nexora.test_org')::uuid;
   v_utr uuid; v_tlb_net uuid; v_loc uuid;
 begin
-  select id into v_utr from public.locations where org_id = v_sb and name = 'Hoofdkantoor Utrecht';
+  select id into v_utr from public.locations where org_id = v_sb and name = 'Kantoor Utrecht';
   select id into v_tlb_net from public.networks where org_id = v_sb and name = 'TLB-Werkplekken';
 
   begin
@@ -186,8 +188,8 @@ select set_config('request.jwt.claim.sub', 'f3b00000-0000-4000-8000-0000000000b3
 do $$
 declare v_sb uuid := current_setting('nexora.test_sandbox')::uuid; v_org uuid := current_setting('nexora.test_org')::uuid;
 begin
-  assert (select count(*) from public.locations where org_id = v_sb) = 2, 'viewer leest demolocaties';
-  assert (select count(*) from public.networks where org_id = v_sb) = 8, 'viewer leest demonetwerken';
+  assert (select count(*) from public.locations where org_id = v_sb) = 6, 'viewer leest demolocaties';
+  assert (select count(*) from public.networks where org_id = v_sb) = 20, 'viewer leest demonetwerken';
   begin
     insert into public.locations (org_id, name) values (v_org, 'Viewer-locatie');
     raise exception 'viewer mocht een locatie toevoegen';

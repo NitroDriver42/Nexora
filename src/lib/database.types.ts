@@ -776,6 +776,140 @@ export type Database = {
           },
         ];
       };
+      demo_scenarios: {
+        Row: {
+          component_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          duration_minutes: number;
+          ends_at: string;
+          finished_at: string | null;
+          id: string;
+          intensity: number;
+          kind: string;
+          org_id: string;
+          previous_status:
+            Database["public"]["Enums"]["component_status"] | null;
+          recovery: string;
+          starts_at: string;
+          status: string;
+          stopped_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          component_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes: number;
+          ends_at: string;
+          finished_at?: string | null;
+          id?: string;
+          intensity: number;
+          kind: string;
+          org_id: string;
+          previous_status?:
+            Database["public"]["Enums"]["component_status"] | null;
+          recovery?: string;
+          starts_at: string;
+          status?: string;
+          stopped_at?: string | null;
+        };
+        Update: {
+          component_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          duration_minutes?: number;
+          ends_at?: string;
+          finished_at?: string | null;
+          id?: string;
+          intensity?: number;
+          kind?: string;
+          org_id?: string;
+          previous_status?:
+            Database["public"]["Enums"]["component_status"] | null;
+          recovery?: string;
+          starts_at?: string;
+          status?: string;
+          stopped_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demo_scenarios_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "components";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "demo_scenarios_component_id_org_id_fkey";
+            columns: ["component_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "device_overview";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "demo_scenarios_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      demo_simulations: {
+        Row: {
+          auto_paused: boolean;
+          history_anchor: string | null;
+          history_complete: boolean;
+          last_action_at: string;
+          last_tick_at: string | null;
+          last_viewed_at: string | null;
+          org_id: string;
+          speed: string;
+          started_at: string;
+          status: string;
+          ticks: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          auto_paused?: boolean;
+          history_anchor?: string | null;
+          history_complete?: boolean;
+          last_action_at?: string;
+          last_tick_at?: string | null;
+          last_viewed_at?: string | null;
+          org_id: string;
+          speed?: string;
+          started_at?: string;
+          status?: string;
+          ticks?: number;
+          updated_at?: string;
+        };
+        Update: {
+          auto_paused?: boolean;
+          history_anchor?: string | null;
+          history_complete?: boolean;
+          last_action_at?: string;
+          last_tick_at?: string | null;
+          last_viewed_at?: string | null;
+          org_id?: string;
+          speed?: string;
+          started_at?: string;
+          status?: string;
+          ticks?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "demo_simulations_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       dependencies: {
         Row: {
           component_id: string;
@@ -2810,6 +2944,31 @@ export type Database = {
         Args: { p_agent_id: string; p_org_id: string };
         Returns: string;
       };
+      demo_control: {
+        Args: { p_action: string; p_org: string; p_speed?: string };
+        Returns: Json;
+      };
+      demo_reset: {
+        Args: { p_org: string; p_scope: string };
+        Returns: undefined;
+      };
+      demo_start_scenario: {
+        Args: {
+          p_component: string;
+          p_duration_minutes: number;
+          p_intensity: number;
+          p_kind: string;
+          p_org: string;
+          p_recovery?: string;
+          p_start_in_minutes?: number;
+        };
+        Returns: string;
+      };
+      demo_stop_scenario: {
+        Args: { p_org: string; p_rollback?: boolean; p_scenario: string };
+        Returns: undefined;
+      };
+      demo_tick: { Args: { p_org: string }; Returns: Json };
       device_identity_signals: {
         Args: { p_org: string };
         Returns: {
@@ -3100,7 +3259,10 @@ export type Database = {
         | "access_point"
         | "storage"
         | "virtual_machine"
-        | "container";
+        | "container"
+        | "kubernetes"
+        | "load_balancer"
+        | "api_gateway";
       criticality: "normal" | "high" | "critical";
       member_role: "admin" | "engineer" | "viewer";
       risk_priority: "normal" | "high" | "critical";
@@ -3250,6 +3412,9 @@ export const Constants = {
         "storage",
         "virtual_machine",
         "container",
+        "kubernetes",
+        "load_balancer",
+        "api_gateway",
       ],
       criticality: ["normal", "high", "critical"],
       member_role: ["admin", "engineer", "viewer"],

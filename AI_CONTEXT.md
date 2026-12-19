@@ -327,3 +327,32 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - PostgREST geeft hoogstens 1000 rijen per verzoek (`max_rows`) en kapt stil af, ook bij functies. Een lijst die groter kan worden haal je op met `allPages` (`src/lib/paged.ts`) en een vaste volgorde (`.order(…)` op een unieke sleutel); meld het als de grens bereikt is (RISKS R3).
 - `--chart-3` is alleen voor een derde reeks bij vergelijken. Status- en grafiekkleuren niet mengen.
 - React Flow: houd `measured` en `selected` vast bij nieuwe knooppunten (`TopologyMap` neemt een nieuwe basis tijdens het renderen over, niet in een effect). Labels van lijnen gaan via de `label`-prop van `BaseEdge`, zodat de tekst in `.react-flow__edge` staat (e2e "verbroken").
+
+## 10q. Demo-simulatie (2026-12-15)
+- ADR 0027, verslag `docs/audit/2026-12-15-demo-2.md`. De motor zit in de database
+  (`20261225010000_demo_simulation.sql`); de app bedient hem via `/simulation` (`src/app/(app)/simulation/`) en
+  `src/lib/demo-simulation.ts`.
+- Eén model: `app.demo_values(org, tijdstippen[])` geeft elke demometing.
+  - Historie, stappen en terugzetten gebruiken het allemaal. Verander metingen alleen daar, niet in een tweede
+    generator.
+  - De klasse per soort (`app.demo_class`) en `deviceClass` in TypeScript moeten gelijk blijven; een unittest
+    bewaakt dat.
+- Schrijf geen per-rij PL/pgSQL-functie in een query over veel rijen. Een functie met `set search_path` wordt niet
+  ingelijnd; houd het model set-gebaseerd.
+- Elke publieke demofunctie roept eerst `app.assert_demo_org` aan. Vertrouw nooit alleen op de omgeving in de UI;
+  de server-acties controleren `environment === "demo"` als tweede slot.
+- Een nieuwe demo en "Alles terugzetten" moeten binnen 8 s.
+  - Alleen de laatste 3 uur worden synchroon geschreven.
+  - `app.demo_backfill` (pg_cron) vult de rest aan.
+  - Een SQL-test die de volledige historie nodig heeft, roept eerst `select app.demo_backfill(org)` aan (als
+    postgres).
+- De demo telt nu 256 apparaten in zes vestigingen. Utrecht heet "Kantoor Utrecht".
+  - Nieuwe soorten: `kubernetes`, `load_balancer` en `api_gateway`.
+  - Nieuwe meetwaarden: zie `METRICS` in `src/lib/topology-metrics.ts`.
+  - Vaste tellingen in tests komen uit de database, niet uit het hoofd.
+- `live_state` neemt `demo_simulations` mee in de stempel. In de demo vraagt `/api/live` om een poll per 15 s
+  (`pollMs`), en elke poll zet zo nodig een stap (`demo_tick`).
+- Opslag: na 2 uur zonder handeling pauzeert de simulatie, en `app.purge_demo_samples` dunt live punten elk uur uit.
+  Productieretentie (`purge_metric_samples`) blijft los daarvan.
+- Navigatie is niet gewijzigd. De DEMO-markering in de bovenbalk linkt naar `/simulation` en zoeken vindt
+  "Simulatie".

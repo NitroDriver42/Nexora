@@ -29,11 +29,15 @@ export default function MetricsView({ model, devices, range, refreshKey }: { mod
   const aggB = useTopologyApi<SeriesResponse>(apiUrl({ soort: "reeks", metrics: "latency_ms,packet_loss_percent,active_connections,uptime_percent" }, range), refreshKey);
   const cmpA = useTopologyApi<SeriesResponse>(ids ? apiUrl({ soort: "reeks", metrics: "cpu_percent,memory_percent,network_in_mbps,network_out_mbps", apparaten: ids }, range) : null, refreshKey);
   const cmpB = useTopologyApi<SeriesResponse>(ids ? apiUrl({ soort: "reeks", metrics: "latency_ms,packet_loss_percent,active_connections", apparaten: ids }, range) : null, refreshKey);
+  // Diensten: alleen waar die metingen bestaan (in de demo; productie heeft er geen bron voor).
+  const aggC = useTopologyApi<SeriesResponse>(apiUrl({ soort: "reeks", metrics: "error_rate_percent,requests_per_second,response_time_ms", apparaten: ids || undefined }, range), refreshKey);
   const stats = useTopologyApi<StatsResponse>(apiUrl({ soort: "statistiek", metrics: "cpu_percent,memory_percent,latency_ms,packet_loss_percent" }, range), refreshKey);
   const per = useTopologyApi<StatsResponse>(apiUrl({ soort: "statistiek", metrics: "cpu_percent,memory_percent,latency_ms,packet_loss_percent", perApparaat: "1" }, range), refreshKey);
   const perNet = useTopologyApi<StatsResponse>(apiUrl({ soort: "statistiek", metrics: "network_in_mbps,network_out_mbps", perApparaat: "1" }, range), refreshKey);
-  const failed = [aggA, aggB, cmpA, cmpB, stats, per, perNet].some((s) => s.failed);
-  const loading = [aggA, aggB, cmpA, cmpB, stats, per, perNet].some((s) => s.loading);
+  const failed = [aggA, aggB, aggC, cmpA, cmpB, stats, per, perNet].some((s) => s.failed);
+  const loading = [aggA, aggB, aggC, cmpA, cmpB, stats, per, perNet].some((s) => s.loading);
+  const serviceRows = aggC.data?.rows ?? [];
+  const hasService = (metric: string) => serviceRows.some((r) => r.metric === metric);
 
   const names = useMemo(() => new Map(devices.map((d) => [d.id, d.name])), [devices]);
   const statOf = (metric: string) => stats.data?.rows.find((r) => r.metric === metric);
@@ -79,8 +83,13 @@ export default function MetricsView({ model, devices, range, refreshKey }: { mod
       <ChartBlock note={t("Nieuwe, gesloten en mislukte verbindingen worden niet gemeten; alleen het aantal actieve verbindingen.")}>
         <MetricChart title={t("Verbindingsactiviteit")} unit="" note={scope} series={chartSeries(rows, defs("active_connections", "avg_value", null))} />
       </ChartBlock>
-      <NoSource title={t("Foutpercentage")} text={t("Er is geen bron voor fouten per service of verbinding (geen APM, tracing of loganalyse gekoppeld). Deze grafiek blijft leeg tot zo'n bron bestaat.")} />
-      <NoSource title={t("Verzoeken per seconde")} text={t("Er is geen bron voor verzoeken per service (geen APM, load balancer- of gatewaylogs gekoppeld). Aantallen, geslaagde en mislukte verzoeken worden dus niet getoond.")} />
+      {hasService("error_rate_percent")
+        ? <ChartBlock note={t("Alleen diensten die een foutpercentage melden (API-gateways, containers, applicaties).")}><MetricChart title={t("Foutpercentage")} unit="%" note={scope} series={chartSeries(serviceRows, defs("error_rate_percent"))} /></ChartBlock>
+        : <NoSource title={t("Foutpercentage")} text={t("Er is geen bron voor fouten per service of verbinding (geen APM, tracing of loganalyse gekoppeld). Deze grafiek blijft leeg tot zo'n bron bestaat.")} />}
+      {hasService("requests_per_second")
+        ? <ChartBlock note={t("Alleen diensten die verzoeken tellen (API-gateways, databases, containers, applicaties).")}><MetricChart title={t("Verzoeken per seconde")} unit="req/s" note={scope} series={chartSeries(serviceRows, defs("requests_per_second"))} /></ChartBlock>
+        : <NoSource title={t("Verzoeken per seconde")} text={t("Er is geen bron voor verzoeken per service (geen APM, load balancer- of gatewaylogs gekoppeld). Aantallen, geslaagde en mislukte verzoeken worden dus niet getoond.")} />}
+      {hasService("response_time_ms") && <ChartBlock><MetricChart title={t("Responstijd")} unit="ms" note={scope} series={chartSeries(serviceRows, defs("response_time_ms"))} /></ChartBlock>}
     </div>
     <Heatmap devices={devices} rows={[...(per.data?.rows ?? []), ...(perNet.data?.rows ?? [])]} loading={per.loading && !per.data} />
     <Distribution devices={devices} model={model} rows={perNet.data?.rows ?? []} />
