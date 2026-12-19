@@ -8,6 +8,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { savePolicy, savePreferences } from "../alerts/actions";
 import ActionForm, { ActionButton } from "@/components/ActionForm";
 import LanguageChoice from "@/components/LanguageChoice";
+import PopupChoice from "@/components/PopupChoice";
 import { currentLocale, getT } from "@/lib/i18n/server";
 
 export default async function Settings() {
@@ -66,6 +67,10 @@ export default async function Settings() {
         <section className="settings-row" aria-labelledby="taal-kop">
           <div className="settings-intro"><h2 id="taal-kop">{t("Taal")}</h2><p>{t("De taal van menu’s, knoppen en meldingen. Namen en teksten die in de inventaris zijn opgeslagen, blijven zoals ze zijn ingevoerd. Je keuze geldt op elk apparaat waarop je inlogt.")}</p></div>
           <div className="settings-body text-sm"><LanguageChoice initial={locale} /></div>
+        </section>
+        <section className="settings-row" aria-labelledby="popup-kop">
+          <div className="settings-intro"><h2 id="popup-kop">{t("Meldingen in NEXORA")}</h2><p>{t("Een pop-up rechtsonder als er een alert opengaat terwijl je NEXORA open hebt. Er gaat niets naar buiten. Deze keuze geldt voor deze browser.")}</p></div>
+          <div className="settings-body text-sm"><PopupChoice /></div>
         </section>
         <section className="settings-row">
           <div className="settings-intro"><h2 id="meldingen-kop">{t("Mijn meldingen")}</h2><p>{t("Per e-mail, voor alerts in {org}. Verzenden is nog niet ingericht: meldingen worden klaargezet en pas verstuurd zodra e-mail is gekoppeld. Vanuit de demo gaat nooit iets weg.", { org: productionOrg.name })}</p></div>
