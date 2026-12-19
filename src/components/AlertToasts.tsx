@@ -44,7 +44,7 @@ function Toast({ item, heading, onClose }: { item: AlertNews; heading: string; o
   useEffect(() => { close.current = () => onClose(item.alert); }, [item.alert, onClose]);
   const start = () => { clearTimeout(timer.current); timer.current = setTimeout(() => close.current(), VISIBLE_MS); };
   const pause = () => clearTimeout(timer.current);
-  useEffect(() => { start(); return pause; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { start(); return pause; }, []);
 
   return <div className="toast" data-sev={item.severity} onMouseEnter={pause} onMouseLeave={start} onFocus={pause} onBlur={start}>
     <div className="toast-head">
