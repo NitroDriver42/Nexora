@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import Status from "@/components/Status";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
+import { alertsQuery, orderAlerts } from "@/lib/list-queries";
 import { canEdit } from "@/lib/types";
 import { deviceHref } from "@/lib/routes";
 import { relativeTime } from "@/lib/monitoring-status";
 import {
-  ALERT_FILTERS, ALERT_PAGE_SIZE, ALERT_SEVERITY, STATE_LABEL, SUPPRESSED_LABEL,
+  ALERTS, ALERT_FILTERS, ALERT_PAGE_SIZE, ALERT_SEVERITY, STATE_LABEL, SUPPRESSED_LABEL,
   alertHref, alertSeverity, alertState, alertsHref, formatDateTime, parseAlertParams, type AlertFilter,
 } from "@/lib/alerts";
 import { acknowledgeFromList } from "./actions";
@@ -25,27 +26,11 @@ export default async function Alerts({ searchParams }: { searchParams: Promise<R
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const editor = canEdit(role);
 
-  const filtered = (filter: AlertFilter, head = false) => {
-    let query = supabase.from("alerts")
-      .select(`id,severity,title,detail,status,suppressed_reason,snoozed_until,opened_at,resolved_at,occurrences,component_id,components!alerts_component_id_org_id_fkey${params.q ? "!inner" : ""}(name)`, { count: "exact", head })
-      .eq("org_id", orgId);
-    if (filter === "actief") query = query.neq("status", "resolved").is("suppressed_reason", null);
-    if (filter === "open") query = query.eq("status", "open").is("suppressed_reason", null);
-    if (filter === "bevestigd") query = query.eq("status", "acknowledged").is("suppressed_reason", null);
-    if (filter === "onderdrukt") query = query.neq("status", "resolved").not("suppressed_reason", "is", null);
-    if (filter === "opgelost") query = query.eq("status", "resolved");
-    if (params.severity) query = query.eq("severity", params.severity);
-    if (params.q) query = query.ilike("components.name", `%${params.q.replace(/[%_\\]/g, "")}%`);
-    return query;
-  };
+  const filtered = (filter: AlertFilter, head = false) => alertsQuery(supabase, orgId, params, filter, head);
 
   const from = (params.page - 1) * ALERT_PAGE_SIZE;
-  let list = filtered(params.filter);
-  list = params.filter === "opgelost"
-    ? list.order("resolved_at", { ascending: false })
-    : list.order("severity", { ascending: true }).order("opened_at", { ascending: false });
   const [result, active, suppressed] = await Promise.all([
-    list.order("id").range(from, from + ALERT_PAGE_SIZE - 1),
+    orderAlerts(filtered(params.filter), params.filter).range(from, from + ALERT_PAGE_SIZE - 1),
     filtered("actief", true),
     filtered("onderdrukt", true),
   ]);
@@ -72,11 +57,14 @@ export default async function Alerts({ searchParams }: { searchParams: Promise<R
       {(params.q || params.severity || params.filter !== "actief") && <Link href={alertsHref({ filter: "actief", q: "", severity: "", page: 1 })} className="btn justify-center">{t("Wissen")}</Link>}
     </form>
 
+    <div className="flex flex-wrap items-center justify-between gap-3">
     <p className="text-sm text-mu" role="status">
       {t.plural(count, "1 alert", "{n} alerts")}{pages > 1 ? t(" · pagina {page} van {pages}", { page: params.page, pages }) : ""}
       {params.filter !== "actief" && <> · <Link href={alertsHref({ filter: "actief", q: "", severity: "", page: 1 })}>{t("{n} actief", { n: active.count ?? 0 })}</Link></>}
       {params.filter !== "onderdrukt" && !!suppressed.count && <> · <Link href={alertsHref({ filter: "onderdrukt", q: "", severity: "", page: 1 })}>{t("{n} onderdrukt", { n: suppressed.count })}</Link></>}
     </p>
+    <a className="btn" href={alertsHref(params, { page: 1 }).replace(ALERTS, "/api/export/alerts")} download>{t("Exporteren (CSV)")}</a>
+    </div>
     <div className="panel overflow-x-auto"><table className="data-table min-w-[760px]">
       <thead><tr>
         <th scope="col">{t("Ernst")}</th><th scope="col">{t("Probleem")}</th><th scope="col">{t("Apparaat")}</th><th scope="col">{t("Toestand")}</th>

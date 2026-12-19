@@ -30,7 +30,7 @@ export default async function Risks() {
 
   return (
     <div className="space-y-5">
-      <PageHeader section={t("Opvolging")} title={t("Risico's")} description={t("Regelrisico’s verdwijnen vanzelf zodra je de gegevens aanpast. Handmatige risico’s volg je zelf op.")} />
+      <PageHeader section={t("Opvolging")} title={t("Risico's")} description={t("Regelrisico’s verdwijnen vanzelf zodra je de gegevens aanpast. Handmatige risico’s volg je zelf op.")} actions={<a className="btn" href="/api/export/risicos" download>{t("Exporteren (CSV)")}</a>} />
       <dl className="facts is-count">
         <div><dt>{t("Kritiek, door regels")}</dt><dd className="font-mono">{byPriority("critical")}</dd></div>
         <div><dt>{t("Hoog, door regels")}</dt><dd className="font-mono">{byPriority("high")}</dd></div>

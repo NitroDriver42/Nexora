@@ -6,10 +6,11 @@ import Status, { HealthStatus } from "@/components/Status";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { getContext } from "@/lib/org";
 import { logError } from "@/lib/log";
+import { inventoryQuery } from "@/lib/list-queries";
 import { HEALTH, toHealth } from "@/lib/health";
 import { CRIT, TYPES, canEdit } from "@/lib/types";
-import { PAGE_SIZE, SORTS, ilikeTerm, inventoryHref, looksLikeIp, parseInventoryParams, type SortKey } from "@/lib/inventory";
-import { deviceHref } from "@/lib/routes";
+import { PAGE_SIZE, SORTS, inventoryHref, parseInventoryParams, type SortKey } from "@/lib/inventory";
+import { INVENTORY, deviceHref } from "@/lib/routes";
 import { addComponent, deleteComponent } from "../../actions";
 import type { Msg } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
@@ -32,36 +33,8 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const editor = canEdit(role);
 
-  // Zoeken: naam/hostname/locatie in de database; IP-adressen (type inet) en workloads via een id-lijst.
-  const extraIds: string[] = [];
-  if (params.q) {
-    const term = params.q.toLowerCase();
-    const [workloads, ips] = await Promise.all([
-      supabase.from("component_workloads").select("component_id").eq("org_id", orgId).ilike("name", `%${params.q.replace(/[%_\\]/g, "")}%`).limit(200),
-      looksLikeIp(params.q) ? supabase.from("components").select("id,ip_address").eq("org_id", orgId).not("ip_address", "is", null) : Promise.resolve({ data: [], error: null }),
-    ]);
-    for (const result of [workloads, ips]) if (result.error) await logError("inventory.search_failed", result.error);
-    extraIds.push(...(workloads.data ?? []).map((row) => row.component_id));
-    extraIds.push(...((ips.data ?? []) as { id: string; ip_address: string | null }[]).filter((row) => String(row.ip_address).toLowerCase().startsWith(term)).map((row) => row.id));
-  }
-
-  const embed = `locations!components_location_id_org_id_fkey(name),hardware_inventory${params.hardware ? "!inner" : ""}(source)`;
-  let query = supabase.from("device_overview")
-    .select(`id,name,type,health,ip_address,hostname,location,criticality,owner_name,is_outdated,${embed}`, { count: "exact" })
-    .eq("org_id", orgId);
-  if (params.type) query = query.eq("type", params.type);
-  if (params.status) query = query.eq("health", params.status);
-  if (params.location) query = query.eq("location_id", params.location);
-  if (params.q) {
-    const term = ilikeTerm(params.q);
-    const ors = [`name.ilike.${term}`, `hostname.ilike.${term}`, `location.ilike.${term}`, `owner_name.ilike.${term}`];
-    const ids = [...new Set(extraIds)].slice(0, 300);
-    if (ids.length) ors.push(`id.in.(${ids.join(",")})`);
-    query = query.or(ors.join(","));
-  }
+  const { query } = await inventoryQuery(supabase, orgId, params, "id,name,type,health,ip_address,hostname,location,criticality,owner_name,is_outdated", true);
   const from = (params.page - 1) * PAGE_SIZE;
-  query = query.order(params.sort === "status" ? "health_rank" : params.sort, { ascending: params.dir === "asc", nullsFirst: false });
-  if (params.sort !== "name") query = query.order("name");
   const [result, locationsResult, totalResult] = await Promise.all([
     query.range(from, from + PAGE_SIZE - 1),
     supabase.from("locations").select("id,name").eq("org_id", orgId).order("name"),
@@ -93,7 +66,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   return <>
     <div className="page-sub">
       <div><h2>{t("Inventaris")}</h2><p className="text-sm">{t("Alle apparaten en systemen van de organisatie. Een apparaat staat hier één keer; hardware, software en verbindingen horen erbij.")}</p></div>
-      <div className="flex gap-2"><Link className="btn" href="/topology">{t("Topologie")}</Link>{editor && <Link className="btn" href="/infrastructure/discovery#handmatig">{t("Hardware registreren")}</Link>}</div>
+      <div className="flex flex-wrap gap-2"><Link className="btn" href="/topology">{t("Topologie")}</Link><a className="btn" href={inventoryHref({ ...params, page: 1 }).replace(INVENTORY, "/api/export/inventaris")} download>{t("Exporteren (CSV)")}</a>{editor && <Link className="btn" href={`${INVENTORY}/import`}>{t("Importeren (CSV)")}</Link>}{editor && <Link className="btn" href="/infrastructure/discovery#handmatig">{t("Hardware registreren")}</Link>}</div>
     </div>
     {environment === "production" && !total && <EmptyProduction role={role} />}
     {editor && <details className="panel mb-3">

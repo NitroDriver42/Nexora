@@ -361,3 +361,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - ADR 0028. Een nieuwe drempelregel: voeg het type toe aan de check `alert_rules_rule_type_check` en de drempelcheck, aan de drempeltak van `app.alert_signals` (meetwaarde en eenheid), aan `app.add_default_alert_rules` en aan `RULE_TYPES` (`src/lib/alerts.ts`, met `default`, `step` en `unit`).
 - Nieuwe standaardregels of automatiseringen komen in productie **uit** (`enabled = false`), tenzij de gebruiker anders vraagt; in de demo aan.
 - Automatisering bij alerts: trigger `alert_<regeltype>`, gestart door `app.automation_alert_opened` (na openen, heropenen of opheffen van onderdrukking). Acties leggen alleen een opvolgrisico vast (`rule_key automation_*`); nooit een externe actie.
+
+## 10s. CSV-export en -import (2026-12-19)
+- ADR 0029. Export: `src/app/api/export/[kind]/route.ts`; opmaak en injectiebescherming in `src/lib/csv.ts` (altijd `toCsv`, nooit zelf cellen samenvoegen). Een nieuwe lijstexport gebruikt dezelfde zoekvraag als de pagina (`src/lib/list-queries.ts`).
+- Import: `planDeviceImport` (`src/lib/device-import.ts`) is puur en bepaalt wat er gebeurt; `public.import_components` (security invoker) voert het in één transactie uit. Lege cellen veranderen niets, nooit verwijderen; bij opslaan wordt het plan opnieuw berekend.

@@ -235,6 +235,12 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - Met de hand: `/simulation` in Licht, Donker en Vista op 1440, 1024 en 390 px. Start een scenario en kijk in
   Topologie › Metingen, Monitoring en Alerts of het binnen een paar minuten zichtbaar is.
 
+## CSV-export en -import (ADR 0029)
+- `supabase/tests/import_smoke.sql` (ook in CI): een viewer mag niet importeren; een engineer voegt toe en werkt bij, alleen genoemde kolommen veranderen en er verdwijnt niets; standaardwaarden; alles of niets bij een fout; dubbele naam, apparaat van een andere organisatie en een andere organisatie als doel worden geweigerd; meer dan 1.000 rijen of geen lijst geweigerd; een import in de demo blijft demo; anon mag niet; de auditlog legt het vast.
+- `tests/csv.test.ts`: aanhalingstekens, CSV-injectie, BOM en CRLF, scheidingsteken per taal, terug te lezen wat geschreven is, Nederlandse tijd, bestandsnaam met demo, en de importplanning (nieuw, bijwerken, ongewijzigd, fouten, Engelse koppen, locaties, export terug als import, grenzen).
+- `e2e/export-import.spec.ts`: export met filter en formule-escape, knoppen, voorbeeld met fouten (geen opslaan), import na bevestigen, Engelse export met komma's, toegankelijkheid; een viewer kan exporteren maar niet importeren en krijgt geen auditlog; zonder sessie 401.
+- `e2e/leak.spec.ts`: de vier exports in productie en demo bevatten nooit gegevens van de andere kant.
+
 ## Alerts voor netwerk en diensten, automatisering bij alerts (ADR 0028)
 - `supabase/tests/alert_automation_smoke.sql` (ook in CI):
   - **Productie**: twaalf standaardregels; de vier nieuwe en de acht alertautomatiseringen staan uit. Drempels buiten de grenzen worden geweigerd.

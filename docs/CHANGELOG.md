@@ -1,5 +1,19 @@
 # Changelog
 
+## CSV-export en -import (Fase 8c, 2026-12-19)
+Migratie `supabase/migrations/20261227000000_import_components.sql` (één functie; geen tabellen of gegevens gewijzigd). Besluit: ADR 0029.
+- **Exporteren (CSV)** op de inventaris, alerts, risico's en auditlog (`/api/export/…`).
+  - Met dezelfde filters als de lijst, zonder paginering (tot 20.000 rijen).
+  - Nederlands met `;`, Engels met `,`; UTF-8 met BOM, zodat Excel accenten goed toont.
+  - Formules in cellen worden onschadelijk gemaakt (CSV-injectie).
+  - Een export uit de demo heet `nexora-demo-…csv` en bevat alleen demogegevens. De auditlog alleen voor beheerders en engineers.
+- **Importeren (CSV)** van apparaten (`/infrastructure/environment/import`, beheerders en engineers).
+  - Eerst een voorbeeld: nieuw, bijwerken, ongewijzigd en fouten per rij. Pas na "Importeren" wordt opgeslagen, in één transactie.
+  - Herkenning aan de naam; lege cellen veranderen niets; er wordt nooit iets verwijderd.
+  - Nederlandse en Engelse koppen; een export van de inventaris kan terug als import. Voorbeeldbestand te downloaden.
+- **Code**: de zoekvragen van de inventaris en de alertlijst staan nu in `src/lib/list-queries.ts`, gedeeld door pagina en export.
+- **Tests**: `tests/csv.test.ts`, `supabase/tests/import_smoke.sql` (in CI), `e2e/export-import.spec.ts`; de lektest controleert ook de exports, de taaltest ook de importpagina.
+
 ## Alerts voor netwerk en diensten, automatisering bij alerts (2026-12-19)
 Migratie `supabase/migrations/20261226000000_alert_types_and_automations.sql` (checks, functies, een trigger en standaardregels; geen bestaande gegevens gewijzigd). Besluit: ADR 0028.
 - **Vier nieuwe alertregels**: hoge latentie, pakketverlies, hoog foutpercentage en trage responstijd. Het zijn drempelregels zoals CPU en geheugen, met ms of % in de tekst.
