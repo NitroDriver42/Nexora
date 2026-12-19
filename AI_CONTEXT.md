@@ -365,3 +365,6 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 ## 10s. CSV-export en -import (2026-12-19)
 - ADR 0029. Export: `src/app/api/export/[kind]/route.ts`; opmaak en injectiebescherming in `src/lib/csv.ts` (altijd `toCsv`, nooit zelf cellen samenvoegen). Een nieuwe lijstexport gebruikt dezelfde zoekvraag als de pagina (`src/lib/list-queries.ts`).
 - Import: `planDeviceImport` (`src/lib/device-import.ts`) is puur en bepaalt wat er gebeurt; `public.import_components` (security invoker) voert het in één transactie uit. Lege cellen veranderen niets, nooit verwijderen; bij opslaan wordt het plan opnieuw berekend.
+
+## 10t. Meldingen in de app (2026-12-19)
+- ADR 0031. Cursor = laatste `alert_activity.id`; `/api/live?na=<cursor>` geeft nieuwe alerts (`src/lib/live-server.ts`). Pop-ups in `src/components/AlertToasts.tsx` via een portal (niet binnen de zijbalk renderen: Vista heeft daar een backdrop-filter). Instelling per browser in localStorage (`POPUP_KEY`). Nooit iets naar buiten sturen (8b geparkeerd).

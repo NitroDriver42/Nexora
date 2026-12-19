@@ -235,6 +235,10 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - Met de hand: `/simulation` in Licht, Donker en Vista op 1440, 1024 en 390 px. Start een scenario en kijk in
   Topologie › Metingen, Monitoring en Alerts of het binnen een paar minuten zichtbaar is.
 
+## Meldingen in de app (ADR 0031)
+- `tests/live.test.ts`: cursor en meldingen uit het antwoord van `/api/live` (ongeldige weg, hoogstens vijf, tekst begrensd), alleen cijfers als cursor, de instelling (alles, alleen kritiek, uit) en elke alert één keer.
+- `e2e/alert-popups.spec.ts`: een alert die na het laden opengaat, geeft een pop-up (toegankelijk); "Bekijken" opent de alert; na herladen geen melding voor een bestaande alert; met "Uit" geen pop-up maar wel het aantal bij Alerts. Duurt tot enkele minuten (evaluatie elke minuut).
+
 ## CSV-export en -import (ADR 0029)
 - `supabase/tests/import_smoke.sql` (ook in CI): een viewer mag niet importeren; een engineer voegt toe en werkt bij, alleen genoemde kolommen veranderen en er verdwijnt niets; standaardwaarden; alles of niets bij een fout; dubbele naam, apparaat van een andere organisatie en een andere organisatie als doel worden geweigerd; meer dan 1.000 rijen of geen lijst geweigerd; een import in de demo blijft demo; anon mag niet; de auditlog legt het vast.
 - `tests/csv.test.ts`: aanhalingstekens, CSV-injectie, BOM en CRLF, scheidingsteken per taal, terug te lezen wat geschreven is, Nederlandse tijd, bestandsnaam met demo, en de importplanning (nieuw, bijwerken, ongewijzigd, fouten, Engelse koppen, locaties, export terug als import, grenzen).

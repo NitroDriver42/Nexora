@@ -232,6 +232,20 @@ tr[data-sev="critical"] { --rail:var(--da); } tr[data-sev="warning"] { --rail:va
 .env-option.is-current { background:var(--acs); color:var(--ac); }
 .env-option.is-demo.is-current { background:var(--demos); color:var(--demo); }
 .switch-notice { border:1px solid var(--ln); border-left:3px solid var(--ac); border-radius:var(--r-md); background:var(--sf); color:var(--ink); margin:0 0 1rem; padding:.6rem .8rem; }
+/* Meldingen in de app bij een nieuwe alert (ADR 0031): rechtsonder, een gewoon paneel met de ernst als rand links. */
+.toast-stack { position:fixed; right:1rem; bottom:1rem; z-index:60; display:flex; flex-direction:column; align-items:flex-end; gap:.5rem; width:min(22rem, calc(100vw - 2rem)); pointer-events:none; }
+.toast { pointer-events:auto; width:100%; border:1px solid var(--ln2); border-left:3px solid var(--wa); border-radius:var(--r-md); background:var(--sf); color:var(--ink); box-shadow:var(--shadow-pop); padding:.6rem .75rem .65rem; font-size:.8125rem; animation:nx-toast-in .18s ease-out; }
+.toast[data-sev="critical"] { border-left-color:var(--da); }
+.toast-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.toast-close { width:1.75rem; height:1.75rem; margin:-.3rem -.4rem -.3rem 0; border-radius:var(--r-sm); color:var(--mu); font-size:1.1rem; line-height:1; }
+.toast-close:hover { background:var(--sf2); color:var(--ink); }
+.toast-close:focus-visible, .toast-link:focus-visible, .toast-more:focus-visible { outline:none; box-shadow:var(--focus); }
+.toast-title { margin-top:.3rem; font-weight:600; overflow-wrap:anywhere; }
+.toast-sub { color:var(--mu); font-family:var(--font-mono); font-size:.75rem; }
+.toast-link { display:inline-block; margin-top:.35rem; color:var(--ac); font-weight:600; }
+.toast-more { pointer-events:auto; border:1px solid var(--ln2); border-radius:var(--r-md); background:var(--sf); box-shadow:var(--shadow); padding:.3rem .6rem; font-size:.75rem; font-weight:600; }
+@keyframes nx-toast-in { from { opacity:0; transform:translateY(.4rem); } }
+@media (max-width:640px) { .toast-stack { right:.75rem; left:.75rem; bottom:.75rem; width:auto; } }
 .empty-production h2 { margin:0 0 .35rem; }
 .empty-actions { display:grid; gap:0; margin:.85rem 0 .5rem; padding:0; list-style:none; grid-template-columns:repeat(auto-fit,minmax(14rem,1fr)); border:1px solid var(--ln); border-radius:var(--r-md); overflow:hidden; }
 .empty-actions li + li { border-left:1px solid var(--ln); }
@@ -1116,6 +1130,8 @@ label { font-size:.8125rem; }
 :root.vista .tag-inf { border-color:#88b2e2; background:linear-gradient(180deg, #f4f9ff, #d6e8fc); color:#0b4f9e; }
 :root.vista .flash { border:1px solid #e3a39b; border-radius:3px; background:linear-gradient(180deg, #fff6f5, #fde3e0); color:#9b1b11; }
 :root.vista .login-message, :root.vista .switch-notice { border:1px solid #d6cf8f; border-radius:3px; background:#ffffe1; color:#1b1b1b; }
+:root.vista .toast { border:1px solid #8ea3bd; border-left:3px solid var(--wa); border-radius:4px; background:linear-gradient(180deg, #ffffff, #eef4fb); box-shadow:0 8px 24px rgb(0 15 40 / .35), inset 0 1px 0 #fff; }
+:root.vista .toast[data-sev="critical"] { border-left-color:var(--da); }
 :root.vista .meter-track, :root.vista .distribution-track, :root.vista .location-row .bar { height:9px; border:1px solid #b2b2b2; border-radius:3px; background:var(--v-trough); }
 :root.vista .health-bar { height:.7rem; border:1px solid #051730; border-radius:3px; background:linear-gradient(180deg, #0a2245, #143766); }
 :root.vista .meter-track i, :root.vista .distribution-track i, :root.vista .location-row .bar i, :root.vista .health-bar i { position:relative; }
