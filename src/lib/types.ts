@@ -65,6 +65,15 @@ export const AUTOMATION_STATUS: Record<AutomationTask["status"], Msg> = { pendin
 export const AUTOMATION_ACTIONS: Record<string, Msg> = {
   assign_owner: "Eigenaar toewijzen", prepare_upgrade: "Upgrade voorbereiden", renew_certificate: "Certificaat opvolgen",
   investigate_redundancy: "Redundantie onderzoeken", accept_discovered: "Nieuw apparaat opnemen",
+  investigate_outage: "Uitval onderzoeken", investigate_load: "CPU-belasting onderzoeken", investigate_memory: "Geheugengebruik onderzoeken",
+  expand_storage: "Opslag uitbreiden of opruimen", investigate_network: "Netwerkkwaliteit onderzoeken", investigate_service: "Dienst onderzoeken",
+};
+/** Waar een regel op reageert (ADR 0028: ook op alerts). */
+export const AUTOMATION_TRIGGERS: Record<string, Msg> = {
+  no_owner: "Geen eigenaar", outdated: "Verouderd", cert_expiry: "Certificaat verloopt", spof: "Mogelijk single point of failure", discovered: "Nieuw ontdekt",
+  alert_offline: "Alert: apparaat offline", alert_cpu_high: "Alert: hoge CPU-belasting", alert_memory_high: "Alert: hoog geheugengebruik",
+  alert_disk_full: "Alert: schijf bijna vol", alert_latency_high: "Alert: hoge latentie", alert_packet_loss_high: "Alert: pakketverlies",
+  alert_error_rate_high: "Alert: hoog foutpercentage", alert_response_time_high: "Alert: trage responstijd",
 };
 export const RISK_STATUS: Record<string, Msg> = { open: "Open", in_progress: "In behandeling", resolved: "Opgelost", accepted: "Geaccepteerd" };
 export const PRIO_ORDER: Record<string, number> = { critical: 0, high: 1, normal: 2 };

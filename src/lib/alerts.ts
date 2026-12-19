@@ -9,18 +9,28 @@ import { m, type Msg, type T } from "@/lib/i18n";
 export const ALERTS = "/alerts";
 export const alertHref = (id: string) => `${ALERTS}/${id}`;
 
+type ThresholdSpec = { unit: "%" | "ms" | "dagen"; min: number; max: number; step: number; default: number; label: Msg };
+const percent = (fallback: number, min = 1): ThresholdSpec => ({ unit: "%", min, max: 100, step: 0.1, default: fallback, label: m("Drempel (%)") });
+const millis = (fallback: number): ThresholdSpec => ({ unit: "ms", min: 1, max: 60_000, step: 1, default: fallback, label: m("Drempel (ms)") });
+
 export const RULE_TYPES = {
   offline: { label: "Apparaat offline", threshold: null, duration: true, help: "Gemeten via de agent, de ingest-API of de collector: geen teken van leven meer." },
   heartbeat_missing: { label: "Heartbeat ontbreekt", threshold: null, duration: true, help: "Heartbeat is te laat, maar het apparaat telt nog niet als offline." },
   connection_down: { label: "Verbinding weggevallen", threshold: null, duration: true, help: "Een bevestigde verbinding tussen twee apparaten is weg, terwijl het apparaat aan de andere kant nog werkt. Werkt alleen voor poorten die de collector via SNMP leest." },
-  cpu_high: { label: "Hoge CPU-belasting", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
-  memory_high: { label: "Hoog geheugengebruik", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
-  disk_full: { label: "Schijf bijna vol", threshold: { unit: "%", min: 1, max: 100, label: "Drempel (%)" }, duration: true, help: "Gebruikte opslag op of boven de drempel." },
-  cert_expiring: { label: "Certificaat verloopt", threshold: { unit: "dagen", min: 1, max: 365, label: "Dagen vooraf" }, duration: false, help: "Op basis van de vervaldatum die bij het apparaat staat." },
+  cpu_high: { label: "Hoge CPU-belasting", threshold: percent(90), duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
+  memory_high: { label: "Hoog geheugengebruik", threshold: percent(90), duration: true, help: "Alle metingen in de periode liggen op of boven de drempel." },
+  disk_full: { label: "Schijf bijna vol", threshold: percent(90), duration: true, help: "Gebruikte opslag op of boven de drempel." },
+  latency_high: { label: "Hoge latentie", threshold: millis(100), duration: true, help: "Alle latentiemetingen in de periode liggen op of boven de drempel. Komt van de collector of de agent." },
+  packet_loss_high: { label: "Pakketverlies", threshold: percent(2, 0.1), duration: true, help: "Al het gemeten pakketverlies in de periode ligt op of boven de drempel." },
+  error_rate_high: { label: "Hoog foutpercentage", threshold: percent(5, 0.1), duration: true, help: "Alleen voor diensten die een foutpercentage melden, zoals API-gateways en applicaties." },
+  response_time_high: { label: "Trage responstijd", threshold: millis(500), duration: true, help: "Alleen voor diensten die hun responstijd melden. Alle metingen in de periode liggen op of boven de drempel." },
+  cert_expiring: { label: "Certificaat verloopt", threshold: { unit: "dagen", min: 1, max: 365, step: 1, default: 30, label: m("Dagen vooraf") }, duration: false, help: "Op basis van de vervaldatum die bij het apparaat staat." },
   os_outdated: { label: "Verouderd besturingssysteem", threshold: null, duration: false, help: "Apparaten die als verouderd zijn gemarkeerd." },
-} as const satisfies Record<string, { label: Msg; threshold: { unit: "%" | "dagen"; min: number; max: number; label: Msg } | null; duration: boolean; help: Msg }>;
+} as const satisfies Record<string, { label: Msg; threshold: ThresholdSpec | null; duration: boolean; help: Msg }>;
 export type RuleType = keyof typeof RULE_TYPES;
 export const isRuleType = (value: string): value is RuleType => Object.hasOwn(RULE_TYPES, value);
+/** Eenheid achter een drempel: % en ms blijven, dagen wordt vertaald. */
+export const thresholdUnit = (unit: ThresholdSpec["unit"], t: T) => (unit === "dagen" ? t("dagen") : unit);
 
 export const ALERT_SEVERITY: Record<string, Msg> = { warning: "Waarschuwing", critical: "Kritiek" };
 export const alertSeverity = (severity: string): Severity => (severity === "critical" ? "critical" : "warning");
@@ -147,8 +157,8 @@ export function parseThreshold(type: RuleType, raw: string, t: T): { ok: true; v
   if (!spec) return { ok: true, value: null };
   const value = Number(raw.replace(",", "."));
   if (!raw.trim() || !Number.isFinite(value)) return { ok: false, error: t("Vul een drempel in.") };
-  if (value < spec.min || value > spec.max) return { ok: false, error: t("De drempel ligt tussen {min} en {max} {unit}.", { min: spec.min, max: spec.max, unit: spec.unit === "%" ? "%" : t("dagen") }) };
-  if (type === "cert_expiring" && !Number.isInteger(value)) return { ok: false, error: t("Gebruik hele dagen.") };
+  if (value < spec.min || value > spec.max) return { ok: false, error: t("De drempel ligt tussen {min} en {max} {unit}.", { min: t.num(spec.min), max: t.num(spec.max), unit: thresholdUnit(spec.unit, t) }) };
+  if (spec.step === 1 && !Number.isInteger(value)) return { ok: false, error: spec.unit === "dagen" ? t("Gebruik hele dagen.") : t("Gebruik hele milliseconden.") };
   return { ok: true, value };
 }
 

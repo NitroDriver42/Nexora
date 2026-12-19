@@ -320,6 +320,8 @@ do $$ begin
   assert not has_function_privilege('authenticated', 'app.demo_tick_internal(uuid, timestamptz, boolean)', 'execute'), 'interne stap niet aanroepbaar';
   assert not has_function_privilege('authenticated', 'app.demo_write_samples(uuid, timestamptz[], jsonb)', 'execute'), 'schrijven niet aanroepbaar';
   assert not has_function_privilege('authenticated', 'app.demo_tick_all(timestamptz)', 'execute'), 'cron-stap niet aanroepbaar';
+  -- Een paginalading wacht nooit op het aanvullen van de historie (dat houdt de rij vast): alleen skip locked op de rij.
+  assert pg_get_functiondef('public.demo_tick(uuid)'::regprocedure) like '%for update skip locked%', 'demo_tick wacht niet op een vastgehouden rij';
   assert not has_table_privilege('authenticated', 'public.demo_scenarios', 'insert'), 'geen insert op scenario''s';
   assert exists (select 1 from cron.job where jobname = 'nexora_demo_simulation'), 'cron-taak staat er';
 end $$;

@@ -1,5 +1,17 @@
 # Changelog
 
+## Alerts voor netwerk en diensten, automatisering bij alerts (2026-12-19)
+Migratie `supabase/migrations/20261226000000_alert_types_and_automations.sql` (checks, functies, een trigger en standaardregels; geen bestaande gegevens gewijzigd). Besluit: ADR 0028.
+- **Vier nieuwe alertregels**: hoge latentie, pakketverlies, hoog foutpercentage en trage responstijd. Het zijn drempelregels zoals CPU en geheugen, met ms of % in de tekst.
+- **Acht automatiseringen bij alerts**: offline, CPU, geheugen, opslag, latentie, pakketverlies, foutpercentage en responstijd.
+  - Een geopende alert (niet onderdrukt) leidt tot een voorstel. Uitval en netwerk worden automatisch vastgelegd; de rest wacht op goedkeuring.
+  - Elk voorstel legt alleen een intern opvolgpunt vast.
+  - "Regels nu uitvoeren" neemt ook open alerts mee.
+- **Productie ongewijzigd**: de nieuwe regels en automatiseringen staan klaar maar uit. In de demo staan ze aan, met drempels die bij de simulatie passen.
+- **Pagina's**: Alerts › Regels kent de nieuwe types (eigen standaarddrempel, stap en eenheid); Automatisering toont waar elke regel op reageert.
+- **Reparatie demo** (migratie `20261226010000_demo_tick_skip_locked.sql`): in de eerste minuut na het openen van een demo kon elke pagina tot 8 s hangen en een fout loggen. Het aanvullen van de historie hield de simulatierij vast, en `demo_tick` wachtte daarop. Nu slaat `demo_tick` een vastgehouden rij over (3 ms in plaats van 8 s). Gevonden door de lektest.
+- **Tests**: `supabase/tests/alert_automation_smoke.sql` (in CI), unittests voor de drempels; tellingen in `automation_smoke`, `phase6b` en `phase8a` bijgewerkt.
+
 ## Demo 2.0: levende simulatie (2026-12-15)
 Migraties `supabase/migrations/20261225000000_demo_types_and_metrics.sql` (drie soorten apparaten, acht meetwaarden) en `20261225010000_demo_simulation.sql` (motor, twee tabellen, twee pg_cron-taken). Raakt alleen demo-organisaties. Besluit: ADR 0027; verslag: `docs/audit/2026-12-15-demo-2.md`.
 - **NEXORA Demo Corporation**: 256 apparaten in zes vestigingen.
