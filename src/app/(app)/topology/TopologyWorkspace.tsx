@@ -438,12 +438,12 @@ function ViewNote({ view, model, graphEdges }: { view: ViewKey; model: TopologyM
     return <p className="topo-note">{t("Lijndikte is het gemeten verkeer op de poort van een verbinding (collector, SNMP). {measured} van {total} verbindingen hebben een meting; {observed} zijn waargenomen via LLDP/CDP.", { measured, total: links.length, observed })}</p>;
   }
   if (view === "infrastructuur") return <p className="topo-note">{t("Locatie → apparaat → virtuele machine of container → workload. Racks en datacenters zijn niet als eigen object vastgelegd; de locatie van een apparaat is het hoogste niveau.")}</p>;
-  if (view === "applicaties") return <p className="topo-note">{t("Verzoeken per seconde, foutpercentage en P95/P99-responstijd per service worden niet gemeten: er is geen APM- of tracingbron gekoppeld. Wel zichtbaar: geregistreerde afhankelijkheden, API-koppelingen en workloads.")}</p>;
+  if (view === "applicaties") return <p className="topo-note">{t("Verzoeken per seconde, foutpercentage en responstijd staan bij Metingen voor diensten die ze melden; zonder APM- of tracingbron ontbreken ze. Wel zichtbaar: geregistreerde afhankelijkheden, API-koppelingen en workloads.")}</p>;
   if (view === "afhankelijkheden") return <p className="topo-note">{t("Selecteer een knooppunt: stroomopwaarts (waar het van afhangt) kleurt blauw, stroomafwaarts (wat erdoor geraakt wordt) oranje. Alle afhankelijkheden zijn handmatig vastgelegd.")}</p>;
   if (view === "problemen") return <p className="topo-note">{t("Rood: een gemeten probleem. Oranje doorgetrokken: stroomafwaarts afhankelijk én zelf een probleem (bevestigde impact). Oranje gestreept: stroomafwaarts afhankelijk zonder eigen probleem (mogelijke impact). Grijs: directe afhankelijkheden van een probleem. NEXORA wijst geen oorzaak aan.")}</p>;
   if (view === "cloud") {
-    const any = model.nodes.some((n) => n.kind === "cloud" || n.kind === "container" || n.kind === "virtual_machine");
-    return <p className="topo-note">{any ? t("Cloudresources, virtuele machines en containers uit de inventaris. ") : ""}{t("Er is geen cloud- of Kubernetes-API gekoppeld: clusters, namespaces, pods en workloads van een orkestrator komen niet binnen.")}</p>;
+    const any = model.nodes.some((n) => n.kind === "cloud" || n.kind === "container" || n.kind === "virtual_machine" || n.kind === "kubernetes");
+    return <p className="topo-note">{any ? t("Cloudresources, clusters, virtuele machines en containers uit de inventaris. ") : ""}{t("Er is geen cloud- of Kubernetes-API gekoppeld: namespaces en pods van een orkestrator komen niet vanzelf binnen; alleen wat als apparaat of workload is vastgelegd.")}</p>;
   }
   return null;
 }

@@ -23,8 +23,9 @@ begin
   assert (select kind from public.organizations where id = v_sb) = 'demo', 'sandbox is soort demo';
   assert (select parent_id from public.organizations where id = v_sb) = v_org, 'sandbox hoort bij de productie-organisatie';
   assert public.create_demo_organization(v_org) = v_sb, 'tweede aanroep geeft dezelfde sandbox';
-  assert (select count(*) from public.components where org_id = v_sb) = 94, 'sandbox heeft de demo-omgeving';
-  assert (select count(*) from public.metric_samples where org_id = v_sb) > 150000, 'sandbox heeft demotelemetrie';
+  assert (select count(*) from public.components where org_id = v_sb) = 256, 'sandbox heeft de demo-omgeving';
+  -- Bij openen de laatste 3 uur; de rest van de historie vult pg_cron daarna aan (ADR 0027).
+  assert (select count(*) from public.metric_samples where org_id = v_sb) > 25000, 'sandbox heeft demotelemetrie';
   assert not exists (select 1 from public.components where org_id = v_sb and not is_demo), 'is_demo volgt de sandbox';
   assert (select count(*) from public.components where org_id = v_org) = 0, 'productie blijft leeg (geen lek)';
   assert (select count(*) from public.metric_samples where org_id = v_org) = 0, 'geen demotelemetrie in productie';

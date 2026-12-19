@@ -12,7 +12,7 @@ const ROUTES = [
   "/infrastructure/monitoring?range=30d", "/infrastructure/network", "/infrastructure/software", "/infrastructure/history", "/infrastructure/history?soort=change", "/infrastructure/history?soort=event&q=CANARY", "/api/search?q=CANARY", "/api/search?q=LT-UTR", "/api/live",
   "/infrastructure/discovery", "/infrastructure/discovery?categorie=server", "/infrastructure/network-scan", "/infrastructure/network-scan?toon=bekend", "/topology", "/topology?groep=vlan", "/topology?weergave=infrastructuur", "/topology?weergave=metingen&periode=30d",
   "/api/topology?soort=laatste", "/api/topology?soort=tijdlijn&periode=30d", "/api/topology?soort=statistiek&metrics=cpu_percent&perApparaat=1&periode=30d", "/components", "/hardware", "/automation", "/risks", "/audit", "/access",
-  "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
+  "/simulation", "/settings", "/assistant", "/integrations", "/alerts", "/alerts?status=alle", "/alerts/rules", "/alerts/maintenance",
 ];
 // Een apparaat dat alleen in de centrale demo-dataset bestaat (app.demo_catalog).
 const DEMO_ONLY_DEVICE = "LT-UTR-001";

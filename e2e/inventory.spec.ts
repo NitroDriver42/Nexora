@@ -67,7 +67,11 @@ test.describe("inventaris en topologie", () => {
     await page.getByLabel("Groeperen").selectOption("location");
     await expect.poll(() => new URL(page.url()).searchParams.get("groep")).toBe("location");
     await expect(page.locator(".react-flow__node.nx-group").first()).toBeVisible();
-    await page.getByText(/Afhankelijkheden als tekst/).click();
-    await expect(page.locator("details table tbody tr")).toHaveCount(before);
+    // Boven 200 knooppunten tekent de kaart alleen wat in beeld is (ADR 0025); het tekstoverzicht toont altijd alles.
+    const summary = page.getByText(/Afhankelijkheden als tekst/);
+    const total = Number((await summary.textContent())!.match(/\((\d+) apparat/)?.[1]);
+    expect(total).toBeGreaterThanOrEqual(before);
+    await summary.click();
+    await expect(page.locator("details table tbody tr")).toHaveCount(Math.min(total, 500));
   });
 });

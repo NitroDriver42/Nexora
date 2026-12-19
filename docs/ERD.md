@@ -64,3 +64,19 @@ erDiagram
 Eén bron: `app.demo_catalog()`, `app.demo_locations()`, `app.demo_networks()` en `app.demo_extra_links()`
 (ADR 0009). `app.seed_demo_dataset` vult een demo-organisatie; `app.seed_demo_telemetry_impl` maakt metingen
 en gebeurtenissen relatief aan nu. De invarianten staan in `supabase/tests/phase3b_smoke.sql`.
+
+## Demo-simulatie (ADR 0027)
+- `demo_simulations` (één rij per demo-organisatie, `org_id` is de sleutel): `status` (running of paused),
+  `speed` (slow, normal of fast), `started_at`, `last_tick_at`, `last_viewed_at`, `last_action_at`, `ticks`,
+  `auto_paused`, `history_anchor` en `history_complete`.
+- `demo_scenarios`:
+  - `kind`: tien soorten;
+  - `component_id`: samengestelde FK met `org_id` naar `components`, `on delete cascade`;
+  - verder `intensity` 1-3, `duration_minutes` 1-240, `starts_at`, `ends_at`, `recovery` (gradual of instant),
+    `status` (scheduled, active, recovering, finished of stopped), `created_by`, `stopped_at` en `finished_at`.
+- Beide tabellen zijn alleen leesbaar voor leden en hebben geen schrijfrechten voor `authenticated`; schrijven gaat
+  via de functies `demo_control`, `demo_start_scenario`, `demo_stop_scenario`, `demo_reset` en `demo_tick`. Die
+  weigeren een productie-organisatie (`app.assert_demo_org`).
+- Nieuwe soorten apparaten: `kubernetes`, `load_balancer` en `api_gateway`.
+- Nieuwe meetwaarden in `metric_samples`: `requests_per_second`, `error_rate_percent`, `response_time_ms`,
+  `disk_iops`, `query_latency_ms`, `cache_hit_percent`, `container_restarts` en `pod_count`.

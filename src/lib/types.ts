@@ -51,6 +51,7 @@ export const TYPES: Record<string, Msg> = {
   application: "Applicatie", server: "Server", database: "Database", cloud_service: "Cloudservice",
   firewall: "Firewall", network: "Netwerk", router: "Router", switch: "Switch", access_point: "Access point",
   storage: "Opslag", workstation: "Werkstation", virtual_machine: "Virtuele machine", container: "Container", other: "Overig",
+  kubernetes: "Kubernetes-cluster", load_balancer: "Load balancer", api_gateway: "API-gateway",
 };
 export const CRIT: Record<string, Msg> = { normal: "Normaal", high: "Hoog", critical: "Kritiek" };
 export const CONNECTION_TYPES: Record<string, Msg> = {

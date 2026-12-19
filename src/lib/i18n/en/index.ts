@@ -5,6 +5,7 @@
 import alerts from "./alerts";
 import auth from "./auth";
 import common from "./common";
+import demo from "./demo";
 import device from "./device";
 import infra from "./infra";
 import lib from "./lib";
@@ -13,6 +14,6 @@ import settings from "./settings";
 import shell from "./shell";
 import topology from "./topology";
 
-export const AREAS = { alerts, auth, common, device, infra, lib, pages, settings, shell, topology } as const;
+export const AREAS = { alerts, auth, common, demo, device, infra, lib, pages, settings, shell, topology } as const;
 
-export const en = { ...alerts, ...auth, ...common, ...device, ...infra, ...lib, ...pages, ...settings, ...shell, ...topology } as const;
+export const en = { ...alerts, ...auth, ...common, ...demo, ...device, ...infra, ...lib, ...pages, ...settings, ...shell, ...topology } as const;

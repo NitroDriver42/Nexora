@@ -19,8 +19,18 @@ const ROLE = { admin: m("Beheerder"), engineer: m("Engineer"), viewer: m("Alleen
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, org, user, role, environment } = await getContext();
-  const live = await supabase.rpc("live_state", { p_org: org.id }).maybeSingle();
+  // Demo: eerst de simulatie een stap laten zetten als die aan de beurt is (ADR 0027), dan de stand lezen.
+  const demo = environment === "demo";
+  if (demo) {
+    const tick = await supabase.rpc("demo_tick", { p_org: org.id });
+    if (tick.error) await logError("simulation.tick_failed", tick.error);
+  }
+  const [live, sim] = await Promise.all([
+    supabase.rpc("live_state", { p_org: org.id }).maybeSingle(),
+    demo ? supabase.from("demo_simulations").select("status").eq("org_id", org.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   if (live.error) await logError("live.state_failed", live.error);
+  const simRunning = sim.data?.status === "running";
   const t = await getT();
   return (
     <div className="shell">
@@ -30,6 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="topbar-org">
           <b>{org.name}</b>
           {environment === "demo" ? <span className="env-label is-demo">{t("DEMO")}<span className="env-label-detail"> · {t("fictieve gegevens")}</span></span> : <span className="env-label">{t("PRODUCTIE")}</span>}
+          {demo && <Link href="/simulation" className={`env-sim${simRunning ? " is-running" : ""}`} title={simRunning ? t("Simulatie loopt") : t("Simulatie gepauzeerd")}>
+            <span className="dot" aria-hidden="true" /><span className="sr-only xl:not-sr-only">{t("Simulatie")}</span><span className="sr-only">{simRunning ? t("loopt") : t("gepauzeerd")}</span></Link>}
         </div>
         <Search role={role} />
         <form action={signOut} className="topbar-actions">

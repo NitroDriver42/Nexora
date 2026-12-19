@@ -14,6 +14,8 @@ select public.create_demo_organization(:'org') as sandbox \gset
 select set_config('nexora.test_org', :'org', false);
 select set_config('nexora.test_sandbox', :'sandbox', false);
 reset role;
+-- De historie voorbij de laatste 3 uur vult pg_cron aan (ADR 0027); hier direct.
+select app.demo_backfill(:'sandbox');
 
 -- 1. Themavoorkeur: standaard Systeem, alleen geldige waarden, alleen het eigen profiel.
 do $$
@@ -46,7 +48,8 @@ begin
   select count(*) into v_points from public.metric_series(v_sb, '{cpu_percent,network_in_mbps}', now() - interval '24 hours', interval '10 minutes');
   assert v_points between 250 and 300, format('24 uur in tijdvakken van 10 min, 2 meetwaarden (%s)', v_points);
   select count(*) into v_points from public.metric_series(v_sb, '{cpu_percent}', now() - interval '30 days', interval '4 hours');
-  assert v_points between 170 and 185, format('30 dagen in tijdvakken van 4 uur (%s)', v_points);
+  -- Demo 2.0 (ADR 0027): ouder dan 24 uur één punt per 12 uur, dus 6 tijdvakken in het laatste etmaal plus 58 daarvoor.
+  assert v_points between 60 and 70, format('30 dagen in tijdvakken van 4 uur (%s)', v_points);
   -- Het gemiddelde klopt met de ruwe metingen (RLS-zichtbaar) in hetzelfde venster.
   select round(avg(value), 2) into v_raw from public.metric_samples where org_id = v_sb and metric = 'cpu_percent' and recorded_at >= now() - interval '24 hours';
   select round(sum(avg_value * samples) / sum(samples), 2) into v_series from public.metric_series(v_sb, '{cpu_percent}', now() - interval '24 hours', interval '10 minutes');

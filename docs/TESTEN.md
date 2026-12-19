@@ -198,3 +198,39 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
 - `e2e/topology.spec.ts`: weergaven, kerncijfers als filter, drie indelingen, zoeken, het detailpaneel met tabbladen en pijltjestoetsen, het contextmenu, een soort verbergen, de meetperiode in de URL, een gedeelde link, axe in de metingen-weergave, de API (400, 404 voor een vreemd apparaat, `no-store`, geen toegang zonder login, elke soort en periode tot 30 dagen geeft 200) en 390 px zonder horizontaal scrollen in kaart, metingen en verkeer.
 - De lektest laadt ook drie topologieweergaven en `/api/topology` (laatste, tijdlijn, statistiek, apparaat van de andere omgeving).
 - Met de hand: Licht, Donker en Vista op 1440, 1024 en 390 px; volledig scherm; een topologie van meer dan 400 apparaten start ingeklapt per type.
+
+## Demo-simulatie (ADR 0027)
+- `supabase/tests/demo_simulation_smoke.sql` (ook in CI, ~40 s), in deze volgorde:
+  - **Openen**: binnen 8 s, met 256 apparaten in zes vestigingen en de nieuwe soorten. Alleen de laatste 3 uur
+    staan er al; het verhaal (SRV-APP-02) loopt, er zijn 30 gebeurtenissen en productie blijft leeg.
+  - **Historie aanvullen**: meer dan 250.000 punten, tot 29 dagen terug, en elke 10 minuten in de laatste 24 uur.
+    Verder: het gat van de offline switch, geen negatieve waarden of percentages boven 100, determinisme
+    (`EXCEPT`) en 's middags meer CPU dan 's nachts.
+  - **Alerts**: CPU-alert op SRV-APP-02 en opslag-alert op NAS-UTR-01 via de gewone `evaluate_alerts`.
+  - **Rechten**:
+    - viewer: lezen en `demo_tick` mogen, bedienen, terugzetten en schrijven niet;
+    - buitenstaander: ziet niets;
+    - productie: elke functie geweigerd en het productieapparaat blijft gelijk.
+  - **Bediening**: pauzeren, hervatten, tempo, en de `live_state`-stempel verandert na een stap.
+  - **Scenario's**: offline, Kubernetes, piek, opslag en gepland met tijdreizen (gepland → actief → afgelopen,
+    apparaat weer online). Verder stoppen, terugdraaien, herstel, maximaal 10 tegelijk, en een engineer die alerts
+    terugzet maar niet alles.
+  - **Terugzetten**: alles terugzetten binnen 8 s.
+  - **Inhalen en opruimen**: 30 stappen inhalen met de laatste precies op nu, zelf pauzeren na 2 uur, en
+    uitdunnen tot één punt per 10 minuten met het laatste uur volledig.
+  - **Inrichting**: rechten op de functies en de pg_cron-taken.
+- `tests/demo-simulation.test.ts`: scenario's en doelen (gelijk aan `app.demo_class`), invoercontrole met
+  Nederlandse meldingen, doorgeven van databasemeldingen, voortgang en het polltempo van `/api/live` in de demo.
+- `e2e/simulation.spec.ts`:
+  - productie toont alleen uitleg, en de database weigert `demo_control`, `demo_reset` en `demo_tick` voor
+    productie;
+  - in de demo, via de DEMO-markering: het verhaal, een verkeerspiek op FRA-GW-001 (de doellijst filtert per
+    scenario), tempo, pauzeren en hervatten, stoppen (herstelt) en terugdraaien, alerts terugzetten;
+  - axe, en geen consolefouten.
+- De lektest laadt ook `/simulation`.
+- `e2e/inventory.spec.ts` en `e2e/topology.spec.ts` tellen alle knooppunten via het tekstoverzicht: met 256 demo-apparaten tekent de kaart alleen wat in beeld is.
+- Bestaande tests met demotellingen zijn bijgewerkt (256 apparaten, 266 afhankelijkheden, 81 risicobevindingen).
+  `phase3b`, `phase4` en `demo_telemetry` roepen eerst `app.demo_backfill` aan, omdat de volledige historie
+  daarna pas bestaat.
+- Met de hand: `/simulation` in Licht, Donker en Vista op 1440, 1024 en 390 px. Start een scenario en kijk in
+  Topologie › Metingen, Monitoring en Alerts of het binnen een paar minuten zichtbaar is.

@@ -1,5 +1,35 @@
 # Changelog
 
+## Demo 2.0: levende simulatie (2026-12-15)
+Migraties `supabase/migrations/20261225000000_demo_types_and_metrics.sql` (drie soorten apparaten, acht meetwaarden) en `20261225010000_demo_simulation.sql` (motor, twee tabellen, twee pg_cron-taken). Raakt alleen demo-organisaties. Besluit: ADR 0027; verslag: `docs/audit/2026-12-15-demo-2.md`.
+- **NEXORA Demo Corporation**: 256 apparaten in zes vestigingen.
+  - Bestaand: Utrecht (nu "Kantoor Utrecht") en Tilburg.
+  - Nieuw: Hoofdkantoor Amsterdam, Datacenter Rotterdam, Ontwikkelcentrum Eindhoven en Cloudregio Frankfurt.
+  - Daarin Kubernetes-clusters, load balancers, API-gateways, containers, databases en opslag, met afhankelijkheden, workloads, software en risico's.
+- **Levende metingen**: één deterministisch model (dagritme, nacht en back-up, weekend, ruis, pieken).
+  - Het model schrijft per stap ~1.500 punten, voor 18 meetwaarden.
+  - Nieuwe meetwaarden: verzoeken per seconde, foutpercentage, responstijd, IOPS, querylatentie, cachetreffers, herstarts en pods.
+  - Historie: 24 uur per 10 minuten en 30 dagen per 12 uur.
+- **Simulatie** (`/simulation`, via de DEMO-markering in de bovenbalk):
+  - starten, pauzeren en hervatten, tempo (3 min, 1 min of 20 s per stap);
+  - tien scenario's met doel, intensiteit, duur, start (ook later) en herstel (geleidelijk of direct);
+  - stoppen en terugdraaien;
+  - wat de simulatie deed, en afgelopen scenario's;
+  - terugzetten van metingen, alerts, topologie of alles, met bevestiging.
+- **Effecten**: een scenario raakt het doel en wat ervan afhangt.
+  - Alerts, status, topologie, monitoring en geschiedenis volgen via dezelfde regels als in productie.
+  - "Apparaat offline" zet het apparaat offline en brengt het na afloop terug.
+- **Scheiding in de database**: elke simulatiefunctie weigert productie, de tabellen zijn alleen leesbaar en de motor schrijft alleen bron `demo`. Viewers kijken; beheerders en engineers bedienen; alleen beheerders zetten metingen, topologie of alles terug.
+- **Snel en begrensd**:
+  - een nieuwe demo opent binnen 2,5 s, en de historie wordt binnen een minuut aangevuld;
+  - zelf pauzeren na 2 uur zonder handeling;
+  - uitdunnen van live punten elk uur;
+  - een stap per kijkend scherm, plus pg_cron als vangnet.
+- **Topologie**: iconen en weergaven voor de nieuwe soorten.
+  - Grafieken voor verzoeken per seconde, foutpercentage en responstijd zodra een dienst ze meldt; anders "Geen databron".
+  - Het detailpaneel toont de nieuwe meetwaarden per apparaat.
+- **Tests**: `supabase/tests/demo_simulation_smoke.sql` (in CI), `tests/demo-simulation.test.ts`, `e2e/simulation.spec.ts`; de lektest laadt `/simulation`. Tellingen in bestaande tests zijn bijgewerkt met waarden uit de database.
+
 ## Automatisering bij afhankelijkheden en drempelalerts (2026-12-15)
 Migraties `supabase/migrations/20261224000000_automation_dependencies_statement.sql` en `20261224010000_alert_signals_org_filter.sql` (alleen functies en een trigger; geen tabellen of gegevens). Besluit: ADR 0026.
 - **Sneller**: een nieuwe afhankelijkheid draaide voor elke rij alle regels voor de hele organisatie (42 s per rij bij 1200 verbonden apparaten). Nu één keer per statement, alleen de SPOF-regel, en alleen voor de apparaten waarvan de impact kan groeien. 1800 afhankelijkheden in één statement: 0,6 s.

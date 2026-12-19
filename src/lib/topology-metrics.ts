@@ -63,7 +63,8 @@ export function previousRange(range: TimeRange, now = new Date()): TimeRange | n
 }
 
 /** Meetwaarden die in metric_samples kunnen staan (check-constraint). */
-export const METRICS = ["cpu_percent", "memory_percent", "storage_used_percent", "storage_total_gb", "network_in_mbps", "network_out_mbps", "latency_ms", "packet_loss_percent", "uptime_percent", "temperature_c", "active_connections"] as const;
+export const METRICS = ["cpu_percent", "memory_percent", "storage_used_percent", "storage_total_gb", "network_in_mbps", "network_out_mbps", "latency_ms", "packet_loss_percent", "uptime_percent", "temperature_c", "active_connections",
+  "requests_per_second", "error_rate_percent", "response_time_ms", "disk_iops", "query_latency_ms", "cache_hit_percent", "container_restarts", "pod_count"] as const;
 export type MetricKey = (typeof METRICS)[number];
 export const METRIC_INFO: Record<MetricKey, { label: Msg; unit: string }> = {
   cpu_percent: { label: m("CPU"), unit: "%" },
@@ -77,6 +78,14 @@ export const METRIC_INFO: Record<MetricKey, { label: Msg; unit: string }> = {
   uptime_percent: { label: m("Uptime"), unit: "%" },
   temperature_c: { label: m("Temperatuur"), unit: "°C" },
   active_connections: { label: m("Actieve verbindingen"), unit: "" },
+  requests_per_second: { label: m("Verzoeken per seconde"), unit: "req/s" },
+  error_rate_percent: { label: m("Foutpercentage"), unit: "%" },
+  response_time_ms: { label: m("Responstijd"), unit: "ms" },
+  disk_iops: { label: m("Schijf-IOPS"), unit: "IOPS" },
+  query_latency_ms: { label: m("Querylatentie"), unit: "ms" },
+  cache_hit_percent: { label: m("Cachetreffers"), unit: "%" },
+  container_restarts: { label: m("Containerherstarts"), unit: "" },
+  pod_count: { label: m("Pods"), unit: "" },
 };
 
 // ---------------------------------------------------------------------------------------------------------------
