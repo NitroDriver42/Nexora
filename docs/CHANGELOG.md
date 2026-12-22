@@ -1,5 +1,12 @@
 # Changelog
 
+## CI hersteld en uitdunnen van demometingen (2026-12-22)
+Migratie `supabase/migrations/20261228000000_purge_demo_samples_plan.sql` (één functie; geen tabellen of gegevens gewijzigd). **Nog niet online uitgevoerd.**
+- **Uitdunnen** (`app.purge_demo_samples`, elk uur via pg_cron) kon met verouderde tabelstatistieken uren doorlopen. Daardoor liep CI sinds Demo 2.0 vast op `demo_simulation_smoke.sql`. De functie verwijdert nu via de primaire sleutel: 0,3 s in plaats van afgebroken na 20 s.
+- **CI** gebruikt de Supabase CLI uit `package-lock.json` en heeft tijdslimieten (90 minuten, SQL-tests 20 minuten).
+- **Toegankelijkheid**: in Vista past de tabbalk op `/topology` niet altijd; tijdens het laden was hij dan niet met het toetsenbord te scrollen. Nu wel.
+- **Documentatie** gelijkgetrokken met de online omgeving en Demo 2.0.
+
 ## Werkruimtes: Infrastructuur, Alerts en Toegang (Redesign 3.0, 2026-12-19)
 Geen migratie, geen nieuwe afhankelijkheden, geen API-wijzigingen. Besluit: ADR 0030; ontwerpregels: `docs/DESIGN.md` §19.
 - **Infrastructuur** (`/infrastructure`) is een verkenner: strook met statusverdeling en kerngetallen, klassen links (servers, netwerk, werkplekken, VM's, containers, databases, opslag, cloud, overig), een gegroepeerde lijst met zoeken, sorteren, belasting en alerts, en rechts een inspector met kenmerken, belasting, alerts, gebeurtenissen, samenhang en acties.

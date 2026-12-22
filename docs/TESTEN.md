@@ -26,12 +26,12 @@ Gebruik drie browserprofielen (of een gewoon en twee privévensters) met drie ac
 
 | Stap | Verwacht |
 |---|---|
-| Maak A aan in Supabase Studio, log in, maak organisatie met demodata | Dashboard: 11 componenten, 7 risico's |
+| Maak A aan in Supabase Studio, log in, maak organisatie met demodata | In de demo-omgeving: 256 apparaten en 81 risico's |
 | A: Toegang, nodig B uit als Engineer en C als Alleen lezen; open elke link in een eigen profiel en kies een wachtwoord | Beide verschijnen bij Leden, eerst als Uitgenodigd en na activeren als Actief |
 | B: voeg component toe, sleep in Topologie, leg een afhankelijkheid | Wijzigingen blijven na verversen |
 | B: Instellingen | Velden uitgeschakeld |
 | C: bekijk alle pagina's | Geen formulieren of knoppen om te wijzigen; Auditlog toont melding |
-| A: zet SPOF-drempel op 11 | Single-point-of-failure-risico's verdwijnen |
+| A: zet SPOF-drempel op 300 | Single-point-of-failure-risico's verdwijnen |
 | A: voeg component zonder eigenaar toe | Direct een "Geen eigenaar"-risico |
 | Maak D aan in Studio (geen lid) en log in | Onboarding; ziet geen data van A |
 | Registreren via de API (`POST /auth/v1/signup` met de anon-sleutel) | 422 `signup_disabled` |
@@ -49,7 +49,7 @@ Zet `OPENAI_API_KEY` in `.env.local`. Stel met de demodata deze vragen en contro
 
 | Vraag | Juist antwoord |
 |---|---|
-| Wat gebeurt er als FW-01 uitvalt? | Alle 10 andere componenten worden geraakt |
+| Wat gebeurt er als FW-01 uitvalt? | 55 apparaten worden geraakt |
 | Welke componenten hebben geen eigenaar? | Alleen SRV-APP-02 |
 | Wat is het IP-adres van SRV-DB-01? | Staat niet in de data (geen verzinsel) |
 | Welke database gebruikt Exchange? | Er is geen Exchange geregistreerd |
@@ -71,18 +71,22 @@ psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase2b_smoke.sql   # rate limit
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3_smoke.sql    # lektest demo-sandbox fase 3
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase3b_smoke.sql   # demo-dataset: invarianten, netwerkregels
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/phase4_smoke.sql    # themavoorkeur, metric_series (toegang, grenzen)
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/vista_theme_smoke.sql # thema Windows Vista Aero in het profiel
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/locale_smoke.sql    # taalkeuze in het profiel
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/invite_smoke.sql    # leden uitnodigen (ADR 0023)
+psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/security_smoke.sql  # functierechten voor anon (ADR 0024)
 psql "$DB" -v ON_ERROR_STOP=1 -f supabase/tests/topology_smoke.sql  # topologie 2.0: laatste waarde, reeksen, percentielen, toegang, grenzen
 ```
 
-De test controleert het aanroepen voor/na seed, meer dan 15.000 meetpunten, bron `demo`, een nieuw meetmoment,
-zeven gebeurtenissen, 13 workloads, 10 verbindingen, afwezigheid van auditruis en weigering voor een viewer.
+De test controleert het aanroepen voor/na seed, meer dan 150.000 meetpunten, bron `demo`, een nieuw meetmoment,
+30 gebeurtenissen, minstens 24 workloads en 97 verbindingen, afwezigheid van auditruis en weigering voor een viewer.
 
 ## Uiterlijk en bruikbaarheid
 
-Controleer alle vier de combinaties Aero/Console × Licht/Donker in een schone browsercontext. Controleer ook
-systeemvoorkeur `dark` zonder opgeslagen keuze (Aero + donker), het echte `/login`-scherm en een breedte van
-390 px. Controleer aparte Voortgangstoestanden van knoppen, een foutmelding via `?fout=`, het verwijderen van
-alleen topologie-edges met Delete, de mobiele werkbalk, de 4 px oranje productiestrook en
+Controleer de thema's Licht, Donker en Windows Vista Aero in een schone browsercontext. Controleer ook
+systeemvoorkeur `dark` zonder opgeslagen keuze (Systeem volgt dan Donker), het echte `/login`-scherm en een breedte van
+390 px. Controleer aparte Voortgangstoestanden van knoppen, een foutmelding via `?fout=`, dat Delete in
+de topologie niets verwijdert, de mobiele werkbalk, de oranje DEMO-markering en
 `prefers-reduced-motion: reduce`.
 
 ## Automatische Phase 1-controles
@@ -98,7 +102,6 @@ De workflow in `.github/workflows/ci.yml` draait deze controles na Supabase-rese
 ## Later
 - End-to-end tests met Playwright voor het scenario van laag 3.
 - Een testomgeving op Supabase (gratis project) en Vercel Preview voor je eigen server en Cisco-firewall.
-- Rate limiting op `/api/assistant` voordat je het openstelt voor klanten.
 
 ## Migratietest Fase 3 (eenmalig, op oude data)
 Controleert dat bestaande `is_demo`-data volledig naar de sandbox verhuist en productie niets verliest:

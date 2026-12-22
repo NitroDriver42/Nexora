@@ -1,8 +1,8 @@
 # NEXORA online zetten: GitHub, Vercel en Supabase
 
 Deze handleiding beschrijft hoe NEXORA vanuit GitHub op Vercel komt, met een gehoste Supabase als database.
-Er is nog niets online gezet. Elke stap die een externe dienst aanmaakt of kosten kan hebben, gebeurt pas na
-akkoord. Achtergrond: ADR 0005 (omgevingen), ADR 0023 (uitnodigen) en ADR 0024 (beveiliging).
+NEXORA staat sinds 2026-12-15 online; de huidige stand staat in §7. Elke nieuwe stap die een externe dienst aanmaakt
+of kosten kan hebben, gebeurt pas na akkoord. Achtergrond: ADR 0005 (omgevingen), ADR 0023 (uitnodigen) en ADR 0024 (beveiliging).
 
 ## 1. Hoe NEXORA in elkaar zit
 

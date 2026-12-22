@@ -14,7 +14,7 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Inactiviteitstime-out voor sessies en leaked password protection in het Supabase-project | Beveiligingsaudit 2026-12-13 | Instelling van het gehoste project (mogelijk betaald abonnement) |
 | `/auth/callback` opruimen: niet meer gebruikt sinds registratie dicht is (alleen nog nodig voor OAuth of magic links) | Beveiligingsaudit 2026-12-13 | Klein; geen risico. Adres en tekst zijn al hersteld (ADR 0024 §6) |
 | Commits voortaan met het `noreply`-adres van GitHub | Beveiligingsaudit 2026-12-13 | Git-instelling van de gebruiker |
-| Favicon en app-icoon (`src/app/icon.svg`) | Vercel-controle 2026-12-13 | Nu vraagt de browser `/favicon.ico` en krijgt een 404; geen functioneel probleem |
+| ~~Favicon en app-icoon (`src/app/icon.svg`)~~ | Vercel-controle 2026-12-13 | Opgelost 2026-12-19 |
 | `maxDuration` per route vastleggen in de code in plaats van alleen in Vercel | Vercel-controle 2026-12-13 | Pas na meten op Vercel (assistent, demo aanmaken) |
 | MFA (TOTP) voorbereiden voor beheerders | 2b | Fase 9 (beveiliging), na Supabase-projectkeuze |
 | `src/app/global-error.tsx` voor fouten in de root-layout | 2b | Klein; samen met de ontwerpfase (4) |
@@ -83,3 +83,4 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
 | Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview staat tot dan uit (Ignored Build Step) |
 | `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |
+| Een scenario starten of stoppen, pauzeren of het tempo wijzigen terwijl de demo nog wordt opgebouwd wacht tot 8 s en geeft een algemene fout; `demo_reset` gebruikt `app.demo_lock` en meldt meteen "probeer het over een minuut opnieuw". Ook in `demo_start_scenario`, `demo_stop_scenario` en `demo_control` gebruiken | CI 2026-12-22 | Klein; alleen in de eerste minuten van een nieuwe demo. Vraagt een migratie |
