@@ -7,6 +7,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Een vastgelopen test moet snel zichtbaar zijn; zonder grens stopt GitHub pas na 6 uur.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,8 +25,11 @@ jobs:
       # De Supabase CLI komt uit package-lock.json. setup-cli met `latest` liep tegen de limiet van GitHub aan.
       - run: npx --no-install supabase start
       - run: npx --no-install supabase db reset
-      - run: |
+      - name: SQL-smoketests
+        timeout-minutes: 20
+        run: |
           for test in supabase/tests/rls_smoke.sql supabase/tests/hardware_inventory_smoke.sql supabase/tests/automation_smoke.sql supabase/tests/demo_telemetry_smoke.sql supabase/tests/phase2a_smoke.sql supabase/tests/phase2b_smoke.sql supabase/tests/phase3_smoke.sql supabase/tests/phase3b_smoke.sql supabase/tests/phase4_smoke.sql supabase/tests/phase6a_smoke.sql supabase/tests/phase6b_smoke.sql supabase/tests/phase7a_smoke.sql supabase/tests/phase7b_smoke.sql supabase/tests/phase7c_smoke.sql supabase/tests/phase8a_smoke.sql supabase/tests/vista_theme_smoke.sql supabase/tests/locale_smoke.sql supabase/tests/invite_smoke.sql supabase/tests/security_smoke.sql supabase/tests/topology_smoke.sql supabase/tests/automation_spof_smoke.sql supabase/tests/demo_simulation_smoke.sql supabase/tests/alert_automation_smoke.sql supabase/tests/import_smoke.sql; do
+            echo "== $test"
             docker exec -i supabase_db_nexora psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$test"
           done
       # De TypeScript-types moeten overeenkomen met het schema na alle migraties.
