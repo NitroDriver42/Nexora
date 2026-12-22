@@ -18,7 +18,7 @@
 | 8a: één gemeten status, live bijwerken, zoeken, geschiedenis | Goedgekeurd 2026-12-11 (gemerged in `main`) | ADR 0017 |
 | 8b: meldingen versturen (e-mail, Slack of Teams) | Geparkeerd 2026-12-11 op verzoek van de gebruiker: eerst moet de applicatie lokaal goed draaien. Niets versturen naar buiten; meldingen in de applicatie zelf mogen wel | `docs/BACKLOG.md` |
 | 8c: export en import (CSV) | Gebouwd en online 2026-12-19 | ADR 0029 |
-| Meldingen in de app bij een nieuwe alert | Gebouwd 2026-12-19, nog niet online | ADR 0031 |
+| Meldingen in de app bij een nieuwe alert | Gebouwd en online 2026-12-19 (gemerged in `main`, code online via Vercel); geen migratie | ADR 0031 |
 | Layout Update: ontwerpsysteem Meetstaat | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0018, `docs/DESIGN.md` §13 |
 | Layout Update 2.0: achtergronden, navigatie, bovenbalk | Goedgekeurd 2026-12-12 (gemerged in `main`) | ADR 0019, `docs/DESIGN.md` §14 |
 | Thema Windows Vista Aero | Goedgekeurd 2026-12-12 (gemerged in `main`); migratie op de lokale ontwikkeldatabase uitgevoerd (2026-12-12, met back-up vooraf) | ADR 0020, `docs/DESIGN.md` §15 |
@@ -34,7 +34,6 @@
 | 9 t/m 11 | Niet gestart | |
 
 ## Open vragen
-- CI-uitslag op GitHub controleren (lokaal geen `gh`).
 - Opschonen van gemengde/fictieve data in bestaande databases (R2): alleen na akkoord.
 - Afhankelijkheden bijwerken (elk een eigen akkoord): `@supabase/ssr` 0.6 → 0.12 (verwijdert de typecast in `src/lib/supabase/server.ts`), Next 15 → 16 (R7).
 - Secret-scan in CI via een externe action (bijv. gitleaks): akkoord nodig (derde partij).
@@ -46,4 +45,4 @@ Beveiliging voor online gebruik (ADR 0024) staat in `main` (2026-12-14). De ontw
 
 NEXORA staat online (2026-12-15) op https://nexora-lilac-six-65.vercel.app: Supabase Free in Frankfurt met alle migraties, Vercel Hobby met functies in `fra1`. Het hoofdaccount en de productie-organisatie zijn overgezet met dezelfde wachtwoordcode (DEPLOYMENT §6 en §7). De eigenaar heeft online ingelogd en Toegang geopend (2026-12-15): account, wachtwoord en beheerdersrechten werken.
 
-Open: meldingen in de app online zetten (ADR 0031), R39 blijven meten (nu beperkt), en uit de zes-rollenopdracht de QA-ronde.
+Open: R39 blijven meten (nu beperkt), en uit de zes-rollenopdracht de QA-ronde.

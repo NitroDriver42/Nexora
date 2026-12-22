@@ -106,6 +106,8 @@ Maak lokaal `.env.local` op basis van `.env.example`.
 
 - `NEXT_PUBLIC_SUPABASE_URL`: URL van het Supabase-project
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: publieke anon/publishable key
+- `SUPABASE_SERVICE_ROLE_KEY`: beheersleutel, alleen op de server; nodig om accounts uit te nodigen (ADR 0023)
+- `SITE_URL`: openbaar adres voor uitnodigingslinks; lokaal optioneel, in productie altijd invullen
 - `OPENAI_API_KEY`: optioneel; alleen server-side gebruiken
 - `OPENAI_MODEL`: optioneel; standaard `gpt-4o-mini`
 
@@ -176,7 +178,7 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 
 - Admin-only RPC's verversen of laden demo-resources. `seed_demo_telemetry` is idempotent en verwijdert eerst bestaande demo-telemetrie.
 - De migratie `20261201000000_demo_telemetry_and_audit.sql` voegt bron `demo` toe en verwijdert telemetrie-auditruis.
-- De retentie van `metric_samples` is nog niet geautomatiseerd; configureer een bewaartermijn op termijn buiten deze applicatie.
+- Retentie van `metric_samples`: productie 30 dagen (`app.purge_metric_samples`, pg_cron, 10k); de demo wordt apart uitgedund (10q).
 - Afhankelijkheden starten de automatisering één keer per statement en alleen voor de SPOF-regel, voor de apparaten waarvan de impact kan groeien (`app.automation_dependencies_inserted`, ADR 0026). Gebruik voor "haalt de impact de drempel" `app.impact_reaches`, niet `count(*) from impact_of` (die somt alle paden op en is in een verbonden graaf onbruikbaar traag).
 
 ## 9. Phase 1-uitbreidingen
@@ -193,7 +195,6 @@ Een geslaagde TypeScript-controle bewijst niet dat database-RLS, externe API's o
 - De echte werking van RLS vereist een draaiende PostgreSQL/Supabase-omgeving; TypeScript-tests zijn daarvoor niet voldoende.
 - De Windows-agent is nog niet ondertekend en heeft geen automatische updates (ADR 0014).
 - De organisatiecontext: zie 10c (productie-organisatie = eerste lidmaatschap; demo via cookie).
-- Voeg rate limiting toe aan de AI-route voordat deze breed aan externe gebruikers wordt aangeboden.
 - Houd foutafhandeling van Supabase-queries en externe API-calls expliciet; toon geen interne secrets of gevoelige foutdetails aan eindgebruikers.
 ## 10a. Fase 2a (2026-12-08)
 
