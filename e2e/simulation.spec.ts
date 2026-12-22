@@ -19,7 +19,7 @@ const running = (page: Page) => page.getByRole("region", { name: /Lopende en gep
 
 test.describe("demo-simulatie", () => {
   test.skip(!hasSupabaseEnv, MISSING_ENV);
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
 
   test("productie toont uitleg, de demo bedient de simulatie", async ({ page }) => {
     const errors: string[] = [];
@@ -44,6 +44,14 @@ test.describe("demo-simulatie", () => {
       const result = await call;
       expect(result.error?.message).toContain("demo-omgeving");
     }
+
+    // Zolang pg_cron de historie aanvult (de eerste minuut of twee) houdt app.demo_backfill de simulatie vast en
+    // weigert de database bediening met "probeer het over een minuut opnieuw". Eerst wachten tot dat klaar is.
+    await expect.poll(async () => {
+      const { data, error } = await supabase.from("demo_simulations").select("history_complete").eq("org_id", sandbox.data as string).single();
+      if (error) throw error;
+      return data.history_complete;
+    }, { message: "de historie van de demo is aangevuld", timeout: 180_000, intervals: [2_000] }).toBe(true);
 
     await login(page, email, password);
     await page.goto("/simulation");

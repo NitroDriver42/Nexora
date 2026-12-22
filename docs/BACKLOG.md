@@ -83,3 +83,4 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
 | Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview staat tot dan uit (Ignored Build Step) |
 | `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |
+| Een scenario starten of stoppen, pauzeren of het tempo wijzigen terwijl de demo nog wordt opgebouwd wacht tot 8 s en geeft een algemene fout; `demo_reset` gebruikt `app.demo_lock` en meldt meteen "probeer het over een minuut opnieuw". Ook in `demo_start_scenario`, `demo_stop_scenario` en `demo_control` gebruiken | CI 2026-12-22 | Klein; alleen in de eerste minuten van een nieuwe demo. Vraagt een migratie |
