@@ -344,7 +344,8 @@ export default function TopologyWorkspace({ input, environment, initial, editabl
       <button type="button" className={`btn${refreshing ? " is-pending" : ""}`} aria-busy={refreshing} disabled={!ready || refreshing} onClick={refresh}>{t("Vernieuwen")}</button>
     </div>
 
-    <div className="topo-views" role="tablist" aria-label={t("Topologieweergaven")}>
+    {/* Tot de hydratie zijn de tabs uitgeschakeld; dan is de balk zelf focusbaar, zodat scrollen met het toetsenbord kan. */}
+    <div className="topo-views" role="tablist" aria-label={t("Topologieweergaven")} tabIndex={ready ? undefined : 0}>
       {(Object.keys(VIEWS) as ViewKey[]).map((key) => <button key={key} type="button" role="tab" aria-selected={view === key} disabled={!ready} onClick={() => changeView(key)}>{t(VIEWS[key].label)}</button>)}
     </div>
 
