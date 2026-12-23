@@ -45,4 +45,4 @@ Beveiliging voor online gebruik (ADR 0024) staat in `main` (2026-12-14). De ontw
 
 NEXORA staat online (2026-12-15) op https://nexora-lilac-six-65.vercel.app: Supabase Free in Frankfurt met alle migraties, Vercel Hobby met functies in `fra1`. Het hoofdaccount en de productie-organisatie zijn overgezet met dezelfde wachtwoordcode (DEPLOYMENT §6 en §7). De eigenaar heeft online ingelogd en Toegang geopend (2026-12-15): account, wachtwoord en beheerdersrechten werken.
 
-Open: migratie `20261228000000_purge_demo_samples_plan.sql` online uitvoeren, R39 blijven meten (nu beperkt), en uit de zes-rollenopdracht de QA-ronde.
+Open: R39 blijven meten (nu beperkt), en uit de zes-rollenopdracht de QA-ronde.
