@@ -10,6 +10,8 @@ import { allPages } from "@/lib/paged";
 import { inventorySource } from "@/lib/hardware";
 import { CRIT, TYPES, canEdit, type MonitoringEvent } from "@/lib/types";
 import { deviceHardwareHref, deviceHref, INVENTORY, TOPOLOGY } from "@/lib/routes";
+import { warrantyState } from "@/lib/warranty";
+import WarrantyDate from "@/components/WarrantyDate";
 import { alertHref, alertSeverity, ALERT_SEVERITY } from "@/lib/alerts";
 import { relativeTime } from "@/lib/monitoring-status";
 import {
@@ -25,7 +27,7 @@ import { getT } from "@/lib/i18n/server";
  * en werkt zonder JavaScript. De volledige inventaris met toevoegen, import en export blijft op /infrastructure/environment.
  */
 
-type DeviceRow = { id: string; name: string; type: string; health: string | null; health_rank: number | null; ip_address: unknown; location: string | null };
+type DeviceRow = { id: string; name: string; type: string; health: string | null; health_rank: number | null; ip_address: unknown; location: string | null; status: string; warranty_until: string | null };
 type Detail = DeviceRow & {
   hostname: string | null; criticality: string; owner_name: string | null; os_or_version: string | null; vendor: string | null; model: string | null;
   heartbeat_at: string | null; monitoring_source: string; is_outdated: boolean; department: string | null; description: string | null;
@@ -49,7 +51,7 @@ export default async function InfrastructureExplorer({ searchParams }: { searchP
 
   const since = metricsSince();
   const [devices, alerts, latest, software, hardware, connections, agents] = await Promise.all([
-    allPages((a, b) => supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location").eq("org_id", orgId).order("name").order("id").range(a, b)),
+    allPages((a, b) => supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location,status,warranty_until").eq("org_id", orgId).order("name").order("id").range(a, b)),
     allPages((a, b) => supabase.from("alerts").select("id,component_id,severity,title,opened_at,status").eq("org_id", orgId)
       .neq("status", "resolved").is("suppressed_reason", null).order("severity").order("opened_at", { ascending: false }).order("id").range(a, b)),
     allPages((a, b) => supabase.rpc("topology_metric_latest", { p_org: orgId, p_since: since }).in("metric", ["cpu_percent", "memory_percent"])
@@ -86,6 +88,7 @@ export default async function InfrastructureExplorer({ searchParams }: { searchP
       alerts: own.length, critical: own.filter((alert) => alert.severity === "critical").length,
     };
   });
+  const expiring = (devices.data as DeviceRow[]).filter((row) => row.status !== "retired" && warrantyState(row.warranty_until) === "binnenkort").length;
   const classes = summarizeClasses(assets);
   const health = Object.fromEntries(HEALTH_ORDER.map((key) => [key, assets.filter((asset) => asset.health === key).length])) as Record<Health, number>;
   const needle = params.q.toLowerCase();
@@ -101,7 +104,7 @@ export default async function InfrastructureExplorer({ searchParams }: { searchP
 
   async function loadDetail(id: string) {
     const [device, events, softwareCount, hardwareCount, linkCount] = await Promise.all([
-      supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location,hostname,criticality,owner_name,os_or_version,vendor,model,heartbeat_at,monitoring_source,is_outdated,department,description")
+      supabase.from("device_overview").select("id,name,type,health,health_rank,ip_address,location,status,warranty_until,hostname,criticality,owner_name,os_or_version,vendor,model,heartbeat_at,monitoring_source,is_outdated,department,description")
         .eq("org_id", orgId).eq("id", id).maybeSingle(),
       supabase.from("infrastructure_events").select("id,component_id,event_type,severity,message,source,created_at").eq("org_id", orgId).eq("component_id", id)
         .order("created_at", { ascending: false }).limit(6),
@@ -162,6 +165,7 @@ export default async function InfrastructureExplorer({ searchParams }: { searchP
         <div><dt>{t("Agents")}</dt><dd><Link href="/infrastructure/discovery">{agents.data?.length ?? 0}</Link></dd></div>
         <div><dt>{t("Hardware")}</dt><dd><Link href={`${INVENTORY}?hardware=1`}>{hardware.count ?? 0}</Link></dd></div>
         <div><dt>{t("Software")}</dt><dd><Link href="/infrastructure/software">{software.count ?? 0}</Link></dd></div>
+        <div><dt>{t("Einde garantie")}</dt><dd><Link href={`${INVENTORY}?garantie=binnenkort&sort=warranty_until`} title={t("Garantie loopt binnen 90 dagen af")}>{expiring}</Link></dd></div>
         <div><dt>{t("Verbindingen")}</dt><dd><Link href="/infrastructure/network">{connections.count ?? 0}</Link></dd></div>
       </dl>
     </section>
@@ -279,6 +283,7 @@ function AssetInspector({ detail, alerts, load, close, editor, t }: { detail: Se
       {fact(t("Kriticiteit"), CRIT[device.criticality] ? t(CRIT[device.criticality]) : device.criticality)}
       {fact(t("Systeem"), device.os_or_version)}
       {fact(t("Fabrikant en model"), [device.vendor, device.model].filter(Boolean).join(" ") || null)}
+      {fact(t("Garantie tot"), device.warranty_until ? <WarrantyDate until={device.warranty_until} retired={device.status === "retired"} t={t} /> : null)}
       {fact(t("Laatste heartbeat"), device.heartbeat_at ? <time dateTime={device.heartbeat_at} title={t.dateTime(device.heartbeat_at)}>{relativeTime(device.heartbeat_at, t)}</time> : t("geen heartbeat"))}
     </dl>
 

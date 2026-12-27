@@ -74,4 +74,42 @@ test.describe("inventaris en topologie", () => {
     await summary.click();
     await expect(page.locator("details table tbody tr")).toHaveCount(Math.min(total, 500));
   });
+
+  test("garantie: van het overzicht naar de lijst, en bewerken op het apparaat", async ({ page }) => {
+    await loginInDemo(page);
+
+    // De demo heeft apparaten waarvan de garantie binnen 90 dagen afloopt; het aantal klopt met de lijst.
+    await page.goto("/infrastructure");
+    const reading = page.locator(".ribbon-readings").getByRole("link", { name: /^\d+$/ }).and(page.locator("[href*='garantie=binnenkort']"));
+    const count = Number(await reading.textContent());
+    expect(count).toBeGreaterThan(0);
+    await reading.click();
+    await page.waitForURL(/garantie=binnenkort/);
+    const rows = page.locator("table tbody tr");
+    await expect(rows).toHaveCount(count);
+    await expect(rows.first()).toContainText("Loopt binnenkort af");
+
+    // Een datum vóór de aanschaf wordt geweigerd; een nieuwe datum haalt het apparaat uit de lijst.
+    const name = (await rows.first().getByRole("link").first().textContent())!.trim();
+    await rows.first().getByRole("link").first().click();
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    const save = async (date: string) => {
+      const until = page.getByLabel("Garantie tot");
+      if (!(await until.isVisible())) await page.getByText("Gegevens bewerken").click();
+      await until.fill(date);
+      await page.getByRole("button", { name: "Gegevens opslaan" }).click();
+    };
+    await save("2001-01-01");
+    await expect(page.getByText("De garantie kan niet eindigen vóór de aanschafdatum.")).toBeVisible();
+    await page.locator(".flash").getByRole("button", { name: "Sluiten" }).click();
+    await expect(page.locator(".flash")).toHaveCount(0);
+    await save("2001-01-01"); // dezelfde fout verschijnt opnieuw
+    await expect(page.locator(".flash")).toBeVisible();
+    await save("2040-05-01");
+    await expect(page.locator(".kv")).toContainText("1 mei 2040");
+    await page.goto("/infrastructure/environment?garantie=binnenkort");
+    await expect(rows).toHaveCount(count - 1);
+    await page.goto("/infrastructure/environment?garantie=verlopen");
+    await expect(rows.first()).toContainText("Verlopen");
+  });
 });

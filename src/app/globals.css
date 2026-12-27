@@ -1331,7 +1331,7 @@ label { font-size:.8125rem; }
 .ribbon-legend a:hover, .ribbon-legend a[aria-current] { color:var(--ink); }
 .ribbon-legend a[aria-current] { text-decoration:underline; text-underline-offset:3px; }
 .ribbon-legend b { margin-left:.3rem; color:var(--ink); font-family:var(--font-mono); font-weight:500; }
-.ribbon-readings { display:grid; grid-template-columns:repeat(5, auto); margin:0; padding:0 !important; }
+.ribbon-readings { display:grid; grid-template-columns:repeat(6, auto); margin:0; padding:0 !important; }
 .ribbon-readings > div { display:flex; flex-direction:column; justify-content:center; gap:.15rem; padding:.6rem .9rem; }
 .ribbon-readings > div + div { border-left:1px solid var(--ln); }
 .ribbon-readings dt, .roster-readings dt { color:var(--mu); font-family:var(--font-mono); font-size:.625rem; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
@@ -1530,7 +1530,7 @@ label { font-size:.8125rem; }
   .triage-tab:nth-child(4) { border-left:0; }
   .triage-tab:nth-child(n+4) { border-top:1px solid var(--ln); }
   .explorer-ribbon { grid-template-columns:minmax(10rem, auto) minmax(0,1fr); }
-  .ribbon-readings { grid-column:1 / -1; grid-template-columns:repeat(5, minmax(0,1fr)); border-left:0 !important; border-top:1px solid var(--ln); }
+  .ribbon-readings { grid-column:1 / -1; grid-template-columns:repeat(6, minmax(0,1fr)); border-left:0 !important; border-top:1px solid var(--ln); }
   .boundaries dl { grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:.8rem; }
   .boundaries dl > div:nth-child(3) { padding-left:0; border-left:0; }
 }

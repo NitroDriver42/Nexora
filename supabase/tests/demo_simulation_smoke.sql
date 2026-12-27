@@ -64,6 +64,20 @@ begin
   -- Grenzen per meetwaarde.
   assert not exists (select 1 from public.metric_samples where org_id = v_org and value < 0), 'geen negatieve waarden';
   assert not exists (select 1 from public.metric_samples where org_id = v_org and metric like '%percent' and value > 100), 'percentages tot 100';
+  -- De daggemiddelden achter de voorspelling: per apparaat hoogstens 14 vakken, alleen voor leden.
+  perform set_config('request.jwt.claim.sub', 'a1a1a1a1-0000-4000-8000-000000000003', true);
+  assert (select count(distinct component_id) > 70 and max(n) = 14 from (
+            select component_id, count(*) over (partition by component_id) as n from public.storage_daily(v_org)) d), 'daggemiddelden per apparaat';
+  perform set_config('request.jwt.claim.sub', 'a1a1a1a1-0000-4000-8000-000000000004', true);
+  begin perform public.storage_daily(v_org); raise exception 'fout'; exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub', 'a1a1a1a1-0000-4000-8000-000000000001', true);
+  -- Vier systemen lopen vol (voorspelling in de app) en blijven onder de alertgrens van 90%.
+  assert (select bool_and(n > 80 and hoog < 90 and stijgingen >= 25) and count(*) = 4 from (
+            select count(*) as n, max(value) as hoog, count(*) filter (where value > vorige) as stijgingen from (
+              select c.name, m.value, lag(m.value) over (partition by c.id order by m.recorded_at) as vorige
+                from public.metric_samples m join public.components c on c.id = m.component_id
+               where c.org_id = v_org and m.metric = 'storage_used_percent' and c.name in ('EHV-SRV-003', 'RDC-DB-002', 'FRA-DB-001', 'RDC-STO-002')) r
+             group by name) d), 'opslag die volloopt, zonder alert';
   -- Herhaalbaar: hetzelfde tijdstip geeft dezelfde waarden.
   assert (select count(*) from (
             select * from app.demo_values(v_org, array[now() - interval '7 hours'], '{}')

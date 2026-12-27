@@ -3,7 +3,7 @@ import { ilikeTerm, inventoryHref, looksLikeIp, parseInventoryParams } from "@/l
 
 describe("parseInventoryParams", () => {
   it("geeft standaardwaarden zonder parameters", () => {
-    expect(parseInventoryParams({})).toEqual({ q: "", type: "", status: "", location: "", hardware: false, sort: "name", dir: "asc", page: 1 });
+    expect(parseInventoryParams({})).toEqual({ q: "", type: "", status: "", location: "", hardware: false, garantie: "", sort: "name", dir: "asc", page: 1 });
   });
   it("accepteert alleen bekende waarden", () => {
     const params = parseInventoryParams({ type: "server", status: "offline", sort: "ip_address", dir: "desc", page: "3", hardware: "1", location: "6F9619FF-8B86-D011-B42D-00C04FC964FF" });

@@ -3180,6 +3180,14 @@ export type Database = {
         Args: { p_alert: string; p_minutes: number; p_org: string };
         Returns: undefined;
       };
+      storage_daily: {
+        Args: { p_component?: string; p_org: string };
+        Returns: {
+          avg_value: number;
+          bucket: string;
+          component_id: string;
+        }[];
+      };
       topology_metric_latest: {
         Args: { p_org: string; p_since: string };
         Returns: {

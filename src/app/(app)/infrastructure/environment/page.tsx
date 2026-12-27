@@ -10,6 +10,8 @@ import { inventoryQuery } from "@/lib/list-queries";
 import { HEALTH, toHealth } from "@/lib/health";
 import { CRIT, TYPES, canEdit } from "@/lib/types";
 import { PAGE_SIZE, SORTS, inventoryHref, parseInventoryParams, type SortKey } from "@/lib/inventory";
+import { WARRANTY_FILTERS } from "@/lib/warranty";
+import WarrantyDate from "@/components/WarrantyDate";
 import { INVENTORY, deviceHref } from "@/lib/routes";
 import { addComponent, deleteComponent } from "../../actions";
 import type { Msg } from "@/lib/i18n";
@@ -17,7 +19,7 @@ import { getT } from "@/lib/i18n/server";
 
 type Row = {
   id: string; name: string; type: string; health: string | null; ip_address: string | null; hostname: string | null; location: string | null;
-  criticality: string; owner_name: string | null; is_outdated: boolean;
+  criticality: string; owner_name: string | null; is_outdated: boolean; warranty_until: string | null;
   locations: { name: string } | null;
   /** PostgREST geeft een lijst: de koppeling loopt via (component_id, org_id), die samen niet uniek zijn. Hoogstens één rij. */
   hardware_inventory: { source: string }[] | { source: string } | null;
@@ -33,7 +35,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
   const editor = canEdit(role);
 
-  const { query } = await inventoryQuery(supabase, orgId, params, "id,name,type,health,ip_address,hostname,location,criticality,owner_name,is_outdated", true);
+  const { query } = await inventoryQuery(supabase, orgId, params, "id,name,type,health,ip_address,hostname,location,criticality,owner_name,is_outdated,warranty_until", true);
   const from = (params.page - 1) * PAGE_SIZE;
   const [result, locationsResult, totalResult] = await Promise.all([
     query.range(from, from + PAGE_SIZE - 1),
@@ -52,7 +54,9 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   if (params.page > pages) redirect(inventoryHref(params, { page: pages }));
   const locations = (locationsResult.data ?? []) as { id: string; name: string }[];
-  const filtered = !!(params.q || params.type || params.status || params.location || params.hardware);
+  const filtered = !!(params.q || params.type || params.status || params.location || params.hardware || params.garantie);
+  // De kolom staat er alleen als hij ertoe doet; anders wordt de tabel te breed.
+  const showWarranty = !!params.garantie || params.sort === "warranty_until";
 
   const sortLink = (key: SortKey) => {
     const active = params.sort === key;
@@ -74,15 +78,16 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       <form action={addComponent} className="flex flex-wrap gap-2 p-3"><input name="name" required placeholder={t("Naam, bv. SRV-APP-03")} className="input flex-1 basis-40" aria-label={t("Naam")} /><select name="type" className="input w-auto" aria-label={t("Type")}>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select><input name="version" placeholder={t("Versie of OS")} className="input flex-1 basis-32" aria-label={t("Versie")} /><select name="criticality" className="input w-auto" aria-label={t("Belang")}>{Object.entries(CRIT).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select><input name="owner" placeholder={t("Eigenaar")} className="input flex-1 basis-32" aria-label={t("Eigenaar")} /><button className="btn-primary">{t("Toevoegen")}</button></form>
     </details>}
 
-    <form className="filter-bar md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto_auto_auto]" role="search" aria-label={t("Inventaris filteren")}>
+    <form className="filter-bar md:grid-cols-[minmax(12rem,1fr)_auto_auto_auto_auto_auto_auto_auto]" role="search" aria-label={t("Inventaris filteren")}>
       <input name="q" defaultValue={params.q} maxLength={100} placeholder={t("Zoek naam, IP, hostname, eigenaar, service…")} className="input" aria-label={t("Zoeken")} />
       <select name="type" defaultValue={params.type} className="input w-auto" aria-label={t("Type")}><option value="">{t("Alle typen")}</option>{Object.entries(TYPES).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select>
       <select name="status" defaultValue={params.status} className="input w-auto" aria-label={t("Status")}><option value="">{t("Alle statussen")}</option>{Object.entries(HEALTH).map(([key, { label }]) => <option key={key} value={key}>{t(label)}</option>)}</select>
       <select name="location" defaultValue={params.location} className="input w-auto" aria-label={t("Locatie")}><option value="">{t("Alle locaties")}</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+      <select name="garantie" defaultValue={params.garantie} className="input w-auto" aria-label={t("Garantie")}><option value="">{t("Alle garanties")}</option>{Object.entries(WARRANTY_FILTERS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select>
       <label className="flex items-center gap-2 whitespace-nowrap px-1 text-sm"><input type="checkbox" name="hardware" value="1" defaultChecked={params.hardware} />{t("Met hardwaregegevens")}</label>
       {params.sort !== "name" && <input type="hidden" name="sort" value={params.sort} />}{params.dir !== "asc" && <input type="hidden" name="dir" value={params.dir} />}
       <button className="btn justify-center">{t("Filter")}</button>
-      {filtered && <Link href={inventoryHref({ ...params, q: "", type: "", status: "", location: "", hardware: false, page: 1 })} className="btn justify-center">{t("Wissen")}</Link>}
+      {filtered && <Link href={inventoryHref({ ...params, q: "", type: "", status: "", location: "", hardware: false, garantie: "", page: 1 })} className="btn justify-center">{t("Wissen")}</Link>}
     </form>
 
     <p className="list-meta" role="status">{filtered ? t("{c} van {total} apparaten", { c: count, total }) : t("{n} apparaten", { n: total })}{pages > 1 ? t(" · pagina {p} van {n}", { p: params.page, n: pages }) : ""}</p>
@@ -93,6 +98,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
         <th scope="col" aria-sort={ariaSort("ip_address")}>{sortLink("ip_address")}</th>
         <th scope="col">{t("Locatie")}</th>
         <th scope="col">{t("Hardware")}</th>
+        {showWarranty && <th scope="col" aria-sort={ariaSort("warranty_until")}>{sortLink("warranty_until")}</th>}
         <th scope="col">{t("Belang")}</th>
         <th scope="col" aria-sort={ariaSort("owner_name")}>{sortLink("owner_name")}</th>
         {editor && <th scope="col"><span className="sr-only">{t("Acties")}</span></th>}
@@ -104,11 +110,12 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
           <td><span className="mono">{row.ip_address ?? "—"}</span>{row.hostname && <span className="sub mono">{row.hostname}</span>}</td>
           <td>{row.locations?.name ?? row.location ?? <span className="text-mu">—</span>}</td>
           <td>{hardware?.source ? t.loose(HARDWARE_SOURCE[hardware.source] ?? hardware.source) : <span className="text-mu">—</span>}</td>
+          {showWarranty && <td><WarrantyDate until={row.warranty_until} retired={health === "retired"} t={t} /></td>}
           <td className={row.criticality === "normal" ? "text-mu" : row.criticality === "critical" ? "font-semibold" : ""}>{t.loose(CRIT[row.criticality] ?? row.criticality)}</td>
           <td>{row.owner_name ?? <Status severity="warning" label={t("Ontbreekt")} />}</td>
           {editor && <td className="text-right"><DeleteComponentButton id={row.id} name={row.name} deleteAction={deleteComponent} compact /></td>}
         </tr>; })}
-        {!rows.length && <tr><td className="text-mu" colSpan={editor ? 8 : 7}>{filtered ? t("Geen apparaten gevonden met deze filters.") : t("Er zijn nog geen apparaten geregistreerd.")}</td></tr>}
+        {!rows.length && <tr><td className="text-mu" colSpan={(editor ? 8 : 7) + (showWarranty ? 1 : 0)}>{filtered ? t("Geen apparaten gevonden met deze filters.") : t("Er zijn nog geen apparaten geregistreerd.")}</td></tr>}
       </tbody>
     </table></div>
     {pages > 1 && <nav className="mt-3 flex items-center justify-between text-sm" aria-label={t("Paginering")}>

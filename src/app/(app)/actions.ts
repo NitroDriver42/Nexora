@@ -9,6 +9,7 @@ import { flashError } from "@/lib/flash";
 import { m } from "@/lib/i18n";
 import { logError } from "@/lib/log";
 import { canSetStatus } from "@/lib/health";
+import { validDate } from "@/lib/warranty";
 import { ALLOWED, friendlyDbError, isUuid, validIp, validMac, validCidr } from "@/lib/validate";
 import { canEdit, TYPES, type Role } from "@/lib/types";
 import { z } from "zod";
@@ -120,7 +121,12 @@ export async function updateComponent(form: FormData) {
   const status = value(form, "status"), criticality = value(form, "criticality");
   if (!ALLOWED.status.has(status) || !ALLOWED.criticality.has(criticality)) return flashError(m("Status of kritiekniveau is ongeldig."));
   if (!canSetStatus(ctx.environment, status)) return flashError(OFFLINE_IS_MEASURED);
-  const { error } = await ctx.supabase.from("components").update({ owner_name: value(form, "owner") || null, os_or_version: value(form, "version") || null, criticality, status, is_outdated: form.get("outdated") === "on", cert_expires_on: value(form, "cert") || null, hostname: value(form, "hostname") || null, ip_address: ip, mac_address: mac, location: value(form, "location") || null, description: value(form, "description") || null, vendor: value(form, "vendor") || null, model: value(form, "model") || null }).eq("id", id).eq("org_id", ctx.orgId);
+  const purchased = value(form, "purchased") || null, warranty = value(form, "warranty") || null;
+  if (!validDate(purchased) || !validDate(warranty)) return flashError(m("De aanschaf- of garantiedatum is ongeldig."));
+  if (purchased && warranty && warranty < purchased) return flashError(m("De garantie kan niet eindigen vóór de aanschafdatum."));
+  // Een pagina die nog van vóór deze velden openstaat, stuurt ze niet mee: dan blijven de datums staan.
+  const dates = form.has("purchased") && form.has("warranty") ? { purchased_on: purchased, warranty_until: warranty } : {};
+  const { error } = await ctx.supabase.from("components").update({ ...dates, owner_name: value(form, "owner") || null, os_or_version: value(form, "version") || null, criticality, status, is_outdated: form.get("outdated") === "on", cert_expires_on: value(form, "cert") || null, hostname: value(form, "hostname") || null, ip_address: ip, mac_address: mac, location: value(form, "location") || null, description: value(form, "description") || null, vendor: value(form, "vendor") || null, model: value(form, "model") || null }).eq("id", id).eq("org_id", ctx.orgId);
   await check(error); refresh(); revalidatePath(`/infrastructure/environment/${id}`, "layout");
 }
 
