@@ -5,7 +5,7 @@ import { eventSeverity, prioritySeverity } from "@/lib/severity";
 import Icon from "@/components/Icon";
 import MetricChart from "@/components/MetricChart";
 import { seriesFromRollup } from "@/lib/monitoring";
-import { loadRollup } from "@/lib/metrics-server";
+import { loadRollup, loadStorageForecast } from "@/lib/metrics-server";
 import { statusField } from "@/lib/health";
 import { getContext } from "@/lib/org";
 import { CONNECTION_TYPES, CRIT, RISK_STATUS, TYPES, WORKLOAD_TYPES, canEdit, type Component, type Dep, type Finding, type MonitoringEvent, type Risk, type TopologyConnection, type Workload } from "@/lib/types";
@@ -22,7 +22,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   // Eerst controleren: het id gaat ook in een PostgREST-filter (.or) en hoort daar alleen als UUID in.
   if (!isUuid(id)) notFound();
   const [{ supabase, orgId, role, environment }, t] = await Promise.all([getContext(), getT()]);
-  const [componentResult, allResult, depsResult, impactResult, risksResult, findingsResult, connectionsResult, workloadsResult, metricsResult, eventsResult] = await Promise.all([
+  const [componentResult, allResult, depsResult, impactResult, risksResult, findingsResult, connectionsResult, workloadsResult, metricsResult, eventsResult, forecastResult] = await Promise.all([
     supabase.from("components").select("*").eq("id", id).eq("org_id", orgId).maybeSingle(),
     supabase.from("components").select("id,name,type").eq("org_id", orgId).order("name"),
     supabase.from("dependencies").select("id,component_id,depends_on_id").eq("org_id", orgId),
@@ -33,6 +33,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     supabase.from("component_workloads").select("*").eq("org_id", orgId).eq("component_id", id).order("kind").order("name"),
     loadRollup(supabase, orgId, ["cpu_percent", "memory_percent", "storage_used_percent"], "24h", id),
     supabase.from("infrastructure_events").select("*").eq("org_id", orgId).eq("component_id", id).order("created_at", { ascending: false }).limit(8),
+    loadStorageForecast(supabase, orgId, id),
   ]);
   const comp = componentResult.data as Component | null;
   if (!comp) notFound();
@@ -50,6 +51,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   const edit = canEdit(role);
   const usage = statusField(environment, comp.status);
   const charts = seriesFromRollup(metrics, [{ key: "cpu_percent", label: "CPU", color: "", field: "avg_value" }, { key: "memory_percent", label: t("Geheugen"), color: "", field: "avg_value" }, { key: "storage_used_percent", label: t("Opslag"), color: "var(--wa)", field: "avg_value" }]);
+  const forecast = forecastResult?.[0] ?? null;
   const findings = (findingsResult.data ?? []) as Finding[];
   const risks = (risksResult.data ?? []) as Risk[];
   const stamp = (at: string) => t.dateTime(at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
@@ -61,8 +63,9 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <MetricChart title={t("Belasting, laatste 24 uur")} unit="%" series={charts} componentNames={names} note={metricsResult === null ? t("metingen niet beschikbaar") : undefined} />
       <section className="panel" aria-labelledby="signalen-kop">
-        <div className="panel-head"><h2 id="signalen-kop">{t("Signalen")}<span className="count">{findings.length + risks.length + events.length}</span></h2><Link href="/risks">{t("Risico's")}</Link></div>
-        {findings.length || risks.length || events.length ? <ul className="feed">
+        <div className="panel-head"><h2 id="signalen-kop">{t("Signalen")}<span className="count">{findings.length + risks.length + events.length + (forecast ? 1 : 0)}</span></h2><Link href="/risks">{t("Risico's")}</Link></div>
+        {forecast || findings.length || risks.length || events.length ? <ul className="feed">
+          {forecast && <li><time className="text-mu">{t("trend")}</time><span className="node"><Status severity="warning" label={null} /></span><span>{t.plural(forecast.daysLeft, "Opslag vol over ongeveer 1 dag", "Opslag vol over ongeveer {n} dagen")}<small>{t("Nu {p}%, groeit {g}% per dag", { p: t.num(forecast.current, { maximumFractionDigits: 0 }), g: t.num(forecast.perDay, { maximumFractionDigits: 1 }) })}</small></span></li>}
           {findings.map((finding) => <li key={finding.rule_key}><time className="text-mu">{t("regel")}</time><span className="node"><Status severity={prioritySeverity(finding.priority)} label={null} /></span><span>{finding.title}<small>{finding.recommendation}</small></span></li>)}
           {risks.map((risk) => <li key={risk.id}><time className="text-mu">{t("risico")}</time><span className="node"><Status severity={prioritySeverity(risk.priority)} label={null} /></span><span>{risk.title}<small>{t.loose(RISK_STATUS[risk.status] ?? risk.status)}</small></span></li>)}
           {events.map((event) => <li key={event.id}><time dateTime={event.created_at}>{stamp(event.created_at)}</time><span className="node"><Status severity={eventSeverity(event.severity)} label={null} /></span><span>{event.message}<small>{t(sourceLabel(event.source))}</small></span></li>)}

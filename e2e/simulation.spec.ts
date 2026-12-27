@@ -105,13 +105,29 @@ test.describe("demo-simulatie", () => {
     // Terugzetten vraagt een bevestiging.
     const alerts = page.locator("form.sim-reset").filter({ hasText: "Alle alerts" });
     await alerts.getByRole("checkbox", { name: "Ja, terugzetten" }).check();
-    // Gelukt: de pagina laadt opnieuw.
-    await Promise.all([page.waitForEvent("load", { timeout: 30_000 }), alerts.getByRole("button", { name: "Terugzetten" }).click()]);
+    // Gelukt: de pagina laadt opnieuw. Niet op "load" wachten: dat kan nog dat van de vorige actie zijn. Het merkteken
+    // verdwijnt pas met de nieuwe pagina.
+    await page.evaluate(() => { document.documentElement.dataset.voorHerladen = "1"; });
+    await alerts.getByRole("button", { name: "Terugzetten" }).click();
+    await page.waitForFunction(() => !document.documentElement.dataset.voorHerladen && document.readyState === "complete", undefined, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Simulatie" })).toBeVisible();
     await expect(page.locator("form.sim-reset [role=alert]")).toHaveCount(0);
 
-    const axe = await new AxeBuilder({ page }).include("main").analyze();
-    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    const clean = async () => {
+      const axe = await new AxeBuilder({ page }).include("main").analyze();
+      expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+    };
+    await clean();
+
+    // De voorspelling "opslag loopt vol": in de demo groeien vier systemen, er zijn er altijd een paar bijna vol.
+    await page.goto("/infrastructure/monitoring");
+    const storage = page.getByRole("region", { name: /Opslag loopt vol/ });
+    const growing = storage.locator("tbody tr").filter({ hasText: /EHV-SRV-003|RDC-DB-002|FRA-DB-001|RDC-STO-002/ });
+    await expect(growing.first()).toContainText(/ongeveer \d+ dag/);
+    expect(await growing.count()).toBeGreaterThanOrEqual(2);
+    await clean();
+    await growing.first().getByRole("link").click();
+    await expect(page.getByText(/Opslag vol over ongeveer \d+ dag/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

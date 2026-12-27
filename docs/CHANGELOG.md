@@ -1,5 +1,13 @@
 # Changelog
 
+## Opslag loopt vol: voorspelling (2026-12-27)
+Migratie `supabase/migrations/20261230000000_storage_forecast.sql` (leesfunctie `storage_daily`, en het demomodel). **Nog niet online uitgevoerd.** Tot dan meldt het vak dat de voorspelling niet beschikbaar is; de rest werkt. Herkomst: `research/emerging-technology/aiops-emerging.md` (F2).
+- **Monitoring** toont welke apparaten binnen 30 dagen 95% opslag bereiken, met groei per dag en verwachte datum. De **apparaatpagina** noemt het bij Signalen.
+- Een rechte lijn door de daggemiddelden van 14 dagen, zonder AI. Alleen bij een duidelijke stijging; na opruimen tellen alleen de dagen erna.
+- **Demo**: vier systemen (EHV-SRV-003, RDC-DB-002, FRA-DB-001, RDC-STO-002) lopen om de beurt vol en worden opgeruimd. Bestaande demo's krijgen dit met de migratie; alleen hun demometingen van opslag veranderen.
+- **Tests**: `tests/capacity.test.ts`, `demo_simulation_smoke.sql` en `e2e/simulation.spec.ts`.
+- **Opgelost**: hydratiefout als je direct na een omgevingswissel doorklikte (`SwitchNotice`), en een wachtfout in `e2e/simulation.spec.ts` die de test af en toe rood maakte.
+
 ## Garantie bewaken (2026-12-27)
 Geen migratie: de datums stonden al in de database en in de demo, maar waren nergens te zien. Herkomst: `research/it-service-management/itsm-asset-management.md` (§4.7: waarschuwen vóór het einde van de garantie).
 - **Infrastructuur** toont hoeveel apparaten binnen 90 dagen uit de garantie lopen; het getal opent die lijst.

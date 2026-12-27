@@ -83,4 +83,5 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
 | Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview staat tot dan uit (Ignored Build Step) |
 | Garantie: alert vooraf, kolommen in de CSV-export en -import, en de einddatum ophalen bij de fabrikant | Garantie bewaken 2026-12-27 | Alert vraagt een migratie; ophalen vraagt een externe dienst |
+| Opslagvoorspelling: een risico of voorstel aanmaken, en per volume in plaats van per apparaat | Voorspelling 2026-12-27 | Voorstel vraagt een automatiseringsregel; de agent meldt één percentage per apparaat |
 | `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |

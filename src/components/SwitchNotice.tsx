@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SWITCHED_PARAM } from "@/lib/environment";
 import { m } from "@/lib/i18n";
 import { useT } from "./I18nProvider";
+import { useHydrated } from "./useHydrated";
 
 const MESSAGE = {
   demo: m("Je werkt nu in de demo-omgeving. Alle gegevens hier zijn fictief."),
@@ -17,6 +18,8 @@ export default function SwitchNotice() {
   const router = useRouter();
   const pathname = usePathname();
   const t = useT();
+  // Pas in de browser tonen: wie direct na het wisselen doorklikt, heeft al een andere URL dan de server zag (hydratiefout).
+  const hydrated = useHydrated();
   const value = params.get(SWITCHED_PARAM);
   const message = value === "demo" || value === "production" ? MESSAGE[value] : null;
   const [visible, setVisible] = useState(Boolean(message));
@@ -34,7 +37,7 @@ export default function SwitchNotice() {
     return () => window.clearTimeout(timer);
   }, [message, close]);
 
-  if (!visible || !message) return null;
+  if (!hydrated || !visible || !message) return null;
   return (
     <p role="status" className="switch-notice">
       {t(message)}

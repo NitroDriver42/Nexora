@@ -4,10 +4,12 @@ import Status from "@/components/Status";
 import { eventSeverity } from "@/lib/severity";
 import { getContext } from "@/lib/org";
 import { seriesFromRollup, type Period } from "@/lib/monitoring";
-import { loadRollup } from "@/lib/metrics-server";
+import { loadRollup, loadStorageForecast } from "@/lib/metrics-server";
 import { logError } from "@/lib/log";
 import { sourceLabel, type Component, type MonitoringEvent } from "@/lib/types";
 import { deviceHref } from "@/lib/routes";
+import { FORECAST } from "@/lib/capacity";
+import LoadMeter from "@/components/LoadMeter";
 import { formatAvailability, formatDateTime, formatSeconds } from "@/lib/alerts";
 import { getT } from "@/lib/i18n/server";
 
@@ -31,11 +33,12 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
   const selected = component && ids.includes(component) ? component : null;
   const names = Object.fromEntries(components.map((item) => [item.id, item.name]));
   const to = new Date();
-  const [rollupA, rollupB, eventsResult, availabilityResult] = await Promise.all([
+  const [rollupA, rollupB, eventsResult, availabilityResult, forecast] = await Promise.all([
     ids.length ? loadRollup(supabase, orgId, METRICS_A, period, selected) : Promise.resolve([]),
     ids.length ? loadRollup(supabase, orgId, METRICS_B, period, selected) : Promise.resolve([]),
     ids.length ? supabase.from("infrastructure_events").select("id,component_id,severity,message,source,created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.rpc("availability", { p_org: orgId, p_from: new Date(to.getTime() - PERIOD_MS[period]).toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [], error: null }),
+    ids.length ? loadStorageForecast(supabase, orgId, selected) : Promise.resolve([]),
   ]);
   if (availabilityResult.error) await logError("monitoring.availability_failed", availabilityResult.error);
   const availability = ((availabilityResult.data ?? []) as Availability[])
@@ -61,6 +64,21 @@ export default async function InfrastructureMonitoring({ searchParams }: { searc
       <p className="text-sm text-mu">{t("Alleen opgeslagen metingen. Een apparaat waarvan de metingen uitblijven staat op onbekend; een apparaat dat nooit is gemeten op niet gemeten.")}</p>
       {failed && <p role="alert" className="flash text-sm">{t("Niet alle metingen of gebeurtenissen konden worden geladen. Vernieuw de pagina of probeer het later opnieuw.")}</p>}
       <MonitoringPanel period={period} selectedComponent={selected ?? "all"} devices={components} charts={charts} columns={2} />
+      <section className="panel" aria-labelledby="mon-storage">
+        <div className="panel-head"><h2 id="mon-storage">{t("Opslag loopt vol")}{forecast && <span className="count">{forecast.length}</span>}</h2><span className="text-xs text-mu">{t("verwacht binnen {n} dagen op {p}%", { n: FORECAST.horizonDays, p: FORECAST.full })}</span></div>
+        {!forecast ? <p className="panel-body text-sm text-mu">{t("De voorspelling is nu niet beschikbaar.")}</p>
+          : forecast.length ? <><div className="overflow-x-auto"><table className="data-table min-w-[560px]">
+          <thead><tr><th scope="col">{t("Apparaat")}</th><th scope="col">{t("Vol over")}</th><th scope="col">{t("Nu gebruikt")}</th><th scope="col">{t("Groei per dag")}</th><th scope="col">{t("Verwachte datum")}</th></tr></thead>
+          <tbody>{forecast.map((row) => <tr key={row.componentId} data-sev="warning">
+            <td><Link href={deviceHref(row.componentId)}>{names[row.componentId] ?? t("Onbekend apparaat")}</Link></td>
+            <td><Status severity="warning" label={t.plural(row.daysLeft, "ongeveer 1 dag", "ongeveer {n} dagen")} /></td>
+            <td><LoadMeter value={row.current} t={t} /></td>
+            <td className="mono">+{t.num(row.perDay, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%</td>
+            <td className="mono"><time dateTime={row.fullOn}>{t.date(row.fullOn, { day: "numeric", month: "long", timeZone: "Europe/Amsterdam" })}</time></td>
+          </tr>)}</tbody>
+        </table></div><p className="border-t border-ln px-3 py-2 text-xs text-mu">{t("Een rechte lijn door de daggemiddelden van de laatste {n} dagen. Een schatting: opruimen of een grote kopie verandert de uitkomst.", { n: FORECAST.days })}</p></>
+          : <p className="panel-body text-sm text-mu">{t("Geen opslag die volgens de metingen van de laatste {n} dagen binnenkort volloopt.", { n: FORECAST.days })}</p>}
+      </section>
       <section className="panel" aria-labelledby="mon-availability">
         <div className="panel-head"><h2 id="mon-availability">{t("Gemeten beschikbaarheid")}<span className="count">{availability.length}</span></h2><span className="text-xs text-mu">{t("{scope} · onderhoud telt niet mee", { scope })}</span></div>
         {availability.length ? <div className="overflow-x-auto"><table className="data-table min-w-[640px]">

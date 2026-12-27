@@ -234,6 +234,8 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
     scenario), tempo, pauzeren en hervatten, stoppen (herstelt) en terugdraaien, alerts terugzetten;
   - axe, en geen consolefouten.
 - De lektest laadt ook `/simulation`.
+- Opslagvoorspelling: `tests/capacity.test.ts` (berekening), de SQL-test hierboven (`storage_daily`, vier systemen die
+  vollopen) en `e2e/simulation.spec.ts`. Met de hand: demo › Infrastructuur › Monitoring › "Opslag loopt vol".
 - `e2e/inventory.spec.ts` en `e2e/topology.spec.ts` tellen alle knooppunten via het tekstoverzicht: met 256 demo-apparaten tekent de kaart alleen wat in beeld is.
 - Bestaande tests met demotellingen zijn bijgewerkt (256 apparaten, 266 afhankelijkheden, 81 risicobevindingen).
   `phase3b`, `phase4` en `demo_telemetry` roepen eerst `app.demo_backfill` aan, omdat de volledige historie
