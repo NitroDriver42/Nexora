@@ -5,6 +5,7 @@
  */
 import { logError } from "@/lib/log";
 import { ilikeTerm, looksLikeIp, type InventoryParams } from "@/lib/inventory";
+import { warrantyWindow } from "@/lib/warranty";
 import type { AlertFilter, AlertParams } from "@/lib/alerts";
 import type { AppSupabaseClient } from "@/lib/supabase/server";
 
@@ -28,6 +29,11 @@ export async function inventoryQuery(supabase: AppSupabaseClient, orgId: string,
   if (params.type) query = query.eq("type", params.type);
   if (params.status) query = query.eq("health", params.status);
   if (params.location) query = query.eq("location_id", params.location);
+  if (params.garantie) {
+    const { today, soon } = warrantyWindow();
+    query = query.neq("status", "retired");
+    query = params.garantie === "verlopen" ? query.lt("warranty_until", today) : query.gte("warranty_until", today).lte("warranty_until", soon);
+  }
   if (params.q) {
     const term = ilikeTerm(params.q);
     const ors = [`name.ilike.${term}`, `hostname.ilike.${term}`, `location.ilike.${term}`, `owner_name.ilike.${term}`];

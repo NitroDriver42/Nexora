@@ -1,5 +1,14 @@
 # Changelog
 
+## Garantie bewaken (2026-12-27)
+Geen migratie: de datums stonden al in de database en in de demo, maar waren nergens te zien. Herkomst: `research/it-service-management/itsm-asset-management.md` (§4.7: waarschuwen vóór het einde van de garantie).
+- **Infrastructuur** toont hoeveel apparaten binnen 90 dagen uit de garantie lopen; het getal opent die lijst.
+- **Inventaris**: filter op garantie (binnen 90 dagen of verlopen), met de kolom "Garantie tot" om op te sorteren. De CSV-export volgt het filter. Apparaten buiten gebruik tellen niet mee.
+- **Apparaatpagina**: "Aangeschaft op" en "Garantie tot" zijn te zien en te bewerken.
+- **Hersteld**: een foutmelding na een geweigerd formulier verscheen niet als de pagina al openstond (`FlashBanner`). Dat gold voor elk formulier dat zijn fouten via `flashError` meldt.
+- **Demo**: werkt meteen, ook in bestaande demo's (bij een nieuwe demo 9 apparaten binnen 90 dagen en 23 verlopen).
+- **Tests**: `tests/warranty.test.ts` en `e2e/inventory.spec.ts`.
+
 ## Simulatie bedienen tijdens het opbouwen van een demo (2026-12-27)
 Migratie `supabase/migrations/20261229000000_demo_controls_lock.sql` (vier functies; geen tabellen of gegevens gewijzigd). **Nog niet online uitgevoerd.**
 - **Scenario starten of stoppen, pauzeren en tempo wijzigen** melden in de eerste minuten van een nieuwe demo nu meteen "De demo wordt nog opgebouwd; probeer het over een minuut opnieuw." Eerst: tot 8 seconden wachten en dan een algemene fout.

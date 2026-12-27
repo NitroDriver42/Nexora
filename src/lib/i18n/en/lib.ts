@@ -340,4 +340,13 @@ export default {
   "Je kunt je eigen account niet verwijderen.": "You cannot remove your own account.",
   "Lid niet gevonden of toegang kan niet worden ingetrokken.": "Member not found or access cannot be revoked.",
   "Ongeldige beoordeling.": "Invalid rating.",
+  "Garantie loopt binnen 90 dagen af": "Warranty ends within 90 days",
+  "Garantie verlopen": "Warranty expired",
+  "Loopt binnenkort af": "Ends soon",
+  "Garantie": "Warranty",
+  "Alle garanties": "All warranties",
+  "Garantie loopt af": "Warranty ending",
+  "Einde garantie": "Warranty end",
+  "De aanschaf- of garantiedatum is ongeldig.": "The purchase or warranty date is invalid.",
+  "De garantie kan niet eindigen vóór de aanschafdatum.": "The warranty cannot end before the purchase date.",
 } as const satisfies Record<string, string>;

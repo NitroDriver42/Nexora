@@ -82,4 +82,5 @@ Punten die bewust buiten een fase zijn gelaten. Nummer = herkomst.
 | Toegang intrekken van een gebruikt account verwijdert nooit het account zelf; accounts deactiveren of verwijderen voor beheerders | ADR 0023 | Vraagt een beheerder over het hele platform; ontwerpkeuze |
 | Eigen SMTP-dienst online, en daarna de sjablonen `invite.html` en `recovery.html` in het Supabase-project (Free staat sjablonen zonder SMTP niet toe) | DEPLOYMENT §7 | Externe dienst; tot dan werkt een herstelmail online niet goed |
 | Testproject in Supabase voor Vercel Preview, met eigen variabelen | DEPLOYMENT §2 | Extra project; Preview staat tot dan uit (Ignored Build Step) |
+| Garantie: alert vooraf, kolommen in de CSV-export en -import, en de einddatum ophalen bij de fabrikant | Garantie bewaken 2026-12-27 | Alert vraagt een migratie; ophalen vraagt een externe dienst |
 | `OPENAI_API_KEY` op Vercel voor de assistent | DEPLOYMENT §7 | Externe dienst met kosten; eigen keuze |

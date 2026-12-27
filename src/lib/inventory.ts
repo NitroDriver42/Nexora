@@ -7,13 +7,14 @@ import { ALLOWED } from "@/lib/validate";
 import type { Database } from "@/lib/database.types";
 import { parseHealth, type Health } from "@/lib/health";
 import { INVENTORY } from "@/lib/routes";
+import { WARRANTY_FILTERS, type WarrantyFilter } from "@/lib/warranty";
 
 export const PAGE_SIZE = 50;
-export const SORTS = { name: m("Naam"), type: m("Type"), status: m("Status"), ip_address: m("IP-adres"), owner_name: m("Eigenaar") } as const;
+export const SORTS = { name: m("Naam"), type: m("Type"), status: m("Status"), ip_address: m("IP-adres"), owner_name: m("Eigenaar"), warranty_until: m("Garantie tot") } as const;
 export type SortKey = keyof typeof SORTS;
 
 export type InventoryParams = {
-  q: string; type: Database["public"]["Enums"]["component_type"] | ""; status: Health | ""; location: string; hardware: boolean;
+  q: string; type: Database["public"]["Enums"]["component_type"] | ""; status: Health | ""; location: string; hardware: boolean; garantie: WarrantyFilter | "";
   sort: SortKey; dir: "asc" | "desc"; page: number;
 };
 
@@ -23,6 +24,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export function parseInventoryParams(raw: Record<string, string | string[] | undefined>): InventoryParams {
   const sort = one(raw.sort);
   const type = one(raw.type);
+  const garantie = one(raw.garantie);
   const page = Number.parseInt(one(raw.page), 10);
   return {
     q: one(raw.q).trim().slice(0, 100),
@@ -30,6 +32,7 @@ export function parseInventoryParams(raw: Record<string, string | string[] | und
     status: parseHealth(one(raw.status)),
     location: UUID.test(one(raw.location)) ? one(raw.location).toLowerCase() : "",
     hardware: one(raw.hardware) === "1",
+    garantie: Object.hasOwn(WARRANTY_FILTERS, garantie) ? garantie as WarrantyFilter : "",
     sort: Object.hasOwn(SORTS, sort) ? sort as SortKey : "name",
     dir: one(raw.dir) === "desc" ? "desc" : "asc",
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 10_000) : 1,
@@ -45,6 +48,7 @@ export function inventoryHref(params: InventoryParams, change: Partial<Inventory
   if (next.status) search.set("status", next.status);
   if (next.location) search.set("location", next.location);
   if (next.hardware) search.set("hardware", "1");
+  if (next.garantie) search.set("garantie", next.garantie);
   if (next.sort !== "name") search.set("sort", next.sort);
   if (next.dir !== "asc") search.set("dir", next.dir);
   if (next.page > 1) search.set("page", String(next.page));

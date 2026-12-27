@@ -6,7 +6,7 @@ export const canEdit = (r: Role) => r !== "viewer";
 export type Component = {
   id: string; org_id: string; name: string; type: string; os_or_version: string | null;
   criticality: "normal" | "high" | "critical"; owner_name: string | null; status: string;
-  is_outdated: boolean; cert_expires_on: string | null; pos_x: number | null; pos_y: number | null; is_demo: boolean;
+  is_outdated: boolean; cert_expires_on: string | null; purchased_on: string | null; warranty_until: string | null; pos_x: number | null; pos_y: number | null; is_demo: boolean;
   hostname: string | null; ip_address: string | null; mac_address: string | null; location: string | null;
   description: string | null; vendor: string | null; model: string | null; collector_monitoring?: boolean;
 };

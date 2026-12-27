@@ -10,6 +10,7 @@ import { statusField } from "@/lib/health";
 import { getContext } from "@/lib/org";
 import { CONNECTION_TYPES, CRIT, RISK_STATUS, TYPES, WORKLOAD_TYPES, canEdit, type Component, type Dep, type Finding, type MonitoringEvent, type Risk, type TopologyConnection, type Workload } from "@/lib/types";
 import { addDependencyForm, addTopologyConnection, addWorkload, deleteComponent, deleteWorkload, removeDependencyForm, removeTopologyConnectionForm, updateComponent, updateTopologyConnection } from "@/app/(app)/actions";
+import WarrantyDate from "@/components/WarrantyDate";
 import NetworkMonitoring from "./NetworkMonitoring";
 import DeleteComponentButton from "@/components/DeleteComponentButton";
 import { sourceLabel } from "@/lib/types";
@@ -84,6 +85,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           <div><dt>{t("Eigenaar")}</dt><dd>{comp.owner_name ? comp.owner_name : <Status severity="warning" label={t("Ontbreekt")} />}</dd></div>
           <div><dt>{t("Belang")}</dt><dd>{t.loose(CRIT[comp.criticality] ?? comp.criticality)}</dd></div>
           <div><dt>{t(usage.label)}</dt><dd>{t.loose(usage.options[usage.value] ?? usage.value)}</dd></div>
+          <div><dt>{t("Aangeschaft op")}</dt><dd>{comp.purchased_on ? <span className="mono">{t.date(comp.purchased_on, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" })}</span> : <span className="text-mu">—</span>}</dd></div>
+          <div><dt>{t("Garantie tot")}</dt><dd><WarrantyDate until={comp.warranty_until} retired={comp.status === "retired"} t={t} /></dd></div>
           <div><dt>{t("Certificaat verloopt")}</dt><dd>{comp.cert_expires_on ? <span className="mono">{t.date(comp.cert_expires_on, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" })}</span> : <span className="text-mu">—</span>}</dd></div>
           <div><dt>{t("Software")}</dt><dd>{comp.is_outdated ? <Status severity="warning" label={t("Verouderd")} /> : t("Niet als verouderd gemarkeerd")}</dd></div>
           {comp.description && <div><dt>{t("Omschrijving")}</dt><dd>{comp.description}</dd></div>}
@@ -101,6 +104,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
             <label>{t("Versie / OS")}<input name="version" defaultValue={comp.os_or_version ?? ""} className="input mt-1" /></label>
             <label>{t("Kritiek")}<select name="criticality" defaultValue={comp.criticality} className="input mt-1">{Object.entries(CRIT).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
             <label>{t(usage.label)}<select name="status" defaultValue={usage.value} className="input mt-1">{Object.entries(usage.options).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+            <label>{t("Aangeschaft op")}<input type="date" name="purchased" defaultValue={comp.purchased_on ?? ""} className="input mt-1" /></label>
+            <label>{t("Garantie tot")}<input type="date" name="warranty" defaultValue={comp.warranty_until ?? ""} className="input mt-1" /></label>
             <label>{t("Certificaat verloopt op")}<input type="date" name="cert" defaultValue={comp.cert_expires_on ?? ""} className="input mt-1" /></label>
             <label className="flex items-center gap-2 self-end pb-2"><input type="checkbox" name="outdated" defaultChecked={comp.is_outdated} /> {t("Verouderde software")}</label>
             <label className="md:col-span-2">{t("Omschrijving")}<textarea name="description" defaultValue={comp.description ?? ""} className="input mt-1 min-h-20" /></label>
