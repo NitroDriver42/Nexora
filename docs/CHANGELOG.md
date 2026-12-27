@@ -1,5 +1,11 @@
 # Changelog
 
+## Simulatie bedienen tijdens het opbouwen van een demo (2026-12-27)
+Migratie `supabase/migrations/20261229000000_demo_controls_lock.sql` (vier functies; geen tabellen of gegevens gewijzigd). **Nog niet online uitgevoerd.**
+- **Scenario starten of stoppen, pauzeren en tempo wijzigen** melden in de eerste minuten van een nieuwe demo nu meteen "De demo wordt nog opgebouwd; probeer het over een minuut opnieuw." Eerst: tot 8 seconden wachten en dan een algemene fout.
+- **Terugzetten** geeft die melding alleen nog tijdens het opbouwen. Valt de actie samen met een gewone simulatiestap, dan wacht hij kort in plaats van te weigeren.
+- **Tests**: `supabase/tests/demo_controls_lock_smoke.sql`, met een tweede sessie die de simulatie vasthoudt.
+
 ## CI hersteld en uitdunnen van demometingen (2026-12-22)
 Migratie `supabase/migrations/20261228000000_purge_demo_samples_plan.sql` (één functie; geen tabellen of gegevens gewijzigd). Online uitgevoerd.
 - **Uitdunnen** (`app.purge_demo_samples`, elk uur via pg_cron) kon met verouderde tabelstatistieken uren doorlopen. Daardoor liep CI sinds Demo 2.0 vast op `demo_simulation_smoke.sql`. De functie verwijdert nu via de primaire sleutel: 0,3 s in plaats van afgebroken na 20 s.

@@ -222,6 +222,9 @@ Voeg bij een nieuwe pagina de route toe aan `ROUTES` in de test.
   - **Inhalen en opruimen**: 30 stappen inhalen met de laatste precies op nu, zelf pauzeren na 2 uur, en
     uitdunnen tot één punt per 10 minuten met het laatste uur volledig.
   - **Inrichting**: rechten op de functies en de pg_cron-taken.
+- `supabase/tests/demo_controls_lock_smoke.sql` (ook in CI, ~12 s): een tweede sessie houdt de simulatie vast. Tijdens
+  het opbouwen weigert elke bediening meteen met uitleg en verandert er niets; daarna wacht de bediening kort. Deze test
+  legt een kleine eigen demo vast en ruimt die zelf op.
 - `tests/demo-simulation.test.ts`: scenario's en doelen (gelijk aan `app.demo_class`), invoercontrole met
   Nederlandse meldingen, doorgeven van databasemeldingen, voortgang en het polltempo van `/api/live` in de demo.
 - `e2e/simulation.spec.ts`:
