@@ -1,7 +1,7 @@
 # Changelog
 
 ## Opslag loopt vol: voorspelling (2026-12-27)
-Migratie `supabase/migrations/20261230000000_storage_forecast.sql` (leesfunctie `storage_daily`, en het demomodel). **Nog niet online uitgevoerd.** Tot dan meldt het vak dat de voorspelling niet beschikbaar is; de rest werkt. Herkomst: `research/emerging-technology/aiops-emerging.md` (F2).
+Migratie `supabase/migrations/20261230000000_storage_forecast.sql` (leesfunctie `storage_daily`, en het demomodel). Online uitgevoerd. Herkomst: `research/emerging-technology/aiops-emerging.md` (F2).
 - **Monitoring** toont welke apparaten binnen 30 dagen 95% opslag bereiken, met groei per dag en verwachte datum. De **apparaatpagina** noemt het bij Signalen.
 - Een rechte lijn door de daggemiddelden van 14 dagen, zonder AI. Alleen bij een duidelijke stijging; na opruimen tellen alleen de dagen erna.
 - **Demo**: vier systemen (EHV-SRV-003, RDC-DB-002, FRA-DB-001, RDC-STO-002) lopen om de beurt vol en worden opgeruimd. Bestaande demo's krijgen dit met de migratie; alleen hun demometingen van opslag veranderen.
@@ -18,7 +18,7 @@ Geen migratie: de datums stonden al in de database en in de demo, maar waren ner
 - **Tests**: `tests/warranty.test.ts` en `e2e/inventory.spec.ts`.
 
 ## Simulatie bedienen tijdens het opbouwen van een demo (2026-12-27)
-Migratie `supabase/migrations/20261229000000_demo_controls_lock.sql` (vier functies; geen tabellen of gegevens gewijzigd). **Nog niet online uitgevoerd.**
+Migratie `supabase/migrations/20261229000000_demo_controls_lock.sql` (vier functies; geen tabellen of gegevens gewijzigd). Online uitgevoerd.
 - **Scenario starten of stoppen, pauzeren en tempo wijzigen** melden in de eerste minuten van een nieuwe demo nu meteen "De demo wordt nog opgebouwd; probeer het over een minuut opnieuw." Eerst: tot 8 seconden wachten en dan een algemene fout.
 - **Terugzetten** geeft die melding alleen nog tijdens het opbouwen. Valt de actie samen met een gewone simulatiestap, dan wacht hij kort in plaats van te weigeren.
 - **Tests**: `supabase/tests/demo_controls_lock_smoke.sql`, met een tweede sessie die de simulatie vasthoudt.
